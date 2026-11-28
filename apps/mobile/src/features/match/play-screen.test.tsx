@@ -51,13 +51,28 @@ describe('PlayScreen', () => {
     expect(screen.queryByText('The runners are hiding')).toBeNull();
   });
 
-  it('lets hunters catch with the code the runner shows them', async () => {
-    const catchRunner = jest.fn().mockResolvedValue({});
-    await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
+  it('only lets hunters catch a runner within reach', async () => {
+    await renderAs('host', liveMatch('ACTIVE'), { runnersInReach: [] });
 
-    expect(screen.getByText('Not located yet')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Catch' })).toBeDisabled();
+    expect(
+      screen.getByText('Get within 25 m of one to catch them.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('lets hunters catch with the code the runner shows them', async () => {
+    const startCatch = jest.fn().mockResolvedValue({});
+    const catchRunner = jest.fn().mockResolvedValue({});
+    await renderAs('host', liveMatch('ACTIVE'), {
+      runnersInReach: ['ana'],
+      startCatch,
+      catchRunner,
+    });
+    expect(screen.getByText('Within reach')).toBeOnTheScreen();
+
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    expect(screen.getByText('Catch ana')).toBeOnTheScreen();
+    expect(startCatch).toHaveBeenCalledWith('ana');
+    expect(await screen.findByText('Catch ana')).toBeOnTheScreen();
 
     await fireEvent.changeText(
       screen.getByLabelText('The 4 digits on their screen'),
@@ -74,9 +89,14 @@ describe('PlayScreen', () => {
     const catchRunner = jest
       .fn()
       .mockRejectedValue(new Error('Wrong code. 2 tries left'));
-    await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
+    await renderAs('host', liveMatch('ACTIVE'), {
+      runnersInReach: ['ana'],
+      startCatch: jest.fn().mockResolvedValue({}),
+      catchRunner,
+    });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
+    await screen.findByText('Catch ana');
     await fireEvent.changeText(
       screen.getByLabelText('The 4 digits on their screen'),
       '1111',
@@ -90,11 +110,32 @@ describe('PlayScreen', () => {
     expect(screen.getByText('Catch ana')).toBeOnTheScreen();
   });
 
-  it('shows runners their catch code', async () => {
+  it('shows runners their code only while a hunter is catching them', async () => {
     await renderAs('ana', liveMatch('ACTIVE'), { myCatchCode: '0427' });
+    expect(screen.queryByText('0427')).toBeNull();
 
-    expect(screen.getByText('Your catch code')).toBeOnTheScreen();
+    await renderAs('ana', liveMatch('ACTIVE'), {
+      myCatchCode: '0427',
+      catchRequest: {
+        matchId: 'm1',
+        hunterId: 'host',
+        expiresAt: fromNow(60_000),
+      },
+    });
+    expect(screen.getByText('host is catching you')).toBeOnTheScreen();
     expect(screen.getByText('0427')).toBeOnTheScreen();
+  });
+
+  it('hides the code again once the request expires', async () => {
+    await renderAs('ana', liveMatch('ACTIVE'), {
+      myCatchCode: '0427',
+      catchRequest: {
+        matchId: 'm1',
+        hunterId: 'host',
+        expiresAt: fromNow(-1_000),
+      },
+    });
+    expect(screen.queryByText('0427')).toBeNull();
   });
 
   it('turns a caught runner into a spectator', async () => {

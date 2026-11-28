@@ -53,6 +53,7 @@ const snapshot = (overrides: Partial<MatchSnapshot> = {}): MatchSnapshot => ({
   ],
   lastPing: null,
   myCatchCode: '0427',
+  runnersInReach: [],
   nextPingAt: '2026-01-01T10:02:00.000Z',
   serverTime: '2026-01-01T10:01:30.000Z',
   ...overrides,
@@ -177,6 +178,29 @@ describe('live match store', () => {
       winnerTeam: 'HUNTER',
       endedAt: 'T',
     });
+  });
+
+  it('catchRequested: a hunter asks for my code', () => {
+    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
+    loaded().catchRequested(request);
+    expect(state().catchRequest).toEqual(request);
+
+    state().catchRequested({ ...request, matchId: 'another-match' });
+    expect(state().catchRequest).toEqual(request);
+  });
+
+  it('reachChanged: who I can catch; a caught runner drops out', () => {
+    loaded().reachChanged({ matchId: 'm1', runnerIds: ['runner1', 'runner2'] });
+    expect(state().runnersInReach).toEqual(['runner1', 'runner2']);
+
+    state().playerCaught({
+      matchId: 'm1',
+      runnerId: 'runner2',
+      hunterId: 'hunter',
+      at: 'T',
+      runnersRemaining: 1,
+    });
+    expect(state().runnersInReach).toEqual(['runner1']);
   });
 
   it('keeps my catch code until I am caught', () => {

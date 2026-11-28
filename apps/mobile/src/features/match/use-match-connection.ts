@@ -34,6 +34,8 @@ export function useMatchConnection(matchId: string) {
     socket.on('ping:reveal', store.pingRevealed);
     socket.on('ping:notice', store.spottedByHunters);
     socket.on('catch:code', store.catchCodeReceived);
+    socket.on('catch:requested', store.catchRequested);
+    socket.on('catch:reach', store.reachChanged);
     socket.on('player:caught', store.playerCaught);
     socket.on('match:finished', store.matchFinished);
     if (socket.connected) void subscribe();
@@ -46,6 +48,8 @@ export function useMatchConnection(matchId: string) {
       socket.off('ping:reveal', store.pingRevealed);
       socket.off('ping:notice', store.spottedByHunters);
       socket.off('catch:code', store.catchCodeReceived);
+      socket.off('catch:requested', store.catchRequested);
+      socket.off('catch:reach', store.reachChanged);
       socket.off('player:caught', store.playerCaught);
       socket.off('match:finished', store.matchFinished);
       if (socket.connected) {

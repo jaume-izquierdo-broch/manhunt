@@ -1,5 +1,6 @@
 import {
   type CatchCodePayload,
+  type CatchRequestPayload,
   type CatchResult,
   type MatchDto,
   type MatchFinishedPayload,
@@ -10,6 +11,7 @@ import {
   type PlayerCaughtPayload,
   PlayerStatus,
   type PositionDto,
+  type RunnersInReachPayload,
 } from '@manhunt/types';
 import { create } from 'zustand';
 import { haptics } from '@/lib/haptics';
@@ -41,6 +43,10 @@ export interface MatchState {
   lastCatch: PlayerCaughtPayload | null;
   /** The code I show when a hunter tags me (runners still free). */
   myCatchCode: string | null;
+  /** A hunter is catching me: show my code until it expires (runners). */
+  catchRequest: CatchRequestPayload | null;
+  /** Runners close enough to catch, by the server's reckoning (hunters). */
+  runnersInReach: string[];
   /** The host closed the lobby, or kicked me. */
   closed: boolean;
   /** Server clock minus local clock (ms), for countdowns. */
@@ -63,6 +69,8 @@ export interface MatchActions {
   pingRevealed: (ping: PingRevealPayload) => void;
   spottedByHunters: (notice: PingNoticePayload) => void;
   catchCodeReceived: (payload: CatchCodePayload) => void;
+  catchRequested: (request: CatchRequestPayload) => void;
+  reachChanged: (reach: RunnersInReachPayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
   matchClosed: () => void;
@@ -71,6 +79,8 @@ export interface MatchActions {
   setMyPosition: (position: DevicePosition | null) => void;
 
   // --- What the player can do ---
+  /** Asks a runner within reach to show me their code. */
+  startCatch: (runnerId: string) => Promise<unknown>;
   /** Catches a runner with the code they showed me. */
   catchRunner: (runnerId: string, code: string) => Promise<CatchResult>;
 }
@@ -84,6 +94,8 @@ const initialState: MatchState = {
   lastSpottedAt: null,
   lastCatch: null,
   myCatchCode: null,
+  catchRequest: null,
+  runnersInReach: [],
   closed: false,
   clockOffsetMs: 0,
   myPosition: null,
@@ -107,6 +119,7 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ),
       lastPing: snapshot.lastPing,
       myCatchCode: snapshot.myCatchCode,
+      runnersInReach: snapshot.runnersInReach,
       clockOffsetMs: clockOffsetMs(snapshot.serverTime, receivedAt),
     }),
 
@@ -134,6 +147,16 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     if (get().match?.id === matchId) set({ myCatchCode: code });
   },
 
+  catchRequested: (request) => {
+    if (get().match?.id !== request.matchId) return;
+    haptics.warning();
+    set({ catchRequest: request });
+  },
+
+  reachChanged: ({ matchId, runnerIds }) => {
+    if (get().match?.id === matchId) set({ runnersInReach: runnerIds });
+  },
+
   playerCaught: (caught) => {
     const state = get();
     if (caught.runnerId === state.me?.userId) haptics.error();
@@ -158,8 +181,13 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ...(match ? withMatch(state, match) : {}),
       teammates,
       lastCatch: caught,
-      myCatchCode:
-        caught.runnerId === state.me?.userId ? null : state.myCatchCode,
+      runnersInReach: state.runnersInReach.filter(
+        (id) => id !== caught.runnerId,
+      ),
+      ...(caught.runnerId === state.me?.userId && {
+        myCatchCode: null,
+        catchRequest: null,
+      }),
     });
   },
 
@@ -174,6 +202,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
         endedAt: finished.endedAt,
       }),
       myCatchCode: null,
+      catchRequest: null,
+      runnersInReach: [],
     });
   },
 
@@ -183,6 +213,9 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
   setMyPosition: (position) => set({ myPosition: position }),
 
   // --- What the player can do ---------------------------------------------
+  startCatch: (runnerId) =>
+    emitWithAck(connectedSocket(), 'catch:start', { runnerId }),
+
   catchRunner: (runnerId, code) =>
     emitWithAck(connectedSocket(), 'catch:attempt', { runnerId, code }),
 }));

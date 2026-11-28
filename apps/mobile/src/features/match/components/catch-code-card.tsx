@@ -2,12 +2,18 @@ import { CATCH_CODE_LENGTH } from '@manhunt/types';
 import { StyleSheet } from 'react-native';
 import { AppText, Card, spacing } from '@/ui';
 
-/** A runner's own catch code: they show it to the hunter who tags them. */
-export function CatchCodeCard({ code }: { code: string }) {
+/** A hunter is catching me: my code, to show them. */
+export function CatchCodeCard({
+  code,
+  hunterName,
+}: {
+  code: string;
+  hunterName: string;
+}) {
   return (
     <Card style={styles.card}>
-      <AppText variant="caption" tone="muted" center>
-        Your catch code
+      <AppText variant="label" center>
+        {`${hunterName} is catching you`}
       </AppText>
       <AppText
         variant="mono"
@@ -18,7 +24,7 @@ export function CatchCodeCard({ code }: { code: string }) {
         {code}
       </AppText>
       <AppText variant="caption" tone="muted" center>
-        {`If a hunter tags you, show them these ${CATCH_CODE_LENGTH} digits.`}
+        {`If they tagged you, show them these ${CATCH_CODE_LENGTH} digits.`}
       </AppText>
     </Card>
   );

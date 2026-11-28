@@ -80,14 +80,22 @@ export function PlayScreen() {
               match={match}
               lastPing={state.lastPing}
               myPosition={state.myPosition}
+              inReach={state.runnersInReach}
+              onStart={state.startCatch}
               onCatch={state.catchRunner}
             />
           </ScrollView>
         ) : null}
 
-        {!isHunter && !caught && state.myCatchCode ? (
+        {!isHunter &&
+        !caught &&
+        state.myCatchCode &&
+        catchRequestOpen(state, now) ? (
           <View style={styles.bottomContent}>
-            <CatchCodeCard code={state.myCatchCode} />
+            <CatchCodeCard
+              code={state.myCatchCode}
+              hunterName={playerName(match, state.catchRequest?.hunterId ?? '')}
+            />
           </View>
         ) : null}
       </SafeAreaView>
@@ -97,6 +105,12 @@ export function PlayScreen() {
       ) : null}
     </View>
   );
+}
+
+/** A hunter asked for my code a moment ago: show it until it expires. */
+function catchRequestOpen(state: MatchState, now: number): boolean {
+  const request = state.catchRequest;
+  return !!request && now < Date.parse(request.expiresAt);
 }
 
 /** Teammates for everyone, plus the latest ping for hunters. */

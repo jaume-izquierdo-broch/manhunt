@@ -10,6 +10,7 @@ import {
 import {
   type Ack,
   catchAttemptSchema,
+  catchStartSchema,
   type CatchResult,
   REALTIME_NAMESPACE,
   locationUpdateSchema,
@@ -112,6 +113,20 @@ export class MatchGateway implements OnGatewayInit, OnGatewayConnection {
         socket.data.userId,
         subscribedMatchId(socket),
         parseOrThrow(locationUpdateSchema, body),
+      ),
+    );
+  }
+
+  @SubscribeMessage('catch:start')
+  onCatchStart(
+    @ConnectedSocket() socket: RealtimeSocket,
+    @MessageBody() body: unknown,
+  ): Promise<Ack<{ expiresAt: string }>> {
+    return withAck(this.logger, () =>
+      this.play.startCatch(
+        socket.data.userId,
+        subscribedMatchId(socket),
+        parseOrThrow(catchStartSchema, body).runnerId,
       ),
     );
   }
