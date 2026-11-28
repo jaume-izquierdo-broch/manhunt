@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -81,33 +82,37 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         />
       </Animated.View>
 
-      <Animated.View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: c.surface,
-            borderColor: c.border,
-            paddingBottom: insets.bottom + spacing.lg,
-            transform: [{ translateY: slide }],
-          },
-        ]}
+      {/* Moves the sheet up with the keyboard; touches outside reach the backdrop. */}
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={styles.keyboard}
+        pointerEvents="box-none"
       >
-        <View style={[styles.handle, { backgroundColor: c.border }]} />
-        <AppText variant="subtitle" accessibilityRole="header">
-          {title}
-        </AppText>
-        {children(close)}
-      </Animated.View>
+        <Animated.View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: c.surface,
+              borderColor: c.border,
+              paddingBottom: insets.bottom + spacing.lg,
+              transform: [{ translateY: slide }],
+            },
+          ]}
+        >
+          <View style={[styles.handle, { backgroundColor: c.border }]} />
+          <AppText variant="subtitle" accessibilityRole="header">
+            {title}
+          </AppText>
+          {children(close)}
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  keyboard: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,

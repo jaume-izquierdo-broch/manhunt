@@ -10,7 +10,6 @@ describe('loadEnv', () => {
     expect(env.PORT).toBe(3000);
     expect(env.REDIS_HOST).toBe('localhost');
     expect(env.RUN_MIGRATIONS).toBe(true);
-    expect(env.CATCH_RADIUS_METERS).toBe(25);
     expect(env.SESSION_TTL_SECONDS).toBe(30 * 24 * 60 * 60);
   });
 

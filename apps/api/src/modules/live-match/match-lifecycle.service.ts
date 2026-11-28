@@ -5,7 +5,6 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
-  type CatchClaim,
   LIVE_MATCH_STATUSES,
   type MatchDto,
   MatchStatus,
@@ -34,7 +33,7 @@ import {
   hasBalancedTeams,
   isHostAccurateEnough,
 } from './domain/start-rules.js';
-import { CatchClaimsStore } from './catch-claims.store.js';
+import { CatchCodesStore } from './catch-codes.store.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
 
@@ -43,7 +42,7 @@ import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
  *
  *   LOBBY ──start()──▶ HIDING ──[hiding-end]──▶ ACTIVE ──[match-end]──▶ FINISHED (runners win)
  *                        │                          │  ├─[ping] × N (reveals runners to hunters)
- *                        │                          │  └─catchRunner() when a catch is confirmed
+ *                        │                          │  └─catchRunner() when a hunter types a runner's code
  *                        │                          └──finish(HUNTER) when the last runner is caught
  *                        └── end() by the host, at any point ──▶ FINISHED (nobody wins)
  *
@@ -62,7 +61,7 @@ export class MatchLifecycleService
     private readonly timers: MatchTimersQueue,
     private readonly positions: PositionsStore,
     private readonly realtime: RealtimePublisher,
-    private readonly claims: CatchClaimsStore,
+    private readonly codes: CatchCodesStore,
   ) {}
 
   onModuleInit() {
@@ -134,8 +133,15 @@ export class MatchLifecycleService
       throw MatchErrors.invalidStatus('The match has already started');
     }
 
+    const codes = await this.codes.assign(
+      matchId,
+      players.filter((p) => p.team === Team.RUNNER).map((p) => p.userId),
+    );
     await this.scheduleTimers(started, timeline.startedAt);
     for (const p of players) this.realtime.joinTeam(matchId, p.userId, p.team);
+    for (const [runnerId, code] of Object.entries(codes)) {
+      this.realtime.toUser(runnerId, 'catch:code', { matchId, code });
+    }
 
     this.logger.log(`Match ${matchId} started with ${players.length} players`);
     return this.reader.publishUpdate(matchId);
@@ -154,15 +160,24 @@ export class MatchLifecycleService
     return this.reader.toDto(await this.reader.getOrThrow(matchId));
   }
 
-  /** A confirmed catch. Catching the last free runner wins the match. */
-  async catchRunner(claim: CatchClaim): Promise<void> {
-    const { matchId, runnerId, hunterId } = claim;
+  /**
+   * A runner is caught. Catching the last free runner wins the match. Returns
+   * how many runners are left, or null if it didn't count (already caught, or
+   * the hunt is over).
+   */
+  async catchRunner(
+    matchId: string,
+    runnerId: string,
+    hunterId: string,
+  ): Promise<number | null> {
     const match = await this.repo.findById(matchId);
-    if (match?.status !== MatchStatus.ACTIVE) return;
+    if (match?.status !== MatchStatus.ACTIVE) return null;
 
     const now = new Date();
-    // If two catches of the same runner are confirmed at once, only the first counts.
-    if (!(await this.repo.markCaught(matchId, runnerId, hunterId, now))) return;
+    // If two hunters catch the same runner at once, only the first counts.
+    if (!(await this.repo.markCaught(matchId, runnerId, hunterId, now))) {
+      return null;
+    }
     await this.positions.remove(matchId, runnerId);
 
     const runnersRemaining = await this.repo.countAliveRunners(matchId);
@@ -174,7 +189,7 @@ export class MatchLifecycleService
       runnersRemaining,
     });
     this.logger.log(
-      `Match ${matchId}: catch confirmed, ${runnersRemaining} runner(s) left`,
+      `Match ${matchId}: runner caught, ${runnersRemaining} left`,
     );
 
     if (runnersRemaining === 0) {
@@ -182,6 +197,7 @@ export class MatchLifecycleService
     } else {
       await this.reader.publishUpdate(matchId);
     }
+    return runnersRemaining;
   }
 
   /** HIDING/ACTIVE -> FINISHED. `null`: nobody wins (the host ended it). Only the first call has any effect. */
@@ -195,6 +211,7 @@ export class MatchLifecycleService
     );
     await this.timers.cancel({ matchId, kind: 'match-end', seq: 0 });
     await this.positions.clear(matchId);
+    await this.codes.clear(matchId);
 
     this.realtime.toMatch(matchId, 'match:finished', {
       matchId,
@@ -216,19 +233,7 @@ export class MatchLifecycleService
         return this.sendPing(job.matchId, job.seq);
       case 'match-end':
         return this.finish(job.matchId, Team.RUNNER);
-      case 'catch-confirm':
-        return this.confirmUnanswered(job);
     }
-  }
-
-  /** The runner didn't answer in time: the catch counts. */
-  private async confirmUnanswered(job: TimerJob): Promise<void> {
-    if (!job.runnerId) return;
-    const claim = await this.claims.get(job.matchId, job.runnerId);
-    // Only the claim this timer was set for (not a later one on the same runner).
-    if (!claim || Date.parse(claim.expiresAt) !== job.seq) return;
-    const taken = await this.claims.take(job.matchId, job.runnerId);
-    if (taken) await this.catchRunner(taken);
   }
 
   /** HIDING -> ACTIVE. */

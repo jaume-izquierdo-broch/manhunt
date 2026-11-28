@@ -55,33 +55,21 @@ export const LiveMatchErrors = {
       HttpStatus.CONFLICT,
     ),
 
-  positionUnknown: () =>
+  wrongCatchCode: (attemptsLeft: number) =>
     new AppError(
-      ErrorCode.POSITION_UNKNOWN,
-      'There is no recent position for one of you',
+      ErrorCode.WRONG_CATCH_CODE,
+      attemptsLeft > 0
+        ? `Wrong code. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left`
+        : 'Wrong code. Wait a minute before trying again',
       HttpStatus.CONFLICT,
+      { attemptsLeft },
     ),
 
-  tooFar: (distanceMeters: number, maxMeters: number) =>
+  tooManyWrongCodes: () =>
     new AppError(
-      ErrorCode.TOO_FAR,
-      `You are ${Math.round(distanceMeters)} m apart (max ${maxMeters} m)`,
-      HttpStatus.CONFLICT,
-      { distanceMeters },
-    ),
-
-  catchPending: () =>
-    new AppError(
-      ErrorCode.CATCH_PENDING,
-      'That runner is already answering a catch',
-      HttpStatus.CONFLICT,
-    ),
-
-  noCatchToAnswer: () =>
-    new AppError(
-      ErrorCode.NO_CATCH_TO_ANSWER,
-      'There is no catch waiting for your answer',
-      HttpStatus.CONFLICT,
+      ErrorCode.TOO_MANY_ATTEMPTS,
+      'Too many wrong codes. Wait a minute before trying again',
+      HttpStatus.TOO_MANY_REQUESTS,
     ),
 
   // Starting the match

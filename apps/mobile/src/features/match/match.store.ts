@@ -1,6 +1,6 @@
 import {
-  type CatchClaim,
-  type CatchRejectedPayload,
+  type CatchCodePayload,
+  type CatchResult,
   type MatchDto,
   type MatchFinishedPayload,
   type MatchSnapshot,
@@ -39,12 +39,8 @@ export interface MatchState {
   /** When the hunters last saw me (runners only). */
   lastSpottedAt: string | null;
   lastCatch: PlayerCaughtPayload | null;
-  /** My catch waiting for the runner to confirm it (hunters). */
-  myCatch: CatchClaim | null;
-  /** My last catch the runner turned down, and when (hunters). */
-  lastRejectedCatch: { runnerId: string; at: number } | null;
-  /** A hunter says they caught me: waiting for my answer (runners). */
-  catchOnMe: CatchClaim | null;
+  /** The code I show when a hunter tags me (runners still free). */
+  myCatchCode: string | null;
   /** The host closed the lobby, or kicked me. */
   closed: boolean;
   /** Server clock minus local clock (ms), for countdowns. */
@@ -66,8 +62,7 @@ export interface MatchActions {
   teammateMoved: (position: PositionDto) => void;
   pingRevealed: (ping: PingRevealPayload) => void;
   spottedByHunters: (notice: PingNoticePayload) => void;
-  catchClaimed: (claim: CatchClaim) => void;
-  catchRejected: (rejected: CatchRejectedPayload) => void;
+  catchCodeReceived: (payload: CatchCodePayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
   matchClosed: () => void;
@@ -76,10 +71,8 @@ export interface MatchActions {
   setMyPosition: (position: DevicePosition | null) => void;
 
   // --- What the player can do ---
-  /** Claims a catch; it counts once the runner confirms it (or doesn't answer). */
-  catchRunner: (runnerId: string) => Promise<CatchClaim>;
-  /** The runner's answer to `catchOnMe`. */
-  answerCatch: (caught: boolean) => Promise<void>;
+  /** Catches a runner with the code they showed me. */
+  catchRunner: (runnerId: string, code: string) => Promise<CatchResult>;
 }
 
 const initialState: MatchState = {
@@ -90,9 +83,7 @@ const initialState: MatchState = {
   lastPing: null,
   lastSpottedAt: null,
   lastCatch: null,
-  myCatch: null,
-  lastRejectedCatch: null,
-  catchOnMe: null,
+  myCatchCode: null,
   closed: false,
   clockOffsetMs: 0,
   myPosition: null,
@@ -115,7 +106,7 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
         snapshot.teammates.map((p) => [p.userId, p]),
       ),
       lastPing: snapshot.lastPing,
-      catchOnMe: snapshot.pendingCatch,
+      myCatchCode: snapshot.myCatchCode,
       clockOffsetMs: clockOffsetMs(snapshot.serverTime, receivedAt),
     }),
 
@@ -139,21 +130,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     set({ lastSpottedAt: notice.at });
   },
 
-  catchClaimed: (claim) => {
-    haptics.warning();
-    set({ catchOnMe: claim });
-  },
-
-  catchRejected: (rejected) => {
-    if (get().myCatch?.runnerId !== rejected.runnerId) return;
-    haptics.error();
-    set({
-      myCatch: null,
-      lastRejectedCatch: {
-        runnerId: rejected.runnerId,
-        at: Date.now() + get().clockOffsetMs,
-      },
-    });
+  catchCodeReceived: ({ matchId, code }) => {
+    if (get().match?.id === matchId) set({ myCatchCode: code });
   },
 
   playerCaught: (caught) => {
@@ -180,9 +158,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ...(match ? withMatch(state, match) : {}),
       teammates,
       lastCatch: caught,
-      myCatch:
-        state.myCatch?.runnerId === caught.runnerId ? null : state.myCatch,
-      catchOnMe: caught.runnerId === state.me?.userId ? null : state.catchOnMe,
+      myCatchCode:
+        caught.runnerId === state.me?.userId ? null : state.myCatchCode,
     });
   },
 
@@ -196,8 +173,7 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
         winnerTeam: finished.winnerTeam,
         endedAt: finished.endedAt,
       }),
-      myCatch: null,
-      catchOnMe: null,
+      myCatchCode: null,
     });
   },
 
@@ -207,18 +183,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
   setMyPosition: (position) => set({ myPosition: position }),
 
   // --- What the player can do ---------------------------------------------
-  catchRunner: async (runnerId) => {
-    const claim = await emitWithAck(connectedSocket(), 'catch:attempt', {
-      runnerId,
-    });
-    set({ myCatch: claim });
-    return claim;
-  },
-
-  answerCatch: async (caught) => {
-    await emitWithAck(connectedSocket(), 'catch:answer', { caught });
-    set({ catchOnMe: null });
-  },
+  catchRunner: (runnerId, code) =>
+    emitWithAck(connectedSocket(), 'catch:attempt', { runnerId, code }),
 }));
 
 function connectedSocket() {

@@ -29,11 +29,6 @@ export const envSchema = z.object({
 
   /** Comma-separated list of allowed origins, or "*". Only affects browser clients. */
   CORS_ORIGIN: z.string().default('*'),
-
-  /** Maximum hunter-runner distance (meters) for a catch to count. */
-  CATCH_RADIUS_METERS: z.coerce.number().positive().default(25),
-  /** Maximum age (seconds) of a position for it to be used in a catch. */
-  POSITION_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(30),
 });
 
 export type Env = z.infer<typeof envSchema>;

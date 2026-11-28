@@ -27,22 +27,20 @@ export const locationUpdateSchema = z.object({
 });
 export type LocationUpdatePayload = z.infer<typeof locationUpdateSchema>;
 
+/**
+ * Every runner gets a code when the match starts and only they see it. Tagged
+ * runners show it to the hunter, who types it in: without it there's no catch.
+ */
+export const CATCH_CODE_LENGTH = 4;
+
 export const catchAttemptSchema = z.object({
   runnerId: z.uuid(),
+  code: z
+    .string()
+    .length(CATCH_CODE_LENGTH, `The code has ${CATCH_CODE_LENGTH} digits`)
+    .regex(/^\d+$/, 'The code only has digits'),
 });
 export type CatchAttemptPayload = z.infer<typeof catchAttemptSchema>;
-
-/** The runner's answer to a catch: whether they were really caught. */
-export const catchAnswerSchema = z.object({
-  caught: z.boolean(),
-});
-export type CatchAnswerPayload = z.infer<typeof catchAnswerSchema>;
-
-/**
- * A catch counts once the runner confirms it. If they don't answer in time it
- * counts anyway: the hunter was already checked to be within a few meters.
- */
-export const CATCH_CONFIRM_MS = 20_000;
 
 // ---------------------------------------------------------------------------
 // Server -> client payloads
@@ -87,23 +85,14 @@ export interface MatchFinishedPayload {
   endedAt: string;
 }
 
-/** A hunter says they caught a runner; it waits for the runner's answer. */
-export interface CatchClaim {
-  matchId: string;
-  runnerId: string;
-  hunterId: string;
-  /** Counts as caught after this unless the runner says otherwise. */
-  expiresAt: string;
-}
-
-/** Sent to the hunter when the runner says they weren't caught. */
-export interface CatchRejectedPayload {
-  matchId: string;
-  runnerId: string;
-}
-
 export interface MatchClosedPayload {
   matchId: string;
+}
+
+/** A runner's own catch code, sent to them alone when the match starts. */
+export interface CatchCodePayload {
+  matchId: string;
+  code: string;
 }
 
 /**
@@ -117,8 +106,8 @@ export interface MatchSnapshot {
   teammates: PositionDto[];
   /** Latest ping (hunters only). */
   lastPing: PingRevealPayload | null;
-  /** A hunter's catch waiting for my answer (runners only). */
-  pendingCatch: CatchClaim | null;
+  /** My code to show when I'm tagged (runners still free). */
+  myCatchCode: string | null;
   nextPingAt: string | null;
   /** Lets clients correct for a phone clock that is off. */
   serverTime: string;
@@ -127,6 +116,11 @@ export interface MatchSnapshot {
 // ---------------------------------------------------------------------------
 // Acknowledgements: every client event is answered with one of these
 // ---------------------------------------------------------------------------
+
+export interface CatchResult {
+  runnerId: string;
+  runnersRemaining: number;
+}
 
 export interface WsError {
   code: ErrorCode;
@@ -152,15 +146,10 @@ export interface ClientToServerEvents {
     payload: LocationUpdatePayload,
     ack: (res: Ack<{ at: string }>) => void,
   ) => void;
-  /** A hunter claims a catch; the runner has to confirm it. */
+  /** A hunter types the code of the runner they tagged. */
   'catch:attempt': (
     payload: CatchAttemptPayload,
-    ack: (res: Ack<CatchClaim>) => void,
-  ) => void;
-  /** The runner answers the catch waiting for them. */
-  'catch:answer': (
-    payload: CatchAnswerPayload,
-    ack: (res: Ack<null>) => void,
+    ack: (res: Ack<CatchResult>) => void,
   ) => void;
 }
 
@@ -173,11 +162,8 @@ export interface ServerToClientEvents {
   'player:position': (payload: PositionDto) => void;
   'ping:reveal': (payload: PingRevealPayload) => void;
   'ping:notice': (payload: PingNoticePayload) => void;
-  /** To the runner: a hunter says they caught you. */
-  'catch:claimed': (payload: CatchClaim) => void;
-  /** To the hunter: the runner says they weren't caught. */
-  'catch:rejected': (payload: CatchRejectedPayload) => void;
-  /** To everyone: a catch was confirmed. */
+  /** To each runner when the match starts: their code (also in the snapshot). */
+  'catch:code': (payload: CatchCodePayload) => void;
   'player:caught': (payload: PlayerCaughtPayload) => void;
   'match:finished': (payload: MatchFinishedPayload) => void;
 }

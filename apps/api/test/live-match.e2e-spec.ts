@@ -18,6 +18,8 @@ describe('live match', () => {
     runnerSocket: ClientSocket;
     /** Every ping the hunter gets, from the start (the first comes as the hunt begins). */
     reveals: PingRevealPayload[];
+    /** The runner's catch code, as their app gets it. */
+    runnerCode: string;
   }
 
   /** A hunter and a runner, both subscribed, with the match already ACTIVE (no hiding phase). */
@@ -56,13 +58,30 @@ describe('live match', () => {
       'match:updated',
       (m) => m.status === 'ACTIVE',
     );
+    const codeAtStart = waitFor(runnerSocket, 'catch:code');
     const started = await hunter.api
       .post(`/matches/${match.id}/start`, ORIGIN)
       .expect(200);
     expect((started.body as MatchDto).status).toBe('HIDING');
     await active;
 
-    return { match, hunter, runner, hunterSocket, runnerSocket, reveals };
+    const snapshot = await emit(runnerSocket, 'match:subscribe', {
+      matchId: match.id,
+    });
+    const runnerCode = snapshot.ok ? snapshot.data.myCatchCode : null;
+    if (!runnerCode) throw new Error('The runner got no catch code');
+    // The same code also arrives on its own when the match starts.
+    expect(await codeAtStart).toEqual({ matchId: match.id, code: runnerCode });
+
+    return {
+      match,
+      hunter,
+      runner,
+      hunterSocket,
+      runnerSocket,
+      reveals,
+      runnerCode,
+    };
   }
 
   it('unsubscribing stops the match events but keeps the socket open', async () => {
@@ -136,23 +155,13 @@ describe('live match', () => {
   });
 
   it('validates catch attempts', async () => {
-    const { runner, hunterSocket, runnerSocket } = await startedMatch();
-    const attempt = (socket: ClientSocket, runnerId = runner.user.id) =>
-      emit(socket, 'catch:attempt', { runnerId });
-
-    // No positions yet
-    expect(await attempt(hunterSocket)).toMatchObject({
-      ok: false,
-      error: { code: 'POSITION_UNKNOWN' },
-    });
-
-    // Too far apart (~200 m)
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(200));
-    expect(await attempt(hunterSocket)).toMatchObject({
-      ok: false,
-      error: { code: 'TOO_FAR' },
-    });
+    const { runner, hunterSocket, runnerSocket, runnerCode } =
+      await startedMatch();
+    const attempt = (
+      socket: ClientSocket,
+      code = runnerCode,
+      runnerId = runner.user.id,
+    ) => emit(socket, 'catch:attempt', { runnerId, code });
 
     // Runners cannot catch
     expect(await attempt(runnerSocket)).toMatchObject({
@@ -160,36 +169,61 @@ describe('live match', () => {
       error: { code: 'NOT_A_HUNTER' },
     });
 
-    // Invalid payload
-    expect(await attempt(hunterSocket, 'not-a-uuid')).toMatchObject({
+    // Invalid payloads
+    for (const bad of [
+      attempt(hunterSocket, '12a4'),
+      attempt(hunterSocket, runnerCode, 'not-a-uuid'),
+    ]) {
+      expect(await bad).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_ERROR' },
+      });
+    }
+  });
+
+  it('only the runner sees their code', async () => {
+    const { match, hunterSocket, runnerCode } = await startedMatch();
+    expect(runnerCode).toMatch(/^\d{4}$/);
+    const hunterView = await emit(hunterSocket, 'match:subscribe', {
+      matchId: match.id,
+    });
+    expect(hunterView.ok && hunterView.data.myCatchCode).toBeNull();
+  });
+
+  it('wrong codes are limited, so they cannot be guessed', async () => {
+    const { runner, hunterSocket, runnerCode } = await startedMatch();
+    const wrong = runnerCode === '0000' ? '1111' : '0000';
+    const attempt = (code: string) =>
+      emit(hunterSocket, 'catch:attempt', { runnerId: runner.user.id, code });
+
+    expect(await attempt(wrong)).toMatchObject({
       ok: false,
-      error: { code: 'VALIDATION_ERROR' },
+      error: { code: 'WRONG_CATCH_CODE', message: 'Wrong code. 2 tries left' },
+    });
+    await attempt(wrong);
+    await attempt(wrong);
+
+    // Even the right code has to wait now
+    expect(await attempt(runnerCode)).toMatchObject({
+      ok: false,
+      error: { code: 'TOO_MANY_ATTEMPTS' },
     });
   });
 
-  it('catching the last runner makes the hunters win', async () => {
-    const { match, hunter, runner, hunterSocket, runnerSocket } =
+  it('catching the last runner with their code makes the hunters win', async () => {
+    const { match, hunter, runner, hunterSocket, runnerSocket, runnerCode } =
       await startedMatch();
 
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(5));
-
-    const claimed = waitFor(runnerSocket, 'catch:claimed');
     const caught = waitFor(runnerSocket, 'player:caught');
     const finished = waitFor(runnerSocket, 'match:finished');
     const result = await emit(hunterSocket, 'catch:attempt', {
       runnerId: runner.user.id,
-    });
-    expect(result).toMatchObject({
-      ok: true,
-      data: { runnerId: runner.user.id, hunterId: hunter.user.id },
+      code: runnerCode,
     });
 
-    // The catch waits for the runner, who confirms it.
-    expect(await claimed).toMatchObject({ hunterId: hunter.user.id });
-    expect(await emit(runnerSocket, 'catch:answer', { caught: true })).toEqual({
+    expect(result).toEqual({
       ok: true,
-      data: null,
+      data: { runnerId: runner.user.id, runnersRemaining: 0 },
     });
     expect(await caught).toMatchObject({
       runnerId: runner.user.id,
@@ -216,64 +250,6 @@ describe('live match', () => {
     });
     await runner.api.get('/matches/current').expect(200, { match: null });
   });
-
-  it('a runner can say they were not caught', async () => {
-    const { match, hunter, runner, hunterSocket, runnerSocket } =
-      await startedMatch();
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(5));
-    const attempt = () =>
-      emit(hunterSocket, 'catch:attempt', { runnerId: runner.user.id });
-
-    // Nothing to answer yet
-    expect(
-      await emit(runnerSocket, 'catch:answer', { caught: false }),
-    ).toMatchObject({ ok: false, error: { code: 'NO_CATCH_TO_ANSWER' } });
-
-    expect(await attempt()).toMatchObject({ ok: true });
-    // One catch at a time per runner
-    expect(await attempt()).toMatchObject({
-      ok: false,
-      error: { code: 'CATCH_PENDING' },
-    });
-
-    const rejected = waitFor(hunterSocket, 'catch:rejected');
-    await emit(runnerSocket, 'catch:answer', { caught: false });
-    expect(await rejected).toEqual({
-      matchId: match.id,
-      runnerId: runner.user.id,
-    });
-    const after = (await hunter.api.get(`/matches/${match.id}`).expect(200))
-      .body as MatchDto;
-    expect(after.players.find((p) => p.userId === runner.user.id)?.status).toBe(
-      'ALIVE',
-    );
-
-    // The hunter can try again
-    expect(await attempt()).toMatchObject({ ok: true });
-  });
-
-  it('a catch the runner does not answer counts after a while', async () => {
-    const { match, runner, hunterSocket, runnerSocket } = await startedMatch();
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(5));
-
-    const caught = waitFor(hunterSocket, 'player:caught', () => true, 30_000);
-    const claim = await emit(hunterSocket, 'catch:attempt', {
-      runnerId: runner.user.id,
-    });
-    expect(claim.ok).toBe(true);
-
-    // Reconnecting brings the question back.
-    const snapshot = await emit(runnerSocket, 'match:subscribe', {
-      matchId: match.id,
-    });
-    expect(snapshot.ok && snapshot.data.pendingCatch).toEqual(
-      claim.ok && claim.data,
-    );
-
-    expect(await caught).toMatchObject({ runnerId: runner.user.id });
-  }, 40_000);
 
   it('the host can end the match; nobody wins', async () => {
     const { match, hunter, runner, runnerSocket } = await startedMatch();

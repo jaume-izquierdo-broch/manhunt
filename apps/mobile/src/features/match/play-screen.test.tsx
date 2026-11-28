@@ -51,48 +51,50 @@ describe('PlayScreen', () => {
     expect(screen.queryByText('The runners are hiding')).toBeNull();
   });
 
-  it('lets hunters catch during the hunt', async () => {
+  it('lets hunters catch with the code the runner shows them', async () => {
     const catchRunner = jest.fn().mockResolvedValue({});
     await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
 
     expect(screen.getByText('Not located yet')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    await waitFor(() => expect(catchRunner).toHaveBeenCalledWith('ana'));
-  });
+    expect(screen.getByText('Catch ana')).toBeOnTheScreen();
 
-  it('shows the hunter that the runner has to confirm the catch', async () => {
-    await renderAs('host', liveMatch('ACTIVE'), {
-      myCatch: {
-        matchId: 'm1',
-        runnerId: 'ana',
-        hunterId: 'host',
-        expiresAt: fromNow(15_000),
-      },
-    });
-
-    expect(screen.getByText('Waiting for them to confirm…')).toBeOnTheScreen();
-  });
-
-  it('asks the runner to confirm a catch', async () => {
-    const answerCatch = jest.fn().mockResolvedValue(undefined);
-    await renderAs('ana', liveMatch('ACTIVE'), {
-      answerCatch,
-      catchOnMe: {
-        matchId: 'm1',
-        runnerId: 'ana',
-        hunterId: 'host',
-        expiresAt: fromNow(15_000),
-      },
-    });
-
-    expect(screen.getByText('host says they caught you')).toBeOnTheScreen();
-    expect(
-      screen.getByText("If you don't answer, it counts in 15 s."),
-    ).toBeOnTheScreen();
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'No, I got away' }),
+    await fireEvent.changeText(
+      screen.getByLabelText('The 4 digits on their screen'),
+      '0427',
     );
-    await waitFor(() => expect(answerCatch).toHaveBeenCalledWith(false));
+    const buttons = screen.getAllByRole('button', { name: 'Catch' });
+    await fireEvent.press(buttons[buttons.length - 1]!);
+    await waitFor(() =>
+      expect(catchRunner).toHaveBeenCalledWith('ana', '0427'),
+    );
+  });
+
+  it('keeps the code sheet open after a wrong code, and says why', async () => {
+    const catchRunner = jest
+      .fn()
+      .mockRejectedValue(new Error('Wrong code. 2 tries left'));
+    await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
+    await fireEvent.changeText(
+      screen.getByLabelText('The 4 digits on their screen'),
+      '1111',
+    );
+    const buttons = screen.getAllByRole('button', { name: 'Catch' });
+    await fireEvent.press(buttons[buttons.length - 1]!);
+
+    expect(
+      await screen.findByText('Wrong code. 2 tries left'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Catch ana')).toBeOnTheScreen();
+  });
+
+  it('shows runners their catch code', async () => {
+    await renderAs('ana', liveMatch('ACTIVE'), { myCatchCode: '0427' });
+
+    expect(screen.getByText('Your catch code')).toBeOnTheScreen();
+    expect(screen.getByText('0427')).toBeOnTheScreen();
   });
 
   it('turns a caught runner into a spectator', async () => {

@@ -10,8 +10,7 @@ import {
 import {
   type Ack,
   catchAttemptSchema,
-  type CatchClaim,
-  catchAnswerSchema,
+  type CatchResult,
   REALTIME_NAMESPACE,
   locationUpdateSchema,
   type MatchSnapshot,
@@ -121,28 +120,16 @@ export class MatchGateway implements OnGatewayInit, OnGatewayConnection {
   onCatch(
     @ConnectedSocket() socket: RealtimeSocket,
     @MessageBody() body: unknown,
-  ): Promise<Ack<CatchClaim>> {
-    return withAck(this.logger, () =>
-      this.play.attemptCatch(
+  ): Promise<Ack<CatchResult>> {
+    return withAck(this.logger, () => {
+      const { runnerId, code } = parseOrThrow(catchAttemptSchema, body);
+      return this.play.attemptCatch(
         socket.data.userId,
         subscribedMatchId(socket),
-        parseOrThrow(catchAttemptSchema, body).runnerId,
-      ),
-    );
-  }
-
-  @SubscribeMessage('catch:answer')
-  onCatchAnswer(
-    @ConnectedSocket() socket: RealtimeSocket,
-    @MessageBody() body: unknown,
-  ): Promise<Ack<null>> {
-    return withAck(this.logger, () =>
-      this.play.answerCatch(
-        socket.data.userId,
-        subscribedMatchId(socket),
-        parseOrThrow(catchAnswerSchema, body).caught,
-      ),
-    );
+        runnerId,
+        code,
+      );
+    });
   }
 
   private async leaveCurrentMatch(socket: RealtimeSocket) {

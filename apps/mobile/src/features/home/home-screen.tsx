@@ -55,7 +55,7 @@ const HOW_TO_PLAY: {
     icon: 'hand-left-outline',
     color: 'hunter',
     title: 'Catch',
-    text: 'Get within a few meters of a runner and tap “Catch”.',
+    text: 'Tag a runner and type the code on their screen.',
   },
   {
     icon: 'trophy-outline',

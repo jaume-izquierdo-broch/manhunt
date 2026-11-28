@@ -4,12 +4,13 @@
 //   API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate
 //
 // Registers a hunter and a runner, sets up the lobby, starts the match, moves
-// the runner, waits for a ping, tries a catch from too far away (fails), moves
-// closer and catches, and the runner confirms it. Takes about 20 seconds.
+// the runner, waits for a ping, tries a wrong catch code (fails) and catches
+// with the code the runner shows. Takes about 20 seconds.
 import type {
   Ack,
   ClientToServerEvents,
   MatchDto,
+  MatchSnapshot,
   ServerToClientEvents,
 } from '@manhunt/types';
 import { io, type Socket } from 'socket.io-client';
@@ -117,9 +118,6 @@ async function connect(actor: Actor, token: string): Promise<RealtimeSocket> {
   socket.on('ping:notice', () =>
     log(actor, '📡 ping:notice: the hunters saw you!'),
   );
-  socket.on('catch:claimed', () =>
-    log(actor, '✋ catch:claimed: a hunter says they caught you'),
-  );
   socket.on('player:caught', (p) =>
     log(actor, '🫳 player:caught', { runnersLeft: p.runnersRemaining }),
   );
@@ -140,7 +138,7 @@ async function send(
   socket: RealtimeSocket,
   event: keyof ClientToServerEvents,
   payload: object,
-) {
+): Promise<Ack<unknown>> {
   // socket.io's generics don't cover emitWithAck with a variable event name.
   const ack: Ack<unknown> = await (socket.timeout(5000) as any).emitWithAck(
     event,
@@ -150,6 +148,7 @@ async function send(
     actor,
     `${event} → ${ack.ok ? 'ok' : `ERROR ${ack.error.code}: ${ack.error.message}`}`,
   );
+  return ack;
 }
 
 function waitFor<E extends keyof ServerToClientEvents>(
@@ -212,6 +211,16 @@ async function main() {
   await http('POST', `/matches/${match.id}/start`, hunter.token, ORIGIN);
   await active;
 
+  step('The runner gets their catch code (only they see it)');
+  const snapshot = await send('runner', runnerSocket, 'match:subscribe', {
+    matchId: match.id,
+  });
+  const code = snapshot.ok
+    ? (snapshot.data as MatchSnapshot).myCatchCode
+    : null;
+  if (!code) throw new Error('The runner has no catch code');
+  log('runner', `my catch code is ${code}`);
+
   step('Both report their positions (the runner is ~150 m away)');
   await send('hunter', hunterSocket, 'location:update', {
     ...ORIGIN,
@@ -222,22 +231,22 @@ async function main() {
     accuracy: 8,
   });
 
-  step('A catch from too far away (should fail with TOO_FAR)');
-  await send('hunter', hunterSocket, 'catch:attempt', { runnerId: runner.id });
+  step('A catch with a wrong code (should fail with WRONG_CATCH_CODE)');
+  const wrong = code === '0000' ? '1111' : '0000';
+  await send('hunter', hunterSocket, 'catch:attempt', {
+    runnerId: runner.id,
+    code: wrong,
+  });
 
   step('Waiting for the next ping (15 s after the first)…');
   await waitFor(hunterSocket, 'ping:reveal');
 
-  step('The hunter moves within ~5 m and catches the runner');
-  await send('hunter', hunterSocket, 'location:update', metersNorth(145));
-  await send('runner', runnerSocket, 'location:update', metersNorth(150));
-  const claimed = waitFor(runnerSocket, 'catch:claimed');
+  step('The hunter tags the runner, who shows their code');
   const finished = waitFor(runnerSocket, 'match:finished');
-  await send('hunter', hunterSocket, 'catch:attempt', { runnerId: runner.id });
-  await claimed;
-
-  step('The runner confirms they were caught');
-  await send('runner', runnerSocket, 'catch:answer', { caught: true });
+  await send('hunter', hunterSocket, 'catch:attempt', {
+    runnerId: runner.id,
+    code,
+  });
   await finished;
 
   await new Promise((r) => setTimeout(r, 300));

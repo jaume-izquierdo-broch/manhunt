@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CATCH_CONFIRM_MS,
-  type CatchClaim,
+  type CatchResult,
   LIVE_MATCH_STATUSES,
   type LocationUpdatePayload,
   type MatchSnapshot,
@@ -10,19 +9,17 @@ import {
   type PositionDto,
   Team,
 } from '@manhunt/types';
-import { type Env, InjectEnv } from '../../config/env.js';
 import type { MatchRow } from '../../infrastructure/database/schema.js';
 import { LobbyService } from '../lobby/lobby.service.js';
 import { MatchReader } from '../matches/match-reader.service.js';
 import { MatchesRepository } from '../matches/matches.repository.js';
 import { PositionsStore } from '../matches/positions.store.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
-import { CatchClaimsStore } from './catch-claims.store.js';
-import { checkCatch } from './domain/catch-rules.js';
+import { CatchCodesStore } from './catch-codes.store.js';
+import { MAX_WRONG_CODES } from './domain/catch-codes.js';
 import { huntWindowOf, nextPingFrom } from './domain/timeline.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchLifecycleService } from './match-lifecycle.service.js';
-import { MatchTimersQueue } from './match-timers.queue.js';
 
 const isLive = (match: MatchRow) =>
   (LIVE_MATCH_STATUSES as readonly MatchStatus[]).includes(match.status);
@@ -31,15 +28,13 @@ const isLive = (match: MatchRow) =>
 @Injectable()
 export class PlayService {
   constructor(
-    @InjectEnv() private readonly env: Env,
     private readonly repo: MatchesRepository,
     private readonly reader: MatchReader,
     private readonly positions: PositionsStore,
     private readonly realtime: RealtimePublisher,
     private readonly lifecycle: MatchLifecycleService,
     private readonly lobby: LobbyService,
-    private readonly claims: CatchClaimsStore,
-    private readonly timers: MatchTimersQueue,
+    private readonly codes: CatchCodesStore,
   ) {}
 
   /** Everything a client needs to render the match, on first load or after reconnecting. */
@@ -68,9 +63,11 @@ export class PlayService {
         live && player.team === Team.HUNTER
           ? await this.positions.getLastPing(matchId)
           : null,
-      pendingCatch:
-        live && player.team === Team.RUNNER
-          ? await this.claims.get(matchId, userId)
+      myCatchCode:
+        live &&
+        player.team === Team.RUNNER &&
+        player.status === PlayerStatus.ALIVE
+          ? await this.codes.get(matchId, userId)
           : null,
       nextPingAt: nextPing?.at.toISOString() ?? null,
       serverTime: now.toISOString(),
@@ -113,14 +110,15 @@ export class PlayService {
   }
 
   /**
-   * A hunter says they caught a runner. If they are close enough, the runner
-   * is asked to confirm; it counts if they do, or if they don't answer in time.
+   * A hunter tagged a runner and types the code the runner showed them.
+   * After a few wrong codes the hunter has to wait, so codes can't be guessed.
    */
   async attemptCatch(
     hunterId: string,
     matchId: string,
     runnerId: string,
-  ): Promise<CatchClaim> {
+    code: string,
+  ): Promise<CatchResult> {
     const { match, player: hunter } = await this.reader.getMembershipOrThrow(
       matchId,
       hunterId,
@@ -135,66 +133,19 @@ export class PlayService {
       throw LiveMatchErrors.runnerAlreadyCaught();
     }
 
-    const now = new Date();
-    const check = checkCatch(
-      await this.positions.get(matchId, hunterId),
-      await this.positions.get(matchId, runnerId),
-      now,
-      {
-        radiusMeters: this.env.CATCH_RADIUS_METERS,
-        maxPositionAgeMs: this.env.POSITION_MAX_AGE_SECONDS * 1000,
-      },
-    );
-    if (!check.ok) {
-      throw check.reason === 'TOO_FAR'
-        ? LiveMatchErrors.tooFar(
-            check.distanceMeters,
-            this.env.CATCH_RADIUS_METERS,
-          )
-        : LiveMatchErrors.positionUnknown();
+    const wrong = await this.codes.wrongCount(matchId, hunterId, runnerId);
+    if (wrong >= MAX_WRONG_CODES) throw LiveMatchErrors.tooManyWrongCodes();
+    if ((await this.codes.get(matchId, runnerId)) !== code) {
+      const total = await this.codes.addWrong(matchId, hunterId, runnerId);
+      throw LiveMatchErrors.wrongCatchCode(MAX_WRONG_CODES - total);
     }
 
-    const expiresAt = new Date(now.getTime() + CATCH_CONFIRM_MS);
-    const claim: CatchClaim = {
+    const runnersRemaining = await this.lifecycle.catchRunner(
       matchId,
       runnerId,
       hunterId,
-      expiresAt: expiresAt.toISOString(),
-    };
-    if (!(await this.claims.create(claim)))
-      throw LiveMatchErrors.catchPending();
-    await this.timers.schedule(confirmTimer(claim), expiresAt);
-    this.realtime.toUser(runnerId, 'catch:claimed', claim);
-    return claim;
-  }
-
-  /** The runner answers the catch waiting for them. */
-  async answerCatch(
-    runnerId: string,
-    matchId: string,
-    caught: boolean,
-  ): Promise<null> {
-    await this.reader.getMembershipOrThrow(matchId, runnerId);
-    const claim = await this.claims.take(matchId, runnerId);
-    if (!claim) throw LiveMatchErrors.noCatchToAnswer();
-    await this.timers.cancel(confirmTimer(claim));
-
-    if (caught) {
-      await this.lifecycle.catchRunner(claim);
-    } else {
-      this.realtime.toUser(claim.hunterId, 'catch:rejected', {
-        matchId,
-        runnerId,
-      });
-    }
-    return null;
+    );
+    if (runnersRemaining === null) throw LiveMatchErrors.runnerAlreadyCaught();
+    return { runnerId, runnersRemaining };
   }
 }
-
-/** The timer that confirms the catch if the runner doesn't answer. */
-const confirmTimer = (claim: CatchClaim) => ({
-  matchId: claim.matchId,
-  kind: 'catch-confirm' as const,
-  runnerId: claim.runnerId,
-  seq: Date.parse(claim.expiresAt),
-});
