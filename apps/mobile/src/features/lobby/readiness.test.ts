@@ -30,4 +30,22 @@ describe('lobby readiness', () => {
       ['joan', 'noLocation'],
     ]);
   });
+
+  it('nobody is next to a host whose location is unknown or old', () => {
+    const hostGone = makeMatch({
+      players: [
+        player('host', 'HUNTER', { lobbyLocation: located(null, 120) }),
+        player('ana', 'RUNNER', { lobbyLocation: located(5) }),
+      ],
+    });
+    expect(
+      playersNotReady(hostGone, now).map((p) => [
+        p.player.username,
+        p.readiness,
+      ]),
+    ).toEqual([
+      ['host', 'noLocation'],
+      ['ana', 'noLocation'],
+    ]);
+  });
 });

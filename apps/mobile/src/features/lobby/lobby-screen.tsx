@@ -165,7 +165,9 @@ export function LobbyScreen() {
             players={playersOfTeam(match, team)}
             userId={userId}
             hostId={match.hostId}
-            detailOf={(player) => <LobbyLocation player={player} now={now} />}
+            detailOf={(player) => (
+              <LobbyLocation match={match} player={player} now={now} />
+            )}
             onSwitchTeam={
               isHost
                 ? (player) =>
