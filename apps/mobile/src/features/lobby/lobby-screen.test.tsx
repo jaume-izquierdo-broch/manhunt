@@ -29,7 +29,7 @@ const here = (distanceFromHostMeters: number | null) => ({
 const balanced = makeMatch({
   players: [
     player('host', 'HUNTER', { lobbyLocation: here(null) }),
-    player('ana', 'RUNNER', { lobbyLocation: here(40) }),
+    player('ana', 'RUNNER', { lobbyLocation: here(12) }),
   ],
 });
 
@@ -97,16 +97,16 @@ describe('LobbyScreen', () => {
       makeMatch({
         players: [
           player('host', 'HUNTER', { lobbyLocation: here(null) }),
-          player('ana', 'RUNNER', { lobbyLocation: here(40) }),
-          player('marc', 'RUNNER', { lobbyLocation: here(1500) }),
+          player('ana', 'RUNNER', { lobbyLocation: here(12) }),
+          player('marc', 'RUNNER', { lobbyLocation: here(40) }),
           player('lia', 'RUNNER'),
         ],
       }),
     );
 
-    expect(screen.getByText('Ready · 40 m from the host')).toBeOnTheScreen();
+    expect(screen.getByText('Ready · 12 m from the host')).toBeOnTheScreen();
     expect(
-      screen.getByText('1.5 km away · outside the area'),
+      screen.getByText('40 m away · come closer to the host'),
     ).toBeOnTheScreen();
     expect(screen.getByText('No location yet')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Start match' })).toBeDisabled();

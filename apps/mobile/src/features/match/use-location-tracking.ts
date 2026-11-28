@@ -22,11 +22,11 @@ import {
 
 const CHECK_EVERY_MS = 1_000;
 
-/** In the lobby only the distance to the host matters: report less often. */
+/** In the lobby only the distance to the host matters: a few meters decide who is ready. */
 const LOBBY_REPORT_POLICY: ReportPolicy = {
   minIntervalMs: 5_000,
   heartbeatMs: LOBBY_LOCATION.reportEveryMs,
-  minMoveMeters: 15,
+  minMoveMeters: 5,
 };
 
 /**

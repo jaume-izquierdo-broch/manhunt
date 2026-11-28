@@ -75,7 +75,7 @@ export const LiveMatchErrors = {
   playersNotReady: (players: PlayerNotReady[]) =>
     new AppError(
       ErrorCode.PLAYERS_NOT_READY,
-      `Not everyone is in the play area: ${describePlayersNotReady(players)}`,
+      `Not everyone is next to the host: ${describePlayersNotReady(players)}`,
       HttpStatus.CONFLICT,
       { players },
     ),

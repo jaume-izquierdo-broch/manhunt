@@ -53,7 +53,7 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 
 ## Rules
 
-1. **Lobby (`LOBBY`)**: the host creates a lobby and shares its 6-character code. The host joins as a hunter, everyone else as a runner; the host sets the rules (area radius and timings), switches teams and kicks players. Everyone shares their location, so the lobby shows who is close enough. The host starts the match where they stand: that point becomes the center of the play area, and every player must be inside it. A match needs at least one hunter and one runner.
+1. **Lobby (`LOBBY`)**: the host creates a lobby and shares its 6-character code. The host joins as a hunter, everyone else as a runner; the host sets the rules (area radius and timings), switches teams and kicks players. Everyone shares their location, so the lobby shows who is ready: everyone starts together, within 25 m of the host (with up to 15 m of GPS error forgiven), and runs to hide from there. The host starts the match where they stand, and that point becomes the center of the play area. A match needs at least one hunter and one runner.
 2. **Hiding (`HIDING`)**: runners get a `hidingSeconds` head start.
 3. **Hunt (`ACTIVE`)**: lasts `durationSeconds`.
    - Hunters see each other live; runners play alone and see no other runner.

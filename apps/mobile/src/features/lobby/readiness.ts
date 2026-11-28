@@ -6,16 +6,8 @@ import {
   type PlayerDto,
 } from '@manhunt/types';
 
-export function readinessOf(
-  match: MatchDto,
-  player: PlayerDto,
-  now: number,
-): LobbyReadiness {
-  return lobbyReadiness(
-    player.lobbyLocation,
-    match.radiusMeters,
-    new Date(now),
-  );
+export function readinessOf(player: PlayerDto, now: number): LobbyReadiness {
+  return lobbyReadiness(player.lobbyLocation, new Date(now));
 }
 
 export interface PlayerNotReady {
@@ -28,7 +20,7 @@ export function playersNotReady(
   now: number,
 ): PlayerNotReady[] {
   return match.players.flatMap((player) => {
-    const readiness = readinessOf(match, player, now);
+    const readiness = readinessOf(player, now);
     return readiness === 'ready' ? [] : [{ player, readiness }];
   });
 }

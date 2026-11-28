@@ -78,8 +78,10 @@ export const LOBBY_LOCATION = {
   staleAfterMs: 45_000,
   /** The host's GPS must be at least this precise to center the area. */
   maxHostAccuracyMeters: 100,
-  /** GPS error forgiven when checking that a player is inside the area. */
-  maxAccuracyAllowanceMeters: 50,
+  /** Everyone starts together, right next to the host, and then runs to hide. */
+  gatherRadiusMeters: 25,
+  /** GPS error forgiven when checking that a player is next to the host. */
+  maxAccuracyAllowanceMeters: 15,
 } as const;
 
 export const JOIN_CODE_LENGTH = 6;
@@ -125,10 +127,9 @@ export interface PlayerDto {
 
 export type LobbyReadiness = 'ready' | 'far' | 'noLocation';
 
-/** Whether a player can start the match from where they are. */
+/** Whether a player is next to the host (within `gatherRadiusMeters`), so the match can start. */
 export function lobbyReadiness(
   location: LobbyLocationDto | null,
-  radiusMeters: number,
   now: Date,
 ): LobbyReadiness {
   if (!location) return 'noLocation';
@@ -140,7 +141,8 @@ export function lobbyReadiness(
     location.accuracy ?? 0,
     LOBBY_LOCATION.maxAccuracyAllowanceMeters,
   );
-  return location.distanceFromHostMeters - allowance > radiusMeters
+  return location.distanceFromHostMeters - allowance >
+    LOBBY_LOCATION.gatherRadiusMeters
     ? 'far'
     : 'ready';
 }

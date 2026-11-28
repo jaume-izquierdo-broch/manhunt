@@ -125,7 +125,6 @@ export class MatchLifecycleService
         position: positions.find((pos) => pos.userId === p.userId) ?? null,
       })),
       host,
-      match.radiusMeters,
       now,
     );
     if (notReady.length > 0) throw LiveMatchErrors.playersNotReady(notReady);

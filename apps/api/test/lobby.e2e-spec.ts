@@ -304,16 +304,17 @@ describe('lobby (LOBBY)', () => {
       );
     });
 
-    it('refuses to start while a player is outside the area', async () => {
+    it('refuses to start while a player is not next to the host', async () => {
       const { host, guest, match, guestSocket } = await lobbyWithGuest();
-      await emit(guestSocket, 'location:update', metersNorth(1000));
+      // Well inside the play area, but everyone starts together
+      await emit(guestSocket, 'location:update', metersNorth(60));
 
       const res = await host.api
         .post(`/matches/${match.id}/start`, ORIGIN)
         .expect(409);
       expect(res.body.code).toBe('PLAYERS_NOT_READY');
       expect(res.body.message).toContain(
-        `${guest.user.username} is 1002 m away`,
+        `Not everyone is next to the host: ${guest.user.username} is 60 m away`,
       );
     });
 
@@ -329,7 +330,7 @@ describe('lobby (LOBBY)', () => {
 
     it('centers the play area on the host', async () => {
       const { host, match, guestSocket } = await lobbyWithGuest();
-      await emit(guestSocket, 'location:update', metersNorth(100));
+      await emit(guestSocket, 'location:update', metersNorth(10));
 
       const res = await host.api
         .post(`/matches/${match.id}/start`, { ...ORIGIN, accuracy: 10 })

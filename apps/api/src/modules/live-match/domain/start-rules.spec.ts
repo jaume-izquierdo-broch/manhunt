@@ -28,24 +28,23 @@ const check = (position: PositionDto | null) =>
   findPlayersNotReady(
     [{ userId: 'ana', username: 'ana', position }],
     center,
-    300,
     now,
   );
 
 describe('findPlayersNotReady', () => {
-  it('accepts a player inside the area', () => {
-    expect(check(at(metersNorth(250)))).toEqual([]);
+  it('accepts a player within 25 m of the host', () => {
+    expect(check(at(metersNorth(20)))).toEqual([]);
   });
 
-  it('forgives part of the GPS error at the edge', () => {
-    expect(check(at(metersNorth(330), 0, 40))).toEqual([]);
-    expect(check(at(metersNorth(400), 0, 500))).toHaveLength(1);
+  it('forgives part of the GPS error, up to 15 m', () => {
+    expect(check(at(metersNorth(35), 0, 12))).toEqual([]);
+    expect(check(at(metersNorth(45), 0, 500))).toHaveLength(1);
   });
 
-  it('rejects a player outside the area', () => {
-    const [ana] = check(at(metersNorth(1000)));
+  it('rejects a player who is not next to the host', () => {
+    const [ana] = check(at(metersNorth(200)));
     expect(ana).toMatchObject({ username: 'ana', reason: 'far' });
-    expect(ana?.distanceMeters).toBeCloseTo(1000, -1);
+    expect(ana?.distanceMeters).toBeCloseTo(200, -1);
   });
 
   it('rejects a player without a location, or with an old one', () => {

@@ -1,4 +1,4 @@
-import type { MatchDto, PlayerDto } from '@manhunt/types';
+import type { PlayerDto } from '@manhunt/types';
 import { StyleSheet, View } from 'react-native';
 import { formatDistance } from '@/lib/format';
 import {
@@ -18,13 +18,11 @@ interface Look {
   text: string;
 }
 
-/** Under each player in the lobby: whether they can start from where they are. */
+/** Under each player in the lobby: whether they're next to the host, ready to start. */
 export function LobbyLocation({
-  match,
   player,
   now,
 }: {
-  match: MatchDto;
   player: PlayerDto;
   now: number;
 }) {
@@ -43,7 +41,7 @@ export function LobbyLocation({
       icon: 'warning' as const,
       color: 'warning' as const,
       tone: 'warning' as const,
-      text: `${formatDistance(distance ?? 0)} away · outside the area`,
+      text: `${formatDistance(distance ?? 0)} away · come closer to the host`,
     },
     noLocation: {
       icon: 'location-outline' as const,
@@ -51,7 +49,7 @@ export function LobbyLocation({
       tone: 'muted' as const,
       text: 'No location yet',
     },
-  }[readinessOf(match, player, now)];
+  }[readinessOf(player, now)];
 
   return (
     <View style={styles.row}>

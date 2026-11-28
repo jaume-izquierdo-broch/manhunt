@@ -1,4 +1,4 @@
-import { type MatchDto, Team } from '@manhunt/types';
+import { LOBBY_LOCATION, type MatchDto, Team } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -155,6 +155,9 @@ export function LobbyScreen() {
 
       <View style={styles.section}>
         <SectionTitle>{`Players · ${match.players.length}`}</SectionTitle>
+        <AppText variant="caption" tone="muted">
+          {`Everyone starts together: gather within ${LOBBY_LOCATION.gatherRadiusMeters} m of the host.`}
+        </AppText>
         {[Team.HUNTER, Team.RUNNER].map((team) => (
           <TeamSection
             key={team}
@@ -162,9 +165,7 @@ export function LobbyScreen() {
             players={playersOfTeam(match, team)}
             userId={userId}
             hostId={match.hostId}
-            detailOf={(player) => (
-              <LobbyLocation match={match} player={player} now={now} />
-            )}
+            detailOf={(player) => <LobbyLocation player={player} now={now} />}
             onSwitchTeam={
               isHost
                 ? (player) =>

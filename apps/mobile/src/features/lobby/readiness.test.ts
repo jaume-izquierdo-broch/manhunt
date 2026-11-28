@@ -10,17 +10,18 @@ const located = (distance: number | null, secondsAgo = 0) => ({
 
 describe('lobby readiness', () => {
   const match = makeMatch({
-    radiusMeters: 400,
+    radiusMeters: 2000,
     players: [
       player('host', 'HUNTER', { lobbyLocation: located(null) }),
-      player('ana', 'RUNNER', { lobbyLocation: located(120) }),
-      player('marc', 'RUNNER', { lobbyLocation: located(1500) }),
+      player('ana', 'RUNNER', { lobbyLocation: located(20) }),
+      // Inside the play area, but not next to the host
+      player('marc', 'RUNNER', { lobbyLocation: located(300) }),
       player('lia', 'RUNNER'),
-      player('joan', 'RUNNER', { lobbyLocation: located(50, 120) }),
+      player('joan', 'RUNNER', { lobbyLocation: located(5, 120) }),
     ],
   });
 
-  it('finds who has no recent location or is outside the area', () => {
+  it('finds who has no recent location or is not next to the host', () => {
     expect(
       playersNotReady(match, now).map((p) => [p.player.username, p.readiness]),
     ).toEqual([

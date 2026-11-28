@@ -33,16 +33,15 @@ export function isHostAccurateEnough(accuracy: number | undefined): boolean {
   );
 }
 
-/** Players without a recent location, or outside the area centered on the host. */
+/** Players without a recent location, or not next to the host. */
 export function findPlayersNotReady(
   players: PlayerToCheck[],
-  center: LatLng,
-  radiusMeters: number,
+  host: LatLng,
   now: Date,
 ): PlayerNotReady[] {
   return players.flatMap((player) => {
     const distance = player.position
-      ? Math.round(distanceMeters(player.position, center))
+      ? Math.round(distanceMeters(player.position, host))
       : null;
     const readiness = lobbyReadiness(
       player.position && {
@@ -50,7 +49,6 @@ export function findPlayersNotReady(
         accuracy: player.position.accuracy,
         at: player.position.at,
       },
-      radiusMeters,
       now,
     );
     return readiness === 'ready'

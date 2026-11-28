@@ -38,7 +38,7 @@ export function assertInLobby(
 
 /** Well before it would look stale, with room for a late report. */
 const REFRESH_AFTER_MS = LOBBY_LOCATION.staleAfterMs / 3;
-const MOVED_METERS = 20;
+const MOVED_METERS = 10;
 
 /**
  * Whether a new lobby location is worth broadcasting, compared with the one
