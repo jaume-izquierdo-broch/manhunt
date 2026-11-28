@@ -80,7 +80,6 @@ export function PlayScreen() {
               match={match}
               lastPing={state.lastPing}
               myPosition={state.myPosition}
-              inReach={state.runnersInReach}
               onStart={state.startCatch}
               onCatch={state.catchRunner}
             />

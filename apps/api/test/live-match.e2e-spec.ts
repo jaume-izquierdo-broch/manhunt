@@ -190,56 +190,35 @@ describe('live match', () => {
     expect(hunterView.ok && hunterView.data.myCatchCode).toBeNull();
   });
 
-  it('only a hunter within reach can catch; the runner is then asked for the code', async () => {
-    const { match, hunter, runner, hunterSocket, runnerSocket, runnerCode } =
+  it('"Catch" works from anywhere and alerts the runner once', async () => {
+    const { match, hunter, runner, hunterSocket, runnerSocket } =
       await startedMatch();
     const start = () =>
       emit(hunterSocket, 'catch:start', { runnerId: runner.user.id });
 
-    // Far away (~200 m): no catch, not even with the right code
+    // Far away (~200 m): it still works, so it says nothing about where they are
     await emit(hunterSocket, 'location:update', ORIGIN);
     await emit(runnerSocket, 'location:update', metersNorth(200));
-    expect(await start()).toMatchObject({
-      ok: false,
-      error: { code: 'TOO_FAR' },
-    });
-    expect(
-      await emit(hunterSocket, 'catch:attempt', {
-        runnerId: runner.user.id,
-        code: runnerCode,
-      }),
-    ).toMatchObject({ ok: false, error: { code: 'TOO_FAR' } });
+    const requests: unknown[] = [];
+    runnerSocket.on('catch:requested', (r) => requests.push(r));
 
-    // The runner comes within reach: the hunter is told right away
-    const inReach = waitFor(hunterSocket, 'catch:reach', (r) =>
-      r.runnerIds.includes(runner.user.id),
-    );
-    await emit(runnerSocket, 'location:update', metersNorth(10));
-    expect(await inReach).toEqual({
-      matchId: match.id,
-      runnerIds: [runner.user.id],
-    });
-    const snapshot = await emit(hunterSocket, 'match:subscribe', {
-      matchId: match.id,
-    });
-    expect(snapshot.ok && snapshot.data.runnersInReach).toEqual([
-      runner.user.id,
-    ]);
-
-    // Tapping "Catch" makes the runner's phone show the code
-    const requested = waitFor(runnerSocket, 'catch:requested');
-    expect(await start()).toMatchObject({ ok: true });
-    expect(await requested).toMatchObject({
+    const first = await start();
+    expect(first).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({
       matchId: match.id,
       hunterId: hunter.user.id,
     });
+
+    // Tapping again within the minute: the same request, not a new alert
+    const again = await start();
+    expect(again).toEqual(first);
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]).toEqual(requests[0]);
   });
 
   it('wrong codes are limited, so they cannot be guessed', async () => {
-    const { runner, hunterSocket, runnerSocket, runnerCode } =
-      await startedMatch();
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(5));
+    const { runner, hunterSocket, runnerCode } = await startedMatch();
     const wrong = runnerCode === '0000' ? '1111' : '0000';
     const attempt = (code: string) =>
       emit(hunterSocket, 'catch:attempt', { runnerId: runner.user.id, code });
@@ -261,8 +240,6 @@ describe('live match', () => {
   it('catching the last runner with their code makes the hunters win', async () => {
     const { match, hunter, runner, hunterSocket, runnerSocket, runnerCode } =
       await startedMatch();
-    await emit(hunterSocket, 'location:update', ORIGIN);
-    await emit(runnerSocket, 'location:update', metersNorth(5));
 
     const caught = waitFor(runnerSocket, 'player:caught');
     const finished = waitFor(runnerSocket, 'match:finished');

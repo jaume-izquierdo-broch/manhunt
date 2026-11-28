@@ -18,7 +18,6 @@ import { PositionsStore } from '../matches/positions.store.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import { CatchCodesStore } from './catch-codes.store.js';
 import { MAX_WRONG_CODES } from './domain/catch-codes.js';
-import { isInReach, runnersInReach } from './domain/catch-reach.js';
 import { huntWindowOf, nextPingFrom } from './domain/timeline.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchLifecycleService } from './match-lifecycle.service.js';
@@ -71,10 +70,6 @@ export class PlayService {
         player.status === PlayerStatus.ALIVE
           ? await this.codes.get(matchId, userId)
           : null,
-      runnersInReach:
-        match.status === MatchStatus.ACTIVE && player.team === Team.HUNTER
-          ? (await this.reach(matchId, now)).of(userId)
-          : [],
       nextPingAt: nextPing?.at.toISOString() ?? null,
       serverTime: now.toISOString(),
     };
@@ -112,15 +107,14 @@ export class PlayService {
       'player:position',
       position,
     );
-    if (match.status === MatchStatus.ACTIVE) {
-      await this.publishReach(matchId, userId, player.team);
-    }
     return { at: position.at };
   }
 
   /**
-   * A hunter within reach taps "Catch": the runner's phone shows their code
-   * until `expiresAt`, so the hunter can type it.
+   * A hunter taps "Catch": the runner's phone shows their code until
+   * `expiresAt`, so the hunter can type it. It works from anywhere, so it
+   * never tells the hunter where the runner is. Tapping again before it
+   * expires sends the same request, which doesn't alert the runner again.
    */
   async startCatch(
     hunterId: string,
@@ -128,7 +122,12 @@ export class PlayService {
     runnerId: string,
   ): Promise<{ expiresAt: string }> {
     await this.assertCanCatch(hunterId, matchId, runnerId);
-    const expiresAt = new Date(Date.now() + CATCH_REQUEST_MS).toISOString();
+    const expiresAt = await this.codes.openRequest(
+      matchId,
+      hunterId,
+      runnerId,
+      new Date(Date.now() + CATCH_REQUEST_MS).toISOString(),
+    );
     this.realtime.toUser(runnerId, 'catch:requested', {
       matchId,
       hunterId,
@@ -165,7 +164,7 @@ export class PlayService {
     return { runnerId, runnersRemaining };
   }
 
-  /** During the hunt, a hunter can catch a free runner within reach. */
+  /** During the hunt, a hunter can catch a free runner. */
   private async assertCanCatch(
     hunterId: string,
     matchId: string,
@@ -183,49 +182,6 @@ export class PlayService {
     if (runner?.team !== Team.RUNNER) throw LiveMatchErrors.notRunner();
     if (runner.status !== PlayerStatus.ALIVE) {
       throw LiveMatchErrors.runnerAlreadyCaught();
-    }
-
-    const [hunterAt, runnerAt] = await Promise.all([
-      this.positions.get(matchId, hunterId),
-      this.positions.get(matchId, runnerId),
-    ]);
-    if (!isInReach(hunterAt, runnerAt, new Date())) {
-      throw LiveMatchErrors.tooFar();
-    }
-  }
-
-  /** Who each hunter can catch right now, from everyone's latest position. */
-  private async reach(matchId: string, now: Date) {
-    const players = await this.repo.listPlayers(matchId);
-    const hunterIds = players
-      .filter((p) => p.team === Team.HUNTER)
-      .map((p) => p.userId);
-    const runnerIds = players
-      .filter((p) => p.team === Team.RUNNER && p.status === PlayerStatus.ALIVE)
-      .map((p) => p.userId);
-    const positions = await this.positions.getMany(matchId, [
-      ...hunterIds,
-      ...runnerIds,
-    ]);
-    const runners = positions.filter((p) => runnerIds.includes(p.userId));
-    const positionOf = (id: string) =>
-      positions.find((p) => p.userId === id) ?? null;
-    return {
-      hunterIds,
-      of: (hunterId: string) =>
-        runnersInReach(positionOf(hunterId), runners, now),
-    };
-  }
-
-  /** After someone moves, tells the hunters it concerns who they can catch. */
-  private async publishReach(matchId: string, moverId: string, team: Team) {
-    const reach = await this.reach(matchId, new Date());
-    const hunters = team === Team.HUNTER ? [moverId] : reach.hunterIds;
-    for (const hunterId of hunters) {
-      this.realtime.toUser(hunterId, 'catch:reach', {
-        matchId,
-        runnerIds: reach.of(hunterId),
-      });
     }
   }
 }

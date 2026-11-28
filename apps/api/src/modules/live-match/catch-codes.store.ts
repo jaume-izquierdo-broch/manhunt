@@ -13,6 +13,8 @@ const keys = {
   codes: (matchId: string) => `mh:match:${matchId}:catch-codes`,
   wrong: (matchId: string, hunterId: string, runnerId: string) =>
     `mh:match:${matchId}:wrong-codes:${hunterId}:${runnerId}`,
+  request: (matchId: string, hunterId: string, runnerId: string) =>
+    `mh:match:${matchId}:catch-request:${hunterId}:${runnerId}`,
 };
 
 /** Each runner's catch code, and the wrong codes each hunter typed, in Redis. */
@@ -63,7 +65,23 @@ export class CatchCodesStore {
     return count;
   }
 
-  /** Called when the match ends. Wrong-code counters expire on their own. */
+  /**
+   * A hunter's request to see a runner's code. If one is still open, returns
+   * its expiry instead of opening another, so the runner isn't alerted twice.
+   */
+  async openRequest(
+    matchId: string,
+    hunterId: string,
+    runnerId: string,
+    expiresAt: string,
+  ): Promise<string> {
+    const key = keys.request(matchId, hunterId, runnerId);
+    const ttl = Date.parse(expiresAt) - Date.now();
+    if (await this.redis.set(key, expiresAt, 'PX', ttl, 'NX')) return expiresAt;
+    return (await this.redis.get(key)) ?? expiresAt;
+  }
+
+  /** Called when the match ends. Wrong-code counters and requests expire on their own. */
   async clear(matchId: string): Promise<void> {
     await this.redis.del(keys.codes(matchId));
   }

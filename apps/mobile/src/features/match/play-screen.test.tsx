@@ -51,24 +51,17 @@ describe('PlayScreen', () => {
     expect(screen.queryByText('The runners are hiding')).toBeNull();
   });
 
-  it('only lets hunters catch a runner within reach', async () => {
-    await renderAs('host', liveMatch('ACTIVE'), { runnersInReach: [] });
-
-    expect(screen.getByRole('button', { name: 'Catch' })).toBeDisabled();
-    expect(
-      screen.getByText('Get within 25 m of one to catch them.'),
-    ).toBeOnTheScreen();
-  });
-
   it('lets hunters catch with the code the runner shows them', async () => {
     const startCatch = jest.fn().mockResolvedValue({});
     const catchRunner = jest.fn().mockResolvedValue({});
     await renderAs('host', liveMatch('ACTIVE'), {
-      runnersInReach: ['ana'],
       startCatch,
       catchRunner,
     });
-    expect(screen.getByText('Within reach')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Tag one, then tap Catch: their phone shows a code.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Catch' })).toBeEnabled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
     expect(startCatch).toHaveBeenCalledWith('ana');
@@ -90,7 +83,6 @@ describe('PlayScreen', () => {
       .fn()
       .mockRejectedValue(new Error('Wrong code. 2 tries left'));
     await renderAs('host', liveMatch('ACTIVE'), {
-      runnersInReach: ['ana'],
       startCatch: jest.fn().mockResolvedValue({}),
       catchRunner,
     });

@@ -11,7 +11,6 @@ import {
   type PlayerCaughtPayload,
   PlayerStatus,
   type PositionDto,
-  type RunnersInReachPayload,
 } from '@manhunt/types';
 import { create } from 'zustand';
 import { haptics } from '@/lib/haptics';
@@ -45,8 +44,6 @@ export interface MatchState {
   myCatchCode: string | null;
   /** A hunter is catching me: show my code until it expires (runners). */
   catchRequest: CatchRequestPayload | null;
-  /** Runners close enough to catch, by the server's reckoning (hunters). */
-  runnersInReach: string[];
   /** The host closed the lobby, or kicked me. */
   closed: boolean;
   /** Server clock minus local clock (ms), for countdowns. */
@@ -70,7 +67,6 @@ export interface MatchActions {
   spottedByHunters: (notice: PingNoticePayload) => void;
   catchCodeReceived: (payload: CatchCodePayload) => void;
   catchRequested: (request: CatchRequestPayload) => void;
-  reachChanged: (reach: RunnersInReachPayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
   matchClosed: () => void;
@@ -79,7 +75,7 @@ export interface MatchActions {
   setMyPosition: (position: DevicePosition | null) => void;
 
   // --- What the player can do ---
-  /** Asks a runner within reach to show me their code. */
+  /** Asks a runner I tagged to show me their code. */
   startCatch: (runnerId: string) => Promise<unknown>;
   /** Catches a runner with the code they showed me. */
   catchRunner: (runnerId: string, code: string) => Promise<CatchResult>;
@@ -95,7 +91,6 @@ const initialState: MatchState = {
   lastCatch: null,
   myCatchCode: null,
   catchRequest: null,
-  runnersInReach: [],
   closed: false,
   clockOffsetMs: 0,
   myPosition: null,
@@ -119,7 +114,6 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ),
       lastPing: snapshot.lastPing,
       myCatchCode: snapshot.myCatchCode,
-      runnersInReach: snapshot.runnersInReach,
       clockOffsetMs: clockOffsetMs(snapshot.serverTime, receivedAt),
     }),
 
@@ -149,12 +143,9 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
 
   catchRequested: (request) => {
     if (get().match?.id !== request.matchId) return;
-    haptics.warning();
+    // The same request again (the hunter tapped twice): no new alert.
+    if (get().catchRequest?.expiresAt !== request.expiresAt) haptics.warning();
     set({ catchRequest: request });
-  },
-
-  reachChanged: ({ matchId, runnerIds }) => {
-    if (get().match?.id === matchId) set({ runnersInReach: runnerIds });
   },
 
   playerCaught: (caught) => {
@@ -181,9 +172,6 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ...(match ? withMatch(state, match) : {}),
       teammates,
       lastCatch: caught,
-      runnersInReach: state.runnersInReach.filter(
-        (id) => id !== caught.runnerId,
-      ),
       ...(caught.runnerId === state.me?.userId && {
         myCatchCode: null,
         catchRequest: null,
@@ -203,7 +191,6 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       }),
       myCatchCode: null,
       catchRequest: null,
-      runnersInReach: [],
     });
   },
 

@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { CATCH_RANGE_METERS, ErrorCode } from '@manhunt/types';
+import { ErrorCode } from '@manhunt/types';
 import { AppError } from '../../common/errors/app-error.js';
 import {
   describePlayersNotReady,
@@ -52,13 +52,6 @@ export const LiveMatchErrors = {
     new AppError(
       ErrorCode.NOT_ALIVE,
       'That runner has already been caught',
-      HttpStatus.CONFLICT,
-    ),
-
-  tooFar: () =>
-    new AppError(
-      ErrorCode.TOO_FAR,
-      `Get within ${CATCH_RANGE_METERS} m of them first`,
       HttpStatus.CONFLICT,
     ),
 

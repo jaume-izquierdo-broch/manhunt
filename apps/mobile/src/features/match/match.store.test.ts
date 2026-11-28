@@ -1,4 +1,5 @@
 import type { MatchDto, MatchSnapshot, PlayerDto } from '@manhunt/types';
+import { haptics } from '@/lib/haptics';
 import { useMatch } from './match.store';
 
 const player = (
@@ -53,7 +54,6 @@ const snapshot = (overrides: Partial<MatchSnapshot> = {}): MatchSnapshot => ({
   ],
   lastPing: null,
   myCatchCode: '0427',
-  runnersInReach: [],
   nextPingAt: '2026-01-01T10:02:00.000Z',
   serverTime: '2026-01-01T10:01:30.000Z',
   ...overrides,
@@ -189,18 +189,13 @@ describe('live match store', () => {
     expect(state().catchRequest).toEqual(request);
   });
 
-  it('reachChanged: who I can catch; a caught runner drops out', () => {
-    loaded().reachChanged({ matchId: 'm1', runnerIds: ['runner1', 'runner2'] });
-    expect(state().runnersInReach).toEqual(['runner1', 'runner2']);
-
-    state().playerCaught({
-      matchId: 'm1',
-      runnerId: 'runner2',
-      hunterId: 'hunter',
-      at: 'T',
-      runnersRemaining: 1,
-    });
-    expect(state().runnersInReach).toEqual(['runner1']);
+  it('the same request twice only vibrates once', () => {
+    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
+    const warning = jest.spyOn(haptics, 'warning').mockImplementation(() => {});
+    loaded().catchRequested(request);
+    state().catchRequested(request);
+    expect(warning).toHaveBeenCalledTimes(1);
+    warning.mockRestore();
   });
 
   it('keeps my catch code until I am caught', () => {

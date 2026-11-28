@@ -4,8 +4,8 @@
 //   API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate
 //
 // Registers a hunter and a runner, sets up the lobby, starts the match, moves
-// the runner, tries to catch from too far (fails), waits for a ping, gets
-// within reach, types a wrong code (fails) and catches with the right one. Takes about 20 seconds.
+// the runner, waits for a ping, tags the runner, types a wrong code (fails)
+// and catches with the right one. Takes about 20 seconds.
 import type {
   Ack,
   ClientToServerEvents,
@@ -117,9 +117,6 @@ async function connect(actor: Actor, token: string): Promise<RealtimeSocket> {
   );
   socket.on('ping:notice', () =>
     log(actor, '📡 ping:notice: the hunters saw you!'),
-  );
-  socket.on('catch:reach', (p) =>
-    log(actor, '🎯 catch:reach', { inReach: p.runnerIds.length }),
   );
   socket.on('catch:requested', () =>
     log(actor, '✋ catch:requested: a hunter is catching you, show your code'),
@@ -237,14 +234,11 @@ async function main() {
     accuracy: 8,
   });
 
-  step('A catch from too far away (should fail with TOO_FAR)');
-  await send('hunter', hunterSocket, 'catch:start', { runnerId: runner.id });
-
-  step('Waiting for the next ping (15 s after the first)…');
+  step('Waiting for a ping: the hunters see where the runner is');
   await waitFor(hunterSocket, 'ping:reveal');
 
   step(
-    'The hunter gets within ~5 m and taps "Catch": the runner shows the code',
+    'The hunter catches up, tags the runner and taps "Catch": the runner shows the code',
   );
   await send('hunter', hunterSocket, 'location:update', metersNorth(145));
   await send('runner', runnerSocket, 'location:update', metersNorth(150));

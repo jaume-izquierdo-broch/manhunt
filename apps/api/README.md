@@ -91,8 +91,7 @@ REST   POST /matches/:id/start  MatchLifecycleService.start  LOBBY → HIDING
 BullMQ hiding-end               MatchLifecycleService        HIDING → ACTIVE
 BullMQ ping #n                  MatchLifecycleService        ping:reveal / ping:notice, schedules #n+1
 WS     location:update          PlayService                  Redis + player:position to the team
-                                                              + catch:reach to the hunters it concerns
-WS     catch:start              PlayService                  in reach? → catch:requested to the runner
+WS     catch:start              PlayService                  catch:requested to the runner (once a minute)
 WS     catch:attempt            PlayService                  right code → CAUGHT; if none left → finish(HUNTER)
 BullMQ match-end                MatchLifecycleService        ACTIVE → FINISHED (runners win)
 ```

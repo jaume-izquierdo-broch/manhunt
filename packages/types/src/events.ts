@@ -28,14 +28,16 @@ export const locationUpdateSchema = z.object({
 export type LocationUpdatePayload = z.infer<typeof locationUpdateSchema>;
 
 /**
- * Every runner gets a code when the match starts. A hunter within reach taps
+ * Every runner gets a code when the match starts. A hunter who tags one taps
  * "Catch": the runner's phone shows the code for a while, and the hunter types
- * it in. Without the code there's no catch.
+ * it in. Without the code there's no catch, so "Catch" works from anywhere and
+ * never tells the hunter where a runner is.
  */
 export const CATCH_CODE_LENGTH = 4;
-/** How close (meters) a hunter has to be, by GPS, to start a catch. */
-export const CATCH_RANGE_METERS = 25;
-/** How long the runner's phone shows the code after a hunter taps "Catch". */
+/**
+ * How long the runner's phone shows the code after a hunter taps "Catch". In
+ * that time, tapping it again doesn't alert the runner again.
+ */
 export const CATCH_REQUEST_MS = 60_000;
 
 export const catchStartSchema = z.object({
@@ -99,18 +101,12 @@ export interface MatchClosedPayload {
   matchId: string;
 }
 
-/** To a runner: a hunter within reach tapped "Catch". Show them your code. */
+/** To a runner: a hunter tapped "Catch". Show them your code if they tagged you. */
 export interface CatchRequestPayload {
   matchId: string;
   hunterId: string;
   /** Stop showing the code after this. */
   expiresAt: string;
-}
-
-/** To a hunter: the runners within reach right now, by GPS. */
-export interface RunnersInReachPayload {
-  matchId: string;
-  runnerIds: string[];
 }
 
 /** A runner's own catch code, sent to them alone when the match starts. */
@@ -132,8 +128,6 @@ export interface MatchSnapshot {
   lastPing: PingRevealPayload | null;
   /** My code to show when I'm tagged (runners still free). */
   myCatchCode: string | null;
-  /** Runners close enough to catch (hunters, during the hunt). */
-  runnersInReach: string[];
   nextPingAt: string | null;
   /** Lets clients correct for a phone clock that is off. */
   serverTime: string;
@@ -172,7 +166,7 @@ export interface ClientToServerEvents {
     payload: LocationUpdatePayload,
     ack: (res: Ack<{ at: string }>) => void,
   ) => void;
-  /** A hunter within reach starts a catch: the runner's phone shows the code. */
+  /** A hunter starts a catch: the runner's phone shows the code. */
   'catch:start': (
     payload: CatchStartPayload,
     ack: (res: Ack<{ expiresAt: string }>) => void,
@@ -197,8 +191,6 @@ export interface ServerToClientEvents {
   'catch:code': (payload: CatchCodePayload) => void;
   /** To a runner: a hunter is catching you, show them your code. */
   'catch:requested': (payload: CatchRequestPayload) => void;
-  /** To a hunter, as positions arrive: who is within reach. */
-  'catch:reach': (payload: RunnersInReachPayload) => void;
   'player:caught': (payload: PlayerCaughtPayload) => void;
   'match:finished': (payload: MatchFinishedPayload) => void;
 }
