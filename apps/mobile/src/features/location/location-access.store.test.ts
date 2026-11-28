@@ -64,10 +64,13 @@ describe('location access', () => {
     expect(access()).toBe('blocked');
   });
 
-  it('once blocked, opens the settings instead of asking', async () => {
+  it('once blocked, checks by asking, then opens the settings', async () => {
     useLocationAccessStore.setState({ access: 'blocked' });
+    request.mockResolvedValueOnce(
+      answer({ status: 'denied', canAskAgain: false }),
+    );
     await fix();
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalled();
     expect(Linking.openSettings).toHaveBeenCalled();
   });
 
@@ -118,17 +121,44 @@ describe('ensurePreciseLocation', () => {
 
   it('offers the settings once the OS will not ask again', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    permission.mockResolvedValue(
-      answer({ status: 'denied', canAskAgain: false }),
-    );
+    const blocked = answer({ status: 'denied', canAskAgain: false });
+    permission.mockResolvedValue(blocked);
+    request.mockResolvedValueOnce(blocked); // no dialog: it answers at once
 
     await expect(ensurePreciseLocation()).resolves.toBe(false);
-    expect(request).not.toHaveBeenCalled();
     expect(Linking.openSettings).not.toHaveBeenCalled();
 
     const buttons = alert.mock.calls[0]?.[2] ?? [];
     buttons.find((b) => b.text === 'Open settings')?.onPress?.();
     expect(Linking.openSettings).toHaveBeenCalled();
+  });
+});
+
+describe('a block lifted in the settings', () => {
+  // The phone keeps saying "blocked" until the app asks again.
+  it('lets you through, without sending you to the settings', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    permission.mockResolvedValue(
+      answer({ status: 'denied', canAskAgain: false }),
+    );
+    request.mockResolvedValueOnce(answer({ status: 'granted' }));
+
+    await expect(ensurePreciseLocation()).resolves.toBe(true);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('refusing the dialog does not send you to the settings right away', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    permission.mockResolvedValue(
+      answer({ status: 'undetermined', canAskAgain: true }),
+    );
+    request.mockResolvedValueOnce(
+      answer({ status: 'denied', canAskAgain: false }),
+    );
+
+    await expect(ensurePreciseLocation()).resolves.toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalled();
   });
 });
 
@@ -142,13 +172,12 @@ describe('offerLocation', () => {
     expect(access()).toBe('granted');
   });
 
-  it('stays quiet otherwise', async () => {
+  it('stays quiet when it really is blocked', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    permission.mockResolvedValue(
-      answer({ status: 'denied', canAskAgain: false }),
-    );
+    const blocked = answer({ status: 'denied', canAskAgain: false });
+    permission.mockResolvedValue(blocked);
+    request.mockResolvedValueOnce(blocked);
     await offerLocation();
-    expect(request).not.toHaveBeenCalled();
     expect(alert).not.toHaveBeenCalled();
     expect(Linking.openSettings).not.toHaveBeenCalled();
   });
