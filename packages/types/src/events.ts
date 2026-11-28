@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PlayerStatus, Team } from './enums.js';
+import type { EliminationReason, PlayerStatus, Team } from './enums.js';
 import type { ErrorCode } from './errors.js';
 import { latSchema, lngSchema, type MatchDto } from './match.js';
 
@@ -28,37 +28,22 @@ export const locationUpdateSchema = z.object({
 export type LocationUpdatePayload = z.infer<typeof locationUpdateSchema>;
 
 /**
- * Every runner gets a code when the match starts. A hunter who tags one taps
- * "Catch": the runner's phone shows the code for a while, and the hunter types
- * it in. Without the code there's no catch, so "Catch" works from anywhere and
- * never tells the hunter where a runner is.
+ * Catching. Every runner gets a code when the match starts, which only they
+ * see. A hunter who tags a runner types the code the runner shows them; the
+ * server knows whose it is, so nobody needs to know anyone's name.
  */
 export const CATCH_CODE_LENGTH = 4;
 /** Wrong codes a hunter can type in a whole match. The last one eliminates them. */
 export const MAX_WRONG_CODES = 5;
-/**
- * How long the runner's phone shows the code after a hunter taps "Catch". In
- * that time, tapping it again doesn't alert the runner again.
- */
-export const CATCH_REQUEST_MS = 60_000;
-
-export const catchStartSchema = z.object({
-  runnerId: z.uuid(),
-});
-export type CatchStartPayload = z.infer<typeof catchStartSchema>;
-
-/** The hunter closed the code screen without catching: hide the runner's code. */
-export const catchCancelSchema = catchStartSchema;
-export type CatchCancelPayload = CatchStartPayload;
 
 export const catchAttemptSchema = z.object({
-  runnerId: z.uuid(),
   code: z
     .string()
     .length(CATCH_CODE_LENGTH, `The code has ${CATCH_CODE_LENGTH} digits`)
     .regex(/^\d+$/, 'The code only has digits'),
 });
 export type CatchAttemptPayload = z.infer<typeof catchAttemptSchema>;
+
 
 // ---------------------------------------------------------------------------
 // Server -> client payloads
@@ -96,13 +81,30 @@ export interface PlayerCaughtPayload {
   runnersRemaining: number;
 }
 
-/** A hunter typed too many wrong codes and is out of the match. */
+/** A player broke a rule and is out of the match. */
 export interface PlayerEliminatedPayload {
   matchId: string;
-  hunterId: string;
+  userId: string;
+  team: Team;
+  reason: EliminationReason;
   at: string;
-  /** Hunters still playing. */
-  huntersRemaining: number;
+}
+
+/**
+ * To a player outside the play area: come back before `eliminatesAt` or
+ * you're out (meanwhile, during the hunt, the other team sees you). Null:
+ * back inside.
+ */
+export interface AreaWarningPayload {
+  matchId: string;
+  eliminatesAt: string | null;
+}
+
+/** To the other team: where a player outside the area is. Null: back inside, or out. */
+export interface PlayerExposedPayload {
+  matchId: string;
+  userId: string;
+  position: PositionDto | null;
 }
 
 export interface MatchFinishedPayload {
@@ -114,19 +116,6 @@ export interface MatchFinishedPayload {
 
 export interface MatchClosedPayload {
   matchId: string;
-}
-
-/** To a runner: a hunter tapped "Catch". Show them your code if they tagged you. */
-export interface CatchCancelledPayload {
-  matchId: string;
-  hunterId: string;
-}
-
-export interface CatchRequestPayload {
-  matchId: string;
-  hunterId: string;
-  /** Stop showing the code after this. */
-  expiresAt: string;
 }
 
 /** A runner's own catch code, sent to them alone when the match starts. */
@@ -142,12 +131,16 @@ export interface CatchCodePayload {
 export interface MatchSnapshot {
   match: MatchDto;
   me: { userId: string; team: Team; status: PlayerStatus };
-  /** Latest known positions of your own team. */
+  /** Latest known positions of the other hunters (hunters only: runners play alone). */
   teammates: PositionDto[];
   /** Latest ping (hunters only). */
   lastPing: PingRevealPayload | null;
   /** My code to show when I'm tagged (runners still free). */
   myCatchCode: string | null;
+  /** I'm outside the play area: come back before this. */
+  outsideUntil: string | null;
+  /** Players of the other team outside the area, where they are. */
+  exposed: PositionDto[];
   nextPingAt: string | null;
   /** Lets clients correct for a phone clock that is off. */
   serverTime: string;
@@ -186,17 +179,7 @@ export interface ClientToServerEvents {
     payload: LocationUpdatePayload,
     ack: (res: Ack<{ at: string }>) => void,
   ) => void;
-  /** A hunter starts a catch: the runner's phone shows the code. */
-  /** The hunter gave up on a catch: the runner's phone hides the code. */
-  'catch:cancel': (
-    payload: CatchCancelPayload,
-    ack: (res: Ack<null>) => void,
-  ) => void;
-  'catch:start': (
-    payload: CatchStartPayload,
-    ack: (res: Ack<{ expiresAt: string }>) => void,
-  ) => void;
-  /** A hunter types the code of the runner they tagged. */
+  /** A hunter types the code of the runner they tagged: the server knows whose it is. */
   'catch:attempt': (
     payload: CatchAttemptPayload,
     ack: (res: Ack<CatchResult>) => void,
@@ -208,18 +191,18 @@ export interface ServerToClientEvents {
   'match:updated': (match: MatchDto) => void;
   /** The host closed the lobby (to everyone but the host), or you were kicked. */
   'match:closed': (payload: MatchClosedPayload) => void;
-  /** Live position of a teammate. */
+  /** Live position of another hunter (runners don't see each other). */
   'player:position': (payload: PositionDto) => void;
   'ping:reveal': (payload: PingRevealPayload) => void;
   'ping:notice': (payload: PingNoticePayload) => void;
   /** To each runner when the match starts: their code (also in the snapshot). */
   'catch:code': (payload: CatchCodePayload) => void;
-  /** To a runner: a hunter is catching you, show them your code. */
-  'catch:requested': (payload: CatchRequestPayload) => void;
-  /** To a runner: that hunter gave up, hide your code. */
-  'catch:cancelled': (payload: CatchCancelledPayload) => void;
   'player:caught': (payload: PlayerCaughtPayload) => void;
-  /** To everyone: a hunter typed too many wrong codes and is out. */
+  /** To everyone: a player broke a rule and is out. */
   'player:eliminated': (payload: PlayerEliminatedPayload) => void;
+  /** To a player who left the play area (or came back). */
+  'area:warning': (payload: AreaWarningPayload) => void;
+  /** To the other team, during the hunt: where a player outside the area is. */
+  'player:exposed': (payload: PlayerExposedPayload) => void;
   'match:finished': (payload: MatchFinishedPayload) => void;
 }

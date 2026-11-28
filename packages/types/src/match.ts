@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { MatchStatus, PlayerStatus, Team } from './enums.js';
+import {
+  type EliminationReason,
+  MatchStatus,
+  PlayerStatus,
+  Team,
+} from './enums.js';
 
 export const latSchema = z.number().min(-90).max(90);
 export const lngSchema = z.number().min(-180).max(180);
@@ -111,6 +116,9 @@ export interface PlayerDto {
   status: PlayerStatus;
   caughtBy: string | null;
   caughtAt: string | null;
+  /** Why they're out, if they were ELIMINATED. */
+  eliminatedReason: EliminationReason | null;
+  eliminatedAt: string | null;
   /** Only in the lobby; null if the player hasn't shared a location. */
   lobbyLocation: LobbyLocationDto | null;
 }

@@ -29,6 +29,13 @@
       "when": 1795885892227,
       "tag": "0003_hunter_eliminated",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795887268981,
+      "tag": "0004_elimination_reason",
+      "breakpoints": true
     }
   ]
 }

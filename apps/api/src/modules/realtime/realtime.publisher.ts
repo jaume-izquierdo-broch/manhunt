@@ -83,6 +83,11 @@ export class RealtimePublisher {
     this.ns?.in(Rooms.user(userId)).socketsJoin(Rooms.team(matchId, team));
   }
 
+  /** Takes a user's sockets out of their team room (caught or eliminated). */
+  leaveTeam(matchId: string, userId: string, team: Team) {
+    this.ns?.in(Rooms.user(userId)).socketsLeave(Rooms.team(matchId, team));
+  }
+
   /** Disconnects the sockets opened with a session that just ended, on every replica. */
   disconnectSession(sessionId: string) {
     this.ns?.in(Rooms.session(sessionId)).disconnectSockets(true);

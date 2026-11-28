@@ -11,7 +11,8 @@ export interface MapMarkerData {
   lng: number;
   title: string;
   description?: string;
-  kind: 'teammate' | 'ping';
+  /** A teammate, a runner's last ping, or someone of the other team outside the area. */
+  kind: 'teammate' | 'ping' | 'exposed';
 }
 
 export interface MatchMapProps {
@@ -21,7 +22,7 @@ export interface MatchMapProps {
   accentColor: string;
 }
 
-/** The match map: play area, teammates and, for hunters, the latest ping. */
+/** The match map: play area, teammates, the latest ping (hunters) and anyone outside the area. */
 export function MatchMap({ area, markers, accentColor }: MatchMapProps) {
   const c = useThemeColors();
   return (
@@ -50,8 +51,15 @@ export function MatchMap({ area, markers, accentColor }: MatchMapProps) {
           coordinate={{ latitude: m.lat, longitude: m.lng }}
           title={m.title}
           description={m.description}
-          // Pinged players are runners; teammates share my team's color.
-          pinColor={m.kind === 'ping' ? c.runner : accentColor}
+          // Pinged players are runners; teammates share my team's color;
+          // someone outside the area stands out.
+          pinColor={
+            m.kind === 'ping'
+              ? c.runner
+              : m.kind === 'exposed'
+                ? c.warning
+                : accentColor
+          }
         />
       ))}
     </MapView>

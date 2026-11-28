@@ -5,6 +5,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
+  EliminationReason,
   LIVE_MATCH_STATUSES,
   type MatchDto,
   MatchStatus,
@@ -28,12 +29,14 @@ import {
   nextPingFrom,
   pingSlot,
 } from './domain/timeline.js';
+import { otherTeam } from './domain/play-area.js';
 import {
   findPlayersNotReady,
   hasBalancedTeams,
   isHostAccurateEnough,
 } from './domain/start-rules.js';
 import { CatchCodesStore } from './catch-codes.store.js';
+import { PlayAreaService } from './play-area.service.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
 
@@ -43,8 +46,9 @@ import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
  *   LOBBY ──start()──▶ HIDING ──[hiding-end]──▶ ACTIVE ──[match-end]──▶ FINISHED (runners win)
  *                        │                          │  ├─[ping] × N (reveals runners to hunters)
  *                        │                          │  ├─catchRunner() when a hunter types a runner's code
- *                        │                          │  └─eliminateHunter() after too many wrong codes;
- *                        │                          │      with no hunter left, runners win
+ *                        │                          │  └─eliminatePlayer() for too many wrong codes, or
+ *                        │                          │      for not coming back to the area in time;
+ *                        │                          │      with nobody left on a team, the other wins
  *                        │                          └──finish(HUNTER) when the last runner is caught
  *                        └── end() by the host, at any point ──▶ FINISHED (nobody wins)
  *
@@ -64,6 +68,7 @@ export class MatchLifecycleService
     private readonly positions: PositionsStore,
     private readonly realtime: RealtimePublisher,
     private readonly codes: CatchCodesStore,
+    private readonly area: PlayAreaService,
   ) {}
 
   onModuleInit() {
@@ -180,7 +185,7 @@ export class MatchLifecycleService
     if (!(await this.repo.markCaught(matchId, runnerId, hunterId, now))) {
       return null;
     }
-    await this.positions.remove(matchId, runnerId);
+    await this.takeOut(matchId, runnerId, Team.RUNNER);
 
     const runnersRemaining = await this.repo.countAliveRunners(matchId);
     this.realtime.toMatch(matchId, 'player:caught', {
@@ -202,27 +207,51 @@ export class MatchLifecycleService
     return runnersRemaining;
   }
 
-  /** A hunter typed too many wrong codes: out. With no hunter left, the runners win. */
-  async eliminateHunter(matchId: string, hunterId: string): Promise<void> {
-    if (!(await this.repo.markEliminated(matchId, hunterId))) return;
-    await this.positions.remove(matchId, hunterId);
+  /**
+   * A player broke a rule and is out of the match. With nobody left on their
+   * team, the other team wins.
+   */
+  async eliminatePlayer(
+    matchId: string,
+    userId: string,
+    reason: EliminationReason,
+  ): Promise<void> {
+    const at = new Date();
+    const team = await this.repo.markEliminated(matchId, userId, reason, at);
+    if (!team) return;
+    await this.takeOut(matchId, userId, team);
 
-    const huntersRemaining = await this.repo.countAliveHunters(matchId);
     this.realtime.toMatch(matchId, 'player:eliminated', {
       matchId,
-      hunterId,
-      at: new Date().toISOString(),
-      huntersRemaining,
+      userId,
+      team,
+      reason,
+      at: at.toISOString(),
     });
+    const remaining =
+      team === Team.HUNTER
+        ? await this.repo.countAliveHunters(matchId)
+        : await this.repo.countAliveRunners(matchId);
     this.logger.log(
-      `Match ${matchId}: hunter eliminated, ${huntersRemaining} left`,
+      `Match ${matchId}: ${team.toLowerCase()} eliminated (${reason}), ${remaining} left`,
     );
 
-    if (huntersRemaining === 0) {
-      await this.finish(matchId, Team.RUNNER);
+    if (remaining === 0) {
+      await this.finish(matchId, otherTeam(team));
     } else {
       await this.reader.publishUpdate(matchId);
     }
+  }
+
+  /**
+   * Someone caught or eliminated stops playing: their position is dropped, they
+   * leave their team's room (no more pings or positions), and if they were
+   * outside the area, the other team stops seeing them.
+   */
+  private async takeOut(matchId: string, userId: string, team: Team) {
+    await this.positions.remove(matchId, userId);
+    this.realtime.leaveTeam(matchId, userId, team);
+    await this.area.release(matchId, userId, team);
   }
 
   /** HIDING/ACTIVE -> FINISHED. `null`: nobody wins (the host ended it). Only the first call has any effect. */
@@ -237,6 +266,7 @@ export class MatchLifecycleService
     await this.timers.cancel({ matchId, kind: 'match-end', seq: 0 });
     await this.positions.clear(matchId);
     await this.codes.clear(matchId);
+    await this.area.clear(matchId);
 
     this.realtime.toMatch(matchId, 'match:finished', {
       matchId,
@@ -258,6 +288,15 @@ export class MatchLifecycleService
         return this.sendPing(job.matchId, job.seq);
       case 'match-end':
         return this.finish(job.matchId, Team.RUNNER);
+      case 'area-deadline':
+        if (job.userId && (await this.area.isDue(job))) {
+          await this.eliminatePlayer(
+            job.matchId,
+            job.userId,
+            EliminationReason.LEFT_AREA,
+          );
+        }
+        return;
     }
   }
 

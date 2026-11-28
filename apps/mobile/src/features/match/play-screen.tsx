@@ -1,4 +1,9 @@
-import { type MatchDto, MatchStatus, PlayerStatus, Team } from '@manhunt/types';
+import {
+  EliminationReason,
+  type MatchDto,
+  MatchStatus,
+  Team,
+} from '@manhunt/types';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
@@ -10,13 +15,17 @@ import { MatchHud } from './components/match-hud';
 import { MatchMap, type MapMarkerData } from './components/match-map';
 import { HidingOverlay } from './components/hiding-overlay';
 import { type MatchState, useMatch, useLoadedMatch } from './match.store';
-import { isInsideArea } from './rules/geo';
 import { playerName } from './rules/players';
-import { msUntil } from './rules/time';
+import { formatCountdown, msUntil } from './rules/time';
 import { useServerNow } from './use-server-clock';
 
 /** How long one-off notices (a ping, a catch) stay on screen. */
 const NOTICE_DURATION_MS = 8_000;
+
+const ELIMINATED_FOR: Record<EliminationReason, string> = {
+  WRONG_CODES: 'too many wrong codes',
+  LEFT_AREA: 'left the play area',
+};
 
 interface Notice {
   key: string;
@@ -24,7 +33,11 @@ interface Notice {
   message: string;
 }
 
-/** The match being played (HIDING / ACTIVE): map, countdown, notices and catches. */
+/**
+ * The match being played (HIDING / ACTIVE), for players still in it: map,
+ * countdown, notices, and catching or being caught. Players who are out see
+ * their result instead (MatchScreen decides).
+ */
 export function PlayScreen() {
   // The whole state: this screen shows most of it, and redraws every second anyway.
   const state = useMatch();
@@ -39,14 +52,12 @@ export function PlayScreen() {
 
   const isHunter = me.team === Team.HUNTER;
   const hiding = match.status === MatchStatus.HIDING;
-  // Caught (runners) or eliminated (hunters): they only watch.
-  const out = me.status !== PlayerStatus.ALIVE;
 
   return (
     <View style={[styles.fill, { backgroundColor: c.background }]}>
       <MatchMap
         area={area}
-        markers={buildMarkers(state, match, isHunter)}
+        markers={buildMarkers(state, match)}
         accentColor={isHunter ? c.hunter : c.runner}
       />
 
@@ -64,15 +75,13 @@ export function PlayScreen() {
               message={notice.message}
             />
           ))}
-          {!out ? (
-            <LocationAccessNotice
-              tone="danger"
-              askMessage="You can't play without location access."
-            />
-          ) : null}
+          <LocationAccessNotice
+            tone="danger"
+            askMessage="You can't play without location access."
+          />
         </View>
 
-        {isHunter && !hiding && !out ? (
+        {isHunter && !hiding ? (
           <ScrollView
             style={styles.bottom}
             contentContainerStyle={styles.bottomContent}
@@ -81,22 +90,14 @@ export function PlayScreen() {
               match={match}
               lastPing={state.lastPing}
               myPosition={state.myPosition}
-              onStart={state.startCatch}
-              onCancel={state.cancelCatch}
               onCatch={state.catchRunner}
             />
           </ScrollView>
         ) : null}
 
-        {!isHunter &&
-        !out &&
-        state.myCatchCode &&
-        catchRequestOpen(state, now) ? (
+        {!isHunter && state.myCatchCode ? (
           <View style={styles.bottomContent}>
-            <CatchCodeCard
-              code={state.myCatchCode}
-              hunterName={playerName(match, state.catchRequest?.hunterId ?? '')}
-            />
+            <CatchCodeCard code={state.myCatchCode} />
           </View>
         ) : null}
       </SafeAreaView>
@@ -108,18 +109,8 @@ export function PlayScreen() {
   );
 }
 
-/** A hunter asked for my code a moment ago: show it until it expires. */
-function catchRequestOpen(state: MatchState, now: number): boolean {
-  const request = state.catchRequest;
-  return !!request && now < Date.parse(request.expiresAt);
-}
-
-/** Teammates for everyone, plus the latest ping for hunters. */
-function buildMarkers(
-  state: MatchState,
-  match: MatchDto,
-  isHunter: boolean,
-): MapMarkerData[] {
+/** Other hunters and the latest ping (hunters), and anyone of the other team outside the area. */
+function buildMarkers(state: MatchState, match: MatchDto): MapMarkerData[] {
   const teammates = Object.values(state.teammates).map((p) => ({
     id: p.userId,
     lat: p.lat,
@@ -128,18 +119,23 @@ function buildMarkers(
     description: 'Teammate',
     kind: 'teammate' as const,
   }));
-  const pinged =
-    isHunter && state.lastPing
-      ? state.lastPing.runners.map((p) => ({
-          id: p.userId,
-          lat: p.lat,
-          lng: p.lng,
-          title: playerName(match, p.userId),
-          description: 'Last ping',
-          kind: 'ping' as const,
-        }))
-      : [];
-  return [...teammates, ...pinged];
+  const pinged = (state.lastPing?.runners ?? []).map((p) => ({
+    id: p.userId,
+    lat: p.lat,
+    lng: p.lng,
+    title: playerName(match, p.userId),
+    description: 'Last ping',
+    kind: 'ping' as const,
+  }));
+  const exposed = Object.values(state.exposed).map((p) => ({
+    id: p.userId,
+    lat: p.lat,
+    lng: p.lng,
+    title: playerName(match, p.userId),
+    description: 'Outside the play area',
+    kind: 'exposed' as const,
+  }));
+  return [...teammates, ...pinged, ...exposed];
 }
 
 /** One-off and ongoing warnings shown under the HUD. */
@@ -149,11 +145,12 @@ function buildNotices(
   now: number,
   connected: boolean,
 ): Notice[] {
-  const { me, myPosition: position } = state;
+  const { me } = state;
   if (!me) return [];
-  const out = me.status !== PlayerStatus.ALIVE;
   const isRecent = (iso: string | null | undefined) =>
     !!iso && now - Date.parse(iso) < NOTICE_DURATION_MS;
+  const name = (userId: string) =>
+    userId === me.userId ? 'You' : playerName(match, userId);
 
   const notices: Notice[] = [];
   if (!connected) {
@@ -163,21 +160,19 @@ function buildNotices(
       message: 'Connection lost. Reconnecting…',
     });
   }
-  if (me.status === PlayerStatus.CAUGHT) {
+  const outsideFor = msUntil(state.outsideUntil, now);
+  if (outsideFor !== null) {
     notices.push({
-      key: 'caught',
+      key: 'outside',
       tone: 'danger',
-      message: "You've been caught. You're now a spectator.",
+      message:
+        `You're outside the play area. Come back within ${formatCountdown(outsideFor)} or you're out.` +
+        (match.status === MatchStatus.ACTIVE
+          ? ' Until then, the other team can see you.'
+          : ''),
     });
   }
-  if (me.status === PlayerStatus.ELIMINATED) {
-    notices.push({
-      key: 'eliminated',
-      tone: 'danger',
-      message: "Too many wrong codes: you're out. You're now a spectator.",
-    });
-  }
-  if (me.team === Team.RUNNER && !out && isRecent(state.lastSpottedAt)) {
+  if (me.team === Team.RUNNER && isRecent(state.lastSpottedAt)) {
     notices.push({
       key: 'ping',
       tone: 'warning',
@@ -185,15 +180,11 @@ function buildNotices(
     });
   }
   const elimination = state.lastElimination;
-  if (
-    elimination &&
-    elimination.hunterId !== me.userId &&
-    isRecent(elimination.at)
-  ) {
+  if (elimination && isRecent(elimination.at)) {
     notices.push({
-      key: `eliminated-${elimination.hunterId}`,
+      key: `eliminated-${elimination.userId}`,
       tone: 'info',
-      message: `${playerName(match, elimination.hunterId)} is out: too many wrong codes`,
+      message: `${name(elimination.userId)} is out: ${ELIMINATED_FOR[elimination.reason]}`,
     });
   }
   if (state.lastCatch && isRecent(state.lastCatch.at)) {
@@ -201,19 +192,7 @@ function buildNotices(
     notices.push({
       key: `catch-${runnerId}`,
       tone: 'info',
-      message: `${playerName(match, hunterId)} caught ${playerName(match, runnerId)}`,
-    });
-  }
-  if (
-    position &&
-    match.playArea &&
-    !out &&
-    !isInsideArea(position, match.playArea)
-  ) {
-    notices.push({
-      key: 'outside',
-      tone: 'warning',
-      message: "You're outside the play area.",
+      message: `${name(hunterId)} caught ${playerName(match, runnerId)}`,
     });
   }
   return notices;

@@ -26,9 +26,9 @@ export const ErrorCode = {
   LOCATION_INACCURATE: 'LOCATION_INACCURATE',
   // Live match
   NOT_A_HUNTER: 'NOT_A_HUNTER',
-  NOT_A_RUNNER: 'NOT_A_RUNNER',
   NOT_ALIVE: 'NOT_ALIVE',
   WRONG_CATCH_CODE: 'WRONG_CATCH_CODE',
+  RUNNER_ALREADY_OUT: 'RUNNER_ALREADY_OUT',
   HUNTER_ELIMINATED: 'HUNTER_ELIMINATED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -1,19 +1,40 @@
 import { CATCH_CODE_LENGTH } from '@manhunt/types';
+import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { AppText, Card, spacing } from '@/ui';
+import { AppText, Button, Card, spacing } from '@/ui';
 
-/** A hunter is catching me: my code, to show them. */
-export function CatchCodeCard({
-  code,
-  hunterName,
-}: {
-  code: string;
-  hunterName: string;
-}) {
+/** How long the code stays on screen once shown. */
+const SHOWN_FOR_MS = 60_000;
+
+/**
+ * A runner's catch code, hidden until they've been tagged: then they show it
+ * to the hunter, who types it. It hides again after a minute.
+ */
+export function CatchCodeCard({ code }: { code: string }) {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setShown(false), SHOWN_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [shown]);
+
+  if (!shown) {
+    return (
+      <Button
+        title="I've been tagged"
+        icon="hand-left-outline"
+        variant="secondary"
+        onPress={() => setShown(true)}
+        accessibilityHint="Shows your code, for the hunter who tagged you"
+      />
+    );
+  }
+
   return (
     <Card style={styles.card}>
       <AppText variant="label" center>
-        {`${hunterName} is catching you`}
+        Show this to the hunter
       </AppText>
       <AppText
         variant="mono"
@@ -24,8 +45,14 @@ export function CatchCodeCard({
         {code}
       </AppText>
       <AppText variant="caption" tone="muted" center>
-        {`If they tagged you, show them these ${CATCH_CODE_LENGTH} digits.`}
+        {`They type these ${CATCH_CODE_LENGTH} digits to catch you.`}
       </AppText>
+      <Button
+        title="Hide"
+        variant="ghost"
+        compact
+        onPress={() => setShown(false)}
+      />
     </Card>
   );
 }

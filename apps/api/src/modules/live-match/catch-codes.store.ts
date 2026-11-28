@@ -9,8 +9,6 @@ const TTL_SECONDS = 12 * 60 * 60;
 const keys = {
   codes: (matchId: string) => `mh:match:${matchId}:catch-codes`,
   wrong: (matchId: string) => `mh:match:${matchId}:wrong-codes`,
-  request: (matchId: string, hunterId: string, runnerId: string) =>
-    `mh:match:${matchId}:catch-request:${hunterId}:${runnerId}`,
 };
 
 /** Each runner's catch code, and the wrong codes each hunter typed, in Redis. */
@@ -18,14 +16,22 @@ const keys = {
 export class CatchCodesStore {
   constructor(@InjectRedis() private readonly redis: Redis) {}
 
-  /** A new code for every runner, when the match starts. Returns them by runner. */
+  /**
+   * A new code for every runner, when the match starts, all different: a code
+   * says whose it is. Returns them by runner.
+   */
   async assign(
     matchId: string,
     runnerIds: string[],
   ): Promise<Record<string, string>> {
-    const codes = Object.fromEntries(
-      runnerIds.map((id) => [id, generateCatchCode()]),
-    );
+    const used = new Set<string>();
+    const codes: Record<string, string> = {};
+    for (const runnerId of runnerIds) {
+      let code = generateCatchCode();
+      while (used.has(code)) code = generateCatchCode();
+      used.add(code);
+      codes[runnerId] = code;
+    }
     if (runnerIds.length === 0) return codes;
     const key = keys.codes(matchId);
     await this.redis.multi().hset(key, codes).expire(key, TTL_SECONDS).exec();
@@ -34,6 +40,16 @@ export class CatchCodesStore {
 
   async get(matchId: string, runnerId: string): Promise<string | null> {
     return this.redis.hget(keys.codes(matchId), runnerId);
+  }
+
+  /** Whose code it is, if anyone's. */
+  async runnerWithCode(matchId: string, code: string): Promise<string | null> {
+    const codes = await this.redis.hgetall(keys.codes(matchId));
+    return (
+      Object.entries(codes).find(
+        ([, runnerCode]) => runnerCode === code,
+      )?.[0] ?? null
+    );
   }
 
   /** Counts one more wrong code by this hunter in this match and returns the total. */
@@ -47,32 +63,7 @@ export class CatchCodesStore {
     return total;
   }
 
-  /**
-   * A hunter's request to see a runner's code. If one is still open, returns
-   * its expiry instead of opening another, so the runner isn't alerted twice.
-   */
-  async openRequest(
-    matchId: string,
-    hunterId: string,
-    runnerId: string,
-    expiresAt: string,
-  ): Promise<string> {
-    const key = keys.request(matchId, hunterId, runnerId);
-    const ttl = Date.parse(expiresAt) - Date.now();
-    if (await this.redis.set(key, expiresAt, 'PX', ttl, 'NX')) return expiresAt;
-    return (await this.redis.get(key)) ?? expiresAt;
-  }
-
-  /** The hunter gave up: the next "Catch" alerts the runner again. */
-  async closeRequest(
-    matchId: string,
-    hunterId: string,
-    runnerId: string,
-  ): Promise<void> {
-    await this.redis.del(keys.request(matchId, hunterId, runnerId));
-  }
-
-  /** Called when the match ends. Requests expire on their own. */
+  /** Called when the match ends. */
   async clear(matchId: string): Promise<void> {
     await this.redis.del(keys.codes(matchId), keys.wrong(matchId));
   }

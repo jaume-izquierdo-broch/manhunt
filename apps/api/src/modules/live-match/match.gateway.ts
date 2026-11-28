@@ -10,14 +10,13 @@ import {
 import {
   type Ack,
   catchAttemptSchema,
-  catchCancelSchema,
-  catchStartSchema,
   type CatchResult,
   REALTIME_NAMESPACE,
   locationUpdateSchema,
   type MatchSnapshot,
   matchSubscribeSchema,
   MatchStatus,
+  PlayerStatus,
   matchUnsubscribeSchema,
 } from '@manhunt/types';
 import { parseOrThrow } from '../../common/validation/zod-validation.pipe.js';
@@ -81,7 +80,11 @@ export class MatchGateway implements OnGatewayInit, OnGatewayConnection {
       await this.leaveCurrentMatch(socket);
       socket.data.matchId = matchId;
       await socket.join(Rooms.match(matchId));
-      if (snapshot.match.status !== MatchStatus.LOBBY) {
+      // Only players still in the game get their team's pings and positions.
+      if (
+        snapshot.match.status !== MatchStatus.LOBBY &&
+        snapshot.me.status === PlayerStatus.ALIVE
+      ) {
         await socket.join(Rooms.team(matchId, snapshot.me.team));
       }
       return snapshot;
@@ -118,48 +121,18 @@ export class MatchGateway implements OnGatewayInit, OnGatewayConnection {
     );
   }
 
-  @SubscribeMessage('catch:start')
-  onCatchStart(
-    @ConnectedSocket() socket: RealtimeSocket,
-    @MessageBody() body: unknown,
-  ): Promise<Ack<{ expiresAt: string }>> {
-    return withAck(this.logger, () =>
-      this.play.startCatch(
-        socket.data.userId,
-        subscribedMatchId(socket),
-        parseOrThrow(catchStartSchema, body).runnerId,
-      ),
-    );
-  }
-
-  @SubscribeMessage('catch:cancel')
-  onCatchCancel(
-    @ConnectedSocket() socket: RealtimeSocket,
-    @MessageBody() body: unknown,
-  ): Promise<Ack<null>> {
-    return withAck(this.logger, () =>
-      this.play.cancelCatch(
-        socket.data.userId,
-        subscribedMatchId(socket),
-        parseOrThrow(catchCancelSchema, body).runnerId,
-      ),
-    );
-  }
-
   @SubscribeMessage('catch:attempt')
   onCatch(
     @ConnectedSocket() socket: RealtimeSocket,
     @MessageBody() body: unknown,
   ): Promise<Ack<CatchResult>> {
-    return withAck(this.logger, () => {
-      const { runnerId, code } = parseOrThrow(catchAttemptSchema, body);
-      return this.play.attemptCatch(
+    return withAck(this.logger, () =>
+      this.play.attemptCatch(
         socket.data.userId,
         subscribedMatchId(socket),
-        runnerId,
-        code,
-      );
-    });
+        parseOrThrow(catchAttemptSchema, body).code,
+      ),
+    );
   }
 
   private async leaveCurrentMatch(socket: RealtimeSocket) {

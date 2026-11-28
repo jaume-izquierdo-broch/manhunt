@@ -1,7 +1,12 @@
 // Database schema (Drizzle). After changing it:
 //   pnpm --filter @manhunt/api db:generate   -> writes a SQL migration to ./drizzle
 // Pending migrations run automatically when the API starts (RUN_MIGRATIONS=true).
-import type { MatchStatus, PlayerStatus, Team } from '@manhunt/types';
+import type {
+  EliminationReason,
+  MatchStatus,
+  PlayerStatus,
+  Team,
+} from '@manhunt/types';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -102,6 +107,10 @@ export const matchPlayers = pgTable(
       .default('ALIVE'),
     caughtBy: uuid('caught_by').references(() => users.id),
     caughtAt: timestamptz('caught_at'),
+    eliminatedReason: varchar('eliminated_reason', {
+      length: 20,
+    }).$type<EliminationReason>(),
+    eliminatedAt: timestamptz('eliminated_at'),
     joinedAt: timestamptz('joined_at').notNull().defaultNow(),
   },
   (t) => [
@@ -111,6 +120,10 @@ export const matchPlayers = pgTable(
     check(
       'match_players_status_ck',
       sql`${t.status} in ('ALIVE','CAUGHT','ELIMINATED')`,
+    ),
+    check(
+      'match_players_eliminated_reason_ck',
+      sql`${t.eliminatedReason} is null or ${t.eliminatedReason} in ('WRONG_CODES','LEFT_AREA')`,
     ),
   ],
 );

@@ -51,63 +51,37 @@ describe('PlayScreen', () => {
     expect(screen.queryByText('The runners are hiding')).toBeNull();
   });
 
-  it('lets hunters catch with the code the runner shows them', async () => {
-    const startCatch = jest.fn().mockResolvedValue({});
-    const cancelCatch = jest.fn().mockResolvedValue(null);
+  it('lets hunters catch whoever they tagged, by their code', async () => {
     const catchRunner = jest.fn().mockResolvedValue({});
-    await renderAs('host', liveMatch('ACTIVE'), {
-      startCatch,
-      cancelCatch,
-      catchRunner,
-    });
+    await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
     expect(
-      screen.getByText('Tag one, then tap Catch: their phone shows a code.'),
+      screen.getByText('Tag a runner, then type the code on their screen.'),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Catch' })).toBeEnabled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    expect(startCatch).toHaveBeenCalledWith('ana');
-    expect(await screen.findByText('Catch ana')).toBeOnTheScreen();
-
+    expect(await screen.findByText('Catch a runner')).toBeOnTheScreen();
     await fireEvent.changeText(
       screen.getByLabelText('The 4 digits on their screen'),
       '0427',
     );
     const buttons = screen.getAllByRole('button', { name: 'Catch' });
     await fireEvent.press(buttons[buttons.length - 1]!);
+
+    await waitFor(() => expect(catchRunner).toHaveBeenCalledWith('0427'));
     await waitFor(() =>
-      expect(catchRunner).toHaveBeenCalledWith('ana', '0427'),
+      expect(screen.queryByText('Catch a runner')).toBeNull(),
     );
-    await waitFor(() => expect(screen.queryByText('Catch ana')).toBeNull());
-    expect(cancelCatch).not.toHaveBeenCalled();
-  });
-
-  it('closing the code sheet gives up, so the runner hides the code', async () => {
-    const cancelCatch = jest.fn().mockResolvedValue(null);
-    await renderAs('host', liveMatch('ACTIVE'), {
-      startCatch: jest.fn().mockResolvedValue({}),
-      cancelCatch,
-    });
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    await screen.findByText('Catch ana');
-    await fireEvent.press(screen.getByLabelText('Close'));
-
-    await waitFor(() => expect(cancelCatch).toHaveBeenCalledWith('ana'));
-    await waitFor(() => expect(screen.queryByText('Catch ana')).toBeNull());
   });
 
   it('keeps the code sheet open after a wrong code, and says why', async () => {
     const catchRunner = jest
       .fn()
-      .mockRejectedValue(new Error('Wrong code. 2 tries left'));
-    await renderAs('host', liveMatch('ACTIVE'), {
-      startCatch: jest.fn().mockResolvedValue({}),
-      catchRunner,
-    });
+      .mockRejectedValue(
+        new Error("Wrong code. 2 tries left before you're out"),
+      );
+    await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    await screen.findByText('Catch ana');
     await fireEvent.changeText(
       screen.getByLabelText('The 4 digits on their screen'),
       '1111',
@@ -116,61 +90,50 @@ describe('PlayScreen', () => {
     await fireEvent.press(buttons[buttons.length - 1]!);
 
     expect(
-      await screen.findByText('Wrong code. 2 tries left'),
+      await screen.findByText("Wrong code. 2 tries left before you're out"),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Catch ana')).toBeOnTheScreen();
+    expect(screen.getByText('Catch a runner')).toBeOnTheScreen();
   });
 
-  it('shows runners their code only while a hunter is catching them', async () => {
+  it('runners show their code only once they have been tagged', async () => {
     await renderAs('ana', liveMatch('ACTIVE'), { myCatchCode: '0427' });
     expect(screen.queryByText('0427')).toBeNull();
 
-    await renderAs('ana', liveMatch('ACTIVE'), {
-      myCatchCode: '0427',
-      catchRequest: {
-        matchId: 'm1',
-        hunterId: 'host',
-        expiresAt: fromNow(60_000),
-      },
-    });
-    expect(screen.getByText('host is catching you')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', { name: "I've been tagged" }),
+    );
+    expect(screen.getByText('Show this to the hunter')).toBeOnTheScreen();
     expect(screen.getByText('0427')).toBeOnTheScreen();
-  });
 
-  it('hides the code again once the request expires', async () => {
-    await renderAs('ana', liveMatch('ACTIVE'), {
-      myCatchCode: '0427',
-      catchRequest: {
-        matchId: 'm1',
-        hunterId: 'host',
-        expiresAt: fromNow(-1_000),
-      },
-    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));
     expect(screen.queryByText('0427')).toBeNull();
   });
 
-  it('an eliminated hunter only watches', async () => {
-    const match = liveMatch('ACTIVE');
-    await renderAs('host', {
-      ...match,
-      players: match.players.map((p) =>
-        p.userId === 'host' ? { ...p, status: 'ELIMINATED' as const } : p,
-      ),
+  it('warns a player outside the area, with the time left to come back', async () => {
+    await renderAs('ana', liveMatch('ACTIVE'), {
+      outsideUntil: fromNow(42_000),
     });
 
     expect(
       screen.getByText(
-        "Too many wrong codes: you're out. You're now a spectator.",
+        /You're outside the play area. Come back within 00:4\d or you're out. Until then, the other team can see you./,
       ),
     ).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Catch' })).toBeNull();
   });
 
-  it('turns a caught runner into a spectator', async () => {
-    await renderAs('ana', liveMatch('ACTIVE', 'CAUGHT'));
+  it('tells everyone when someone is out, and why', async () => {
+    await renderAs('ana', liveMatch('ACTIVE'), {
+      lastElimination: {
+        matchId: 'm1',
+        userId: 'host',
+        team: 'HUNTER',
+        reason: 'LEFT_AREA',
+        at: new Date().toISOString(),
+      },
+    });
 
     expect(
-      screen.getByText("You've been caught. You're now a spectator."),
+      screen.getByText('host is out: left the play area'),
     ).toBeOnTheScreen();
   });
 

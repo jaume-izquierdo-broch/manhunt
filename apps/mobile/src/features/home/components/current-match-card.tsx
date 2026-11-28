@@ -1,4 +1,5 @@
-import { type MatchDto, MatchStatus } from '@manhunt/types';
+import { type MatchDto, MatchStatus, PlayerStatus } from '@manhunt/types';
+import { useCurrentUser } from '@/features/auth/session.store';
 import { countOf } from '@/lib/format';
 import { AppText, Badge, type BadgeTone, Button, Card } from '@/ui';
 
@@ -16,11 +17,19 @@ export function CurrentMatchCard({
   match: MatchDto;
   onOpen: () => void;
 }) {
+  const userId = useCurrentUser().user.id;
   const status = STATUS[match.status];
+  // Caught or eliminated while the others still play.
+  const out =
+    match.players.find((p) => p.userId === userId)?.status !==
+    PlayerStatus.ALIVE;
+
   return (
     <Card>
       <Badge label={status.label} tone={status.tone} />
-      <AppText variant="subtitle">You have an open match</AppText>
+      <AppText variant="subtitle">
+        {out ? "You're out, the match goes on" : 'You have an open match'}
+      </AppText>
       <AppText tone="muted">
         Code {match.joinCode} · {countOf(match.players.length, 'player')}
       </AppText>
@@ -28,7 +37,9 @@ export function CurrentMatchCard({
         title={
           match.status === MatchStatus.LOBBY
             ? 'Back to the lobby'
-            : 'Back to the match'
+            : out
+              ? 'See your result'
+              : 'Back to the match'
         }
         onPress={onOpen}
       />

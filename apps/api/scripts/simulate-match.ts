@@ -4,8 +4,8 @@
 //   API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate
 //
 // Registers a hunter and a runner, sets up the lobby, starts the match, moves
-// the runner, waits for a ping, tags the runner, types a wrong code (fails)
-// and catches with the right one. Takes about 20 seconds.
+// the runner, waits for a ping, strays out of the area and back, types a wrong
+// code (fails) and catches with the right one. Takes about 20 seconds.
 import type {
   Ack,
   ClientToServerEvents,
@@ -118,8 +118,16 @@ async function connect(actor: Actor, token: string): Promise<RealtimeSocket> {
   socket.on('ping:notice', () =>
     log(actor, '📡 ping:notice: the hunters saw you!'),
   );
-  socket.on('catch:requested', () =>
-    log(actor, '✋ catch:requested: a hunter is catching you, show your code'),
+  socket.on('area:warning', (p) =>
+    log(
+      actor,
+      p.eliminatesAt
+        ? '⚠️ area:warning: outside the area, come back in time!'
+        : '✅ area:warning: back inside',
+    ),
+  );
+  socket.on('player:exposed', (p) =>
+    log(actor, `👀 player:exposed ${p.position ? 'outside the area' : 'back'}`),
   );
   socket.on('player:caught', (p) =>
     log(actor, '🫳 player:caught', { runnersLeft: p.runnersRemaining }),
@@ -237,25 +245,19 @@ async function main() {
   step('Waiting for a ping: the hunters see where the runner is');
   await waitFor(hunterSocket, 'ping:reveal');
 
-  step(
-    'The hunter catches up, tags the runner and taps "Catch": the runner shows the code',
-  );
-  await send('hunter', hunterSocket, 'location:update', metersNorth(145));
+  step('The runner strays out of the area, and comes back in time');
+  await send('runner', runnerSocket, 'location:update', metersNorth(800));
   await send('runner', runnerSocket, 'location:update', metersNorth(150));
-  const requested = waitFor(runnerSocket, 'catch:requested');
-  await send('hunter', hunterSocket, 'catch:start', { runnerId: runner.id });
-  await requested;
+
+  step('The hunter catches up and tags the runner, who shows their code');
+  await send('hunter', hunterSocket, 'location:update', metersNorth(145));
 
   step('A wrong code (should fail with WRONG_CATCH_CODE), then the right one');
   await send('hunter', hunterSocket, 'catch:attempt', {
-    runnerId: runner.id,
     code: code === '0000' ? '1111' : '0000',
   });
   const finished = waitFor(runnerSocket, 'match:finished');
-  await send('hunter', hunterSocket, 'catch:attempt', {
-    runnerId: runner.id,
-    code,
-  });
+  await send('hunter', hunterSocket, 'catch:attempt', { code });
   await finished;
 
   await new Promise((r) => setTimeout(r, 300));

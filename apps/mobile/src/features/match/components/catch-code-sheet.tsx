@@ -1,25 +1,20 @@
 import { CATCH_CODE_LENGTH, MAX_WRONG_CODES } from '@manhunt/types';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { errorMessage } from '@/lib/http/api-error';
 import { AppText, Button, Sheet, TextField } from '@/ui';
 
 /**
- * The hunter types the code the tagged runner shows them. A wrong code keeps
- * the sheet open to try again; the right one catches them and closes it.
- * Closing it any other way gives up, so the runner's phone hides the code.
+ * The hunter types the code the tagged runner shows them; the code says who
+ * it is. A wrong code keeps the sheet open to try again; the right one
+ * catches the runner and closes it.
  */
 export function CatchCodeSheet({
-  runnerName,
   onCatch,
-  onCancel,
   onClose,
 }: {
-  runnerName: string;
   onCatch: (code: string) => Promise<unknown>;
-  onCancel: () => void;
   onClose: () => void;
 }) {
-  const caught = useRef(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
@@ -31,7 +26,6 @@ export function CatchCodeSheet({
     setError(undefined);
     try {
       await onCatch(code);
-      caught.current = true;
       close();
     } catch (e) {
       setError(errorMessage(e));
@@ -42,13 +36,7 @@ export function CatchCodeSheet({
   };
 
   return (
-    <Sheet
-      title={`Catch ${runnerName}`}
-      onClose={() => {
-        if (!caught.current) onCancel();
-        onClose();
-      }}
-    >
+    <Sheet title="Catch a runner" onClose={onClose}>
       {(close) => (
         <>
           <TextField

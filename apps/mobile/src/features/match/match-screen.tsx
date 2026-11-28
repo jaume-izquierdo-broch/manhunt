@@ -1,4 +1,4 @@
-import { MatchStatus } from '@manhunt/types';
+import { MatchStatus, PlayerStatus } from '@manhunt/types';
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { Alert } from 'react-native';
@@ -26,7 +26,8 @@ const TITLES: Record<MatchStatus, string> = {
 
 /**
  * The screen of one match. While it's open it stays connected to the match and
- * tracks the GPS; it shows the lobby, the match or the results based on the status.
+ * tracks the GPS; it shows the lobby, the match or the results based on the
+ * status. A player who is out sees their own result straight away.
  */
 export function MatchScreen({ matchId }: { matchId: string }) {
   useMatchConnection(matchId);
@@ -36,6 +37,8 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const error = useMatch((s) => s.error);
   const closed = useMatch((s) => s.closed);
   const isHost = useMatch((s) => !!s.me && s.match?.hostId === s.me.userId);
+  // Caught or eliminated: they see their own result while the others play on.
+  const out = useMatch((s) => !!s.me && s.me.status !== PlayerStatus.ALIVE);
   const connected = useRealtime((s) => s.status === 'connected');
   const router = useRouter();
   const invalidateCurrentMatch = useInvalidateCurrentMatch();
@@ -70,7 +73,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     <>
       <Stack.Screen
         options={{
-          title: TITLES[status],
+          title: isLive(status) && out ? 'Your result' : TITLES[status],
           headerRight:
             isHost && isLive(status)
               ? () => <EndMatchButton matchId={matchId} />
@@ -78,8 +81,10 @@ export function MatchScreen({ matchId }: { matchId: string }) {
         }}
       />
       {status === MatchStatus.LOBBY ? <LobbyScreen /> : null}
-      {isLive(status) ? <PlayScreen /> : null}
-      {status === MatchStatus.FINISHED ? <ResultsScreen /> : null}
+      {isLive(status) && !out ? <PlayScreen /> : null}
+      {status === MatchStatus.FINISHED || (isLive(status) && out) ? (
+        <ResultsScreen />
+      ) : null}
     </>
   );
 }

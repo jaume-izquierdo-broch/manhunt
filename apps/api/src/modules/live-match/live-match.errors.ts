@@ -41,17 +41,10 @@ export const LiveMatchErrors = {
       HttpStatus.FORBIDDEN,
     ),
 
-  notRunner: () =>
+  runnerAlreadyOut: () =>
     new AppError(
-      ErrorCode.NOT_A_RUNNER,
-      'That player is not a runner',
-      HttpStatus.NOT_FOUND,
-    ),
-
-  runnerAlreadyCaught: () =>
-    new AppError(
-      ErrorCode.NOT_ALIVE,
-      'That runner has already been caught',
+      ErrorCode.RUNNER_ALREADY_OUT,
+      'That runner is already out',
       HttpStatus.CONFLICT,
     ),
 

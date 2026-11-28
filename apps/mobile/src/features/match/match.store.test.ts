@@ -1,5 +1,4 @@
 import type { MatchDto, MatchSnapshot, PlayerDto } from '@manhunt/types';
-import { haptics } from '@/lib/haptics';
 import { useMatch } from './match.store';
 
 const player = (
@@ -13,6 +12,8 @@ const player = (
   status: 'ALIVE',
   caughtBy: null,
   caughtAt: null,
+  eliminatedReason: null,
+  eliminatedAt: null,
   lobbyLocation: null,
   ...extra,
 });
@@ -54,6 +55,8 @@ const snapshot = (overrides: Partial<MatchSnapshot> = {}): MatchSnapshot => ({
   ],
   lastPing: null,
   myCatchCode: '0427',
+  outsideUntil: null,
+  exposed: [],
   nextPingAt: '2026-01-01T10:02:00.000Z',
   serverTime: '2026-01-01T10:01:30.000Z',
   ...overrides,
@@ -180,52 +183,51 @@ describe('live match store', () => {
     });
   });
 
-  it('catchRequested: a hunter asks for my code', () => {
-    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
-    loaded().catchRequested(request);
-    expect(state().catchRequest).toEqual(request);
-
-    state().catchRequested({ ...request, matchId: 'another-match' });
-    expect(state().catchRequest).toEqual(request);
+  it('areaWarned: outside the area until a deadline, then back', () => {
+    loaded().areaWarned({ matchId: 'm1', eliminatesAt: 'T' });
+    expect(state().outsideUntil).toBe('T');
+    state().areaWarned({ matchId: 'm1', eliminatesAt: null });
+    expect(state().outsideUntil).toBeNull();
   });
 
-  it('catchCancelled: hides my code, only if it was that hunter asking', () => {
-    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
-    loaded().catchRequested(request);
-
-    state().catchCancelled({ matchId: 'm1', hunterId: 'someone-else' });
-    expect(state().catchRequest).toEqual(request);
-
-    state().catchCancelled({ matchId: 'm1', hunterId: 'hunter' });
-    expect(state().catchRequest).toBeNull();
+  it('playerExposed: someone of the other team outside the area, until they are back', () => {
+    const position = { userId: 'hunter', lat: 1, lng: 2, accuracy: 5, at: 'T' };
+    loaded().playerExposed({ matchId: 'm1', userId: 'hunter', position });
+    expect(state().exposed).toEqual({ hunter: position });
+    state().playerExposed({ matchId: 'm1', userId: 'hunter', position: null });
+    expect(state().exposed).toEqual({});
   });
 
-  it('the same request twice only vibrates once', () => {
-    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
-    const warning = jest.spyOn(haptics, 'warning').mockImplementation(() => {});
-    loaded().catchRequested(request);
-    state().catchRequested(request);
-    expect(warning).toHaveBeenCalledTimes(1);
-    warning.mockRestore();
-  });
-
-  it('playerEliminated: the hunter is out, and stops seeing my code', () => {
-    loaded().catchRequested({
+  it('playerEliminated: they are out, and why', () => {
+    loaded().playerEliminated({
       matchId: 'm1',
-      hunterId: 'hunter',
-      expiresAt: 'T',
-    });
-    state().playerEliminated({
-      matchId: 'm1',
-      hunterId: 'hunter',
+      userId: 'hunter',
+      team: 'HUNTER',
+      reason: 'WRONG_CODES',
       at: 'T',
-      huntersRemaining: 0,
     });
     expect(
-      state().match?.players.find((p) => p.userId === 'hunter')?.status,
-    ).toBe('ELIMINATED');
-    expect(state().lastElimination?.hunterId).toBe('hunter');
-    expect(state().catchRequest).toBeNull();
+      state().match?.players.find((p) => p.userId === 'hunter'),
+    ).toMatchObject({ status: 'ELIMINATED', eliminatedReason: 'WRONG_CODES' });
+    expect(state().lastElimination?.userId).toBe('hunter');
+  });
+
+  it('once I am out, I see nothing of the match', () => {
+    loaded({ outsideUntil: 'T' }).playerEliminated({
+      matchId: 'm1',
+      userId: 'runner1',
+      team: 'RUNNER',
+      reason: 'LEFT_AREA',
+      at: 'T',
+    });
+    expect(state()).toMatchObject({
+      me: { status: 'ELIMINATED' },
+      teammates: {},
+      exposed: {},
+      lastPing: null,
+      myCatchCode: null,
+      outsideUntil: null,
+    });
   });
 
   it('keeps my catch code until I am caught', () => {

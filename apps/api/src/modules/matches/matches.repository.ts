@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type EliminationReason,
   LIVE_MATCH_STATUSES,
   type MatchSettings,
   MatchStatus,
@@ -26,7 +27,13 @@ import {
 /** A player row plus the username, as needed by the DTO. */
 export type PlayerView = Pick<
   MatchPlayerRow,
-  'userId' | 'team' | 'status' | 'caughtBy' | 'caughtAt'
+  | 'userId'
+  | 'team'
+  | 'status'
+  | 'caughtBy'
+  | 'caughtAt'
+  | 'eliminatedReason'
+  | 'eliminatedAt'
 > & { username: string };
 
 export interface MatchTimeline {
@@ -213,6 +220,8 @@ export class MatchesRepository {
         status: matchPlayers.status,
         caughtBy: matchPlayers.caughtBy,
         caughtAt: matchPlayers.caughtAt,
+        eliminatedReason: matchPlayers.eliminatedReason,
+        eliminatedAt: matchPlayers.eliminatedAt,
       })
       .from(matchPlayers)
       .innerJoin(users, eq(users.id, matchPlayers.userId))
@@ -275,20 +284,28 @@ export class MatchesRepository {
     return updated.length > 0;
   }
 
-  /** A hunter, ALIVE -> ELIMINATED. Returns `false` if they weren't playing. */
-  async markEliminated(matchId: string, hunterId: string): Promise<boolean> {
-    const updated = await this.db
+  /** ALIVE -> ELIMINATED, with why. Returns their team, or null if they weren't playing. */
+  async markEliminated(
+    matchId: string,
+    userId: string,
+    reason: EliminationReason,
+    at: Date,
+  ): Promise<Team | null> {
+    const [row] = await this.db
       .update(matchPlayers)
-      .set({ status: PlayerStatus.ELIMINATED })
+      .set({
+        status: PlayerStatus.ELIMINATED,
+        eliminatedReason: reason,
+        eliminatedAt: at,
+      })
       .where(
         and(
-          byPlayer(matchId, hunterId),
-          eq(matchPlayers.team, Team.HUNTER),
+          byPlayer(matchId, userId),
           eq(matchPlayers.status, PlayerStatus.ALIVE),
         ),
       )
-      .returning({ userId: matchPlayers.userId });
-    return updated.length > 0;
+      .returning({ team: matchPlayers.team });
+    return row?.team ?? null;
   }
 
   /** ALIVE -> CAUGHT. Returns `false` if already caught (e.g. two hunters at once). */

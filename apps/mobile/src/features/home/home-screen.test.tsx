@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import type { ReactNode } from 'react';
-import { makeMatch } from '@/test-utils/fixtures';
+import { makeMatch, player } from '@/test-utils/fixtures';
+import { signInAs } from '@/test-utils/stores';
 import { useCreateLobby } from '@/features/lobby/lobby.queries';
 import { useCurrentMatch } from '@/features/match/match.queries';
 import { HomeScreen } from './home-screen';
@@ -47,6 +48,7 @@ const locationAnswer = (status: string) =>
 describe('HomeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    signInAs('host');
     permission.mockResolvedValue(locationAnswer('granted'));
     request.mockResolvedValue(locationAnswer('granted'));
   });
@@ -105,6 +107,24 @@ describe('HomeScreen', () => {
       pathname: '/match/[id]',
       params: { id: 'm1' },
     });
+  });
+
+  it('tells a player who is out that the match goes on', async () => {
+    withCurrentMatch(
+      makeMatch({
+        status: 'ACTIVE',
+        players: [
+          player('host', 'HUNTER', { status: 'ELIMINATED' }),
+          player('ana', 'RUNNER'),
+        ],
+      }),
+    );
+    await render(<HomeScreen />);
+
+    expect(screen.getByText("You're out, the match goes on")).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'See your result' }),
+    ).toBeOnTheScreen();
   });
 
   it('shows the open match instead of the create and join actions', async () => {

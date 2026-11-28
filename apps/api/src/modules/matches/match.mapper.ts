@@ -61,6 +61,8 @@ export function toMatchDto(
       status: p.status,
       caughtBy: p.caughtBy,
       caughtAt: iso(p.caughtAt),
+      eliminatedReason: p.eliminatedReason ?? null,
+      eliminatedAt: iso(p.eliminatedAt),
       lobbyLocation: lobbyLocationOf(p.userId),
     })),
   };

@@ -1,7 +1,6 @@
 import {
-  type CatchCancelledPayload,
+  type AreaWarningPayload,
   type CatchCodePayload,
-  type CatchRequestPayload,
   type CatchResult,
   type MatchDto,
   type MatchFinishedPayload,
@@ -11,6 +10,7 @@ import {
   type PingRevealPayload,
   type PlayerCaughtPayload,
   type PlayerEliminatedPayload,
+  type PlayerExposedPayload,
   PlayerStatus,
   type PositionDto,
 } from '@manhunt/types';
@@ -35,19 +35,21 @@ export interface MatchState {
   match: MatchDto | null;
   /** My team and status. */
   me: MatchSnapshot['me'] | null;
-  /** Latest position of each teammate, by userId. */
+  /** Latest position of each other hunter, by userId (runners play alone). */
   teammates: Record<string, PositionDto>;
+  /** Players of the other team outside the area, where they are, by userId. */
+  exposed: Record<string, PositionDto>;
   /** Latest ping (hunters only). */
   lastPing: PingRevealPayload | null;
   /** When the hunters last saw me (runners only). */
   lastSpottedAt: string | null;
   lastCatch: PlayerCaughtPayload | null;
-  /** The latest hunter put out by wrong codes. */
+  /** The latest player put out for breaking a rule. */
   lastElimination: PlayerEliminatedPayload | null;
   /** The code I show when a hunter tags me (runners still free). */
   myCatchCode: string | null;
-  /** A hunter is catching me: show my code until it expires (runners). */
-  catchRequest: CatchRequestPayload | null;
+  /** I'm outside the play area: come back before this, or I'm out. */
+  outsideUntil: string | null;
   /** The host closed the lobby, or kicked me. */
   closed: boolean;
   /** Server clock minus local clock (ms), for countdowns. */
@@ -70,8 +72,8 @@ export interface MatchActions {
   pingRevealed: (ping: PingRevealPayload) => void;
   spottedByHunters: (notice: PingNoticePayload) => void;
   catchCodeReceived: (payload: CatchCodePayload) => void;
-  catchRequested: (request: CatchRequestPayload) => void;
-  catchCancelled: (cancelled: CatchCancelledPayload) => void;
+  areaWarned: (warning: AreaWarningPayload) => void;
+  playerExposed: (exposed: PlayerExposedPayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
   playerEliminated: (eliminated: PlayerEliminatedPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
@@ -81,12 +83,8 @@ export interface MatchActions {
   setMyPosition: (position: DevicePosition | null) => void;
 
   // --- What the player can do ---
-  /** Asks a runner I tagged to show me their code. */
-  startCatch: (runnerId: string) => Promise<unknown>;
-  /** I closed the code screen without catching: the runner hides their code. */
-  cancelCatch: (runnerId: string) => Promise<unknown>;
-  /** Catches a runner with the code they showed me. */
-  catchRunner: (runnerId: string, code: string) => Promise<CatchResult>;
+  /** Catches the runner whose code this is (the one they showed me). */
+  catchRunner: (code: string) => Promise<CatchResult>;
 }
 
 const initialState: MatchState = {
@@ -94,12 +92,13 @@ const initialState: MatchState = {
   match: null,
   me: null,
   teammates: {},
+  exposed: {},
   lastPing: null,
   lastSpottedAt: null,
   lastCatch: null,
   lastElimination: null,
   myCatchCode: null,
-  catchRequest: null,
+  outsideUntil: null,
   closed: false,
   clockOffsetMs: 0,
   myPosition: null,
@@ -121,8 +120,10 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       teammates: Object.fromEntries(
         snapshot.teammates.map((p) => [p.userId, p]),
       ),
+      exposed: Object.fromEntries(snapshot.exposed.map((p) => [p.userId, p])),
       lastPing: snapshot.lastPing,
       myCatchCode: snapshot.myCatchCode,
+      outsideUntil: snapshot.outsideUntil,
       clockOffsetMs: clockOffsetMs(snapshot.serverTime, receivedAt),
     }),
 
@@ -150,17 +151,16 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     if (get().match?.id === matchId) set({ myCatchCode: code });
   },
 
-  catchCancelled: ({ matchId, hunterId }) => {
-    const { match, catchRequest } = get();
-    if (match?.id !== matchId || catchRequest?.hunterId !== hunterId) return;
-    set({ catchRequest: null });
+  areaWarned: ({ matchId, eliminatesAt }) => {
+    if (get().match?.id !== matchId) return;
+    if (eliminatesAt) haptics.warning();
+    set({ outsideUntil: eliminatesAt });
   },
 
-  catchRequested: (request) => {
-    if (get().match?.id !== request.matchId) return;
-    // The same request again (the hunter tapped twice): no new alert.
-    if (get().catchRequest?.expiresAt !== request.expiresAt) haptics.warning();
-    set({ catchRequest: request });
+  playerExposed: ({ matchId, userId, position }) => {
+    if (get().match?.id !== matchId) return;
+    const { [userId]: _previous, ...others } = get().exposed;
+    set({ exposed: position ? { ...others, [userId]: position } : others });
   },
 
   playerCaught: (caught) => {
@@ -170,6 +170,7 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
 
     // A caught runner is no longer on the map.
     const { [caught.runnerId]: _caught, ...teammates } = state.teammates;
+    const { [caught.runnerId]: _exposed, ...exposed } = state.exposed;
     const match = state.match && {
       ...state.match,
       players: state.match.players.map((p) =>
@@ -186,33 +187,35 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     set({
       ...(match ? withMatch(state, match) : {}),
       teammates,
+      exposed,
       lastCatch: caught,
-      ...(caught.runnerId === state.me?.userId && {
-        myCatchCode: null,
-        catchRequest: null,
-      }),
     });
   },
 
   playerEliminated: (eliminated) => {
     const state = get();
     if (state.match?.id !== eliminated.matchId) return;
-    if (eliminated.hunterId === state.me?.userId) haptics.error();
+    if (eliminated.userId === state.me?.userId) haptics.error();
     const match = {
       ...state.match,
       players: state.match.players.map((p) =>
-        p.userId === eliminated.hunterId
-          ? { ...p, status: PlayerStatus.ELIMINATED }
+        p.userId === eliminated.userId
+          ? {
+              ...p,
+              status: PlayerStatus.ELIMINATED,
+              eliminatedReason: eliminated.reason,
+              eliminatedAt: eliminated.at,
+            }
           : p,
       ),
     };
+    const { [eliminated.userId]: _gone, ...teammates } = state.teammates;
+    const { [eliminated.userId]: _exposed, ...exposed } = state.exposed;
     set({
       ...withMatch(state, match),
+      teammates,
+      exposed,
       lastElimination: eliminated,
-      // That hunter can't catch any more: stop showing my code to them.
-      ...(state.catchRequest?.hunterId === eliminated.hunterId && {
-        catchRequest: null,
-      }),
     });
   },
 
@@ -226,8 +229,9 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
         winnerTeam: finished.winnerTeam,
         endedAt: finished.endedAt,
       }),
+      exposed: {},
       myCatchCode: null,
-      catchRequest: null,
+      outsideUntil: null,
     });
   },
 
@@ -237,14 +241,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
   setMyPosition: (position) => set({ myPosition: position }),
 
   // --- What the player can do ---------------------------------------------
-  startCatch: async (runnerId) =>
-    emitWithAck(connectedSocket(), 'catch:start', { runnerId }),
-
-  cancelCatch: async (runnerId) =>
-    emitWithAck(connectedSocket(), 'catch:cancel', { runnerId }),
-
-  catchRunner: async (runnerId, code) =>
-    emitWithAck(connectedSocket(), 'catch:attempt', { runnerId, code }),
+  catchRunner: async (code) =>
+    emitWithAck(connectedSocket(), 'catch:attempt', { code }),
 }));
 
 function connectedSocket() {
@@ -269,10 +267,19 @@ function withMatch(state: MatchState, match: MatchDto): Partial<MatchState> {
   const mine = match.players.find((p) => p.userId === state.me?.userId);
   if (!mine) return { match, closed: true };
   const teamChanged = mine.team !== state.me.team;
+  const out = mine.status !== PlayerStatus.ALIVE;
   return {
     match,
     me: { userId: mine.userId, team: mine.team, status: mine.status },
     // Teammates' positions belong to the old team.
     teammates: teamChanged ? {} : state.teammates,
+    // Once out, I see nothing of what happens in the match any more.
+    ...(out && {
+      teammates: {},
+      exposed: {},
+      lastPing: null,
+      myCatchCode: null,
+      outsideUntil: null,
+    }),
   };
 }

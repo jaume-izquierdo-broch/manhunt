@@ -90,10 +90,12 @@ REST   POST /matches/:id/start  MatchLifecycleService.start  LOBBY → HIDING
                                  └─ schedules in BullMQ: hiding-end, match-end, ping #1
 BullMQ hiding-end               MatchLifecycleService        HIDING → ACTIVE
 BullMQ ping #n                  MatchLifecycleService        ping:reveal / ping:notice, schedules #n+1
-WS     location:update          PlayService                  Redis + player:position to the team
-WS     catch:start              PlayService                  catch:requested to the runner (once a minute)
-WS     catch:attempt            PlayService                  right code → CAUGHT; if none left → finish(HUNTER)
+WS     location:update          PlayService                  Redis + player:position to the other hunters
+                                                              outside the area? → area:warning, player:exposed,
+                                                              and an area-deadline timer (out if not back)
+WS     catch:attempt            PlayService                  whose code? → CAUGHT; if none left → finish(HUNTER)
                                                               5th wrong code → hunter ELIMINATED; if none left → finish(RUNNER)
+BullMQ area-deadline            MatchLifecycleService        still outside → ELIMINATED (LEFT_AREA)
 BullMQ match-end                MatchLifecycleService        ACTIVE → FINISHED (runners win)
 ```
 

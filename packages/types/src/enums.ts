@@ -30,8 +30,9 @@ export const OPEN_MATCH_STATUSES = [
 ] as const;
 
 /**
- * ALIVE: playing. CAUGHT: a runner who was caught. ELIMINATED: a hunter who
- * typed too many wrong catch codes. Both of the last two only watch.
+ * ALIVE: playing. CAUGHT: a runner who was caught. ELIMINATED: out for
+ * breaking a rule (see `EliminationReason`). Anyone not ALIVE is out of the
+ * match: they see their own result and nothing else until it ends.
  */
 export const PlayerStatus = {
   ALIVE: 'ALIVE',
@@ -39,3 +40,12 @@ export const PlayerStatus = {
   ELIMINATED: 'ELIMINATED',
 } as const;
 export type PlayerStatus = (typeof PlayerStatus)[keyof typeof PlayerStatus];
+
+export const EliminationReason = {
+  /** A hunter typed too many wrong catch codes. */
+  WRONG_CODES: 'WRONG_CODES',
+  /** Left the play area and didn't come back in time. */
+  LEFT_AREA: 'LEFT_AREA',
+} as const;
+export type EliminationReason =
+  (typeof EliminationReason)[keyof typeof EliminationReason];

@@ -11,6 +11,8 @@ export const player = (
   status: 'ALIVE',
   caughtBy: null,
   caughtAt: null,
+  eliminatedReason: null,
+  eliminatedAt: null,
   lobbyLocation: null,
   ...extra,
 });

@@ -27,6 +27,9 @@ export const envSchema = z.object({
     .positive()
     .default(60 * 60 * 24 * 30),
 
+  /** Time a player outside the play area has to come back before they're out. */
+  AREA_GRACE_SECONDS: z.coerce.number().int().positive().default(60),
+
   /** Comma-separated list of allowed origins, or "*". Only affects browser clients. */
   CORS_ORIGIN: z.string().default('*'),
 });

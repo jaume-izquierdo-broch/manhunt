@@ -1,0 +1,3 @@
+ALTER TABLE "match_players" ADD COLUMN "eliminated_reason" varchar(20);--> statement-breakpoint
+ALTER TABLE "match_players" ADD COLUMN "eliminated_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "match_players" ADD CONSTRAINT "match_players_eliminated_reason_ck" CHECK ("match_players"."eliminated_reason" is null or "match_players"."eliminated_reason" in ('WRONG_CODES','LEFT_AREA'));
