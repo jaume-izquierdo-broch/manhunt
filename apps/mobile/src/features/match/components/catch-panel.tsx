@@ -15,6 +15,7 @@ export interface CatchPanelProps {
   lastPing: PingRevealPayload | null;
   myPosition: DevicePosition | null;
   onStart: (runnerId: string) => Promise<unknown>;
+  onCancel: (runnerId: string) => Promise<unknown>;
   onCatch: (runnerId: string, code: string) => Promise<unknown>;
 }
 
@@ -28,6 +29,7 @@ export function CatchPanel({
   lastPing,
   myPosition,
   onStart,
+  onCancel,
   onCatch,
 }: CatchPanelProps) {
   const [starting, setStarting] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function CatchPanel({
         <CatchCodeSheet
           runnerName={playerName(match, catching)}
           onCatch={(code) => onCatch(catching, code)}
+          onCancel={() => void onCancel(catching).catch(() => undefined)}
           onClose={() => setCatching(null)}
         />
       ) : null}

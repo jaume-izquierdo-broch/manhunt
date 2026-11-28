@@ -1,4 +1,5 @@
 import {
+  type CatchCancelledPayload,
   type CatchCodePayload,
   type CatchRequestPayload,
   type CatchResult,
@@ -67,6 +68,7 @@ export interface MatchActions {
   spottedByHunters: (notice: PingNoticePayload) => void;
   catchCodeReceived: (payload: CatchCodePayload) => void;
   catchRequested: (request: CatchRequestPayload) => void;
+  catchCancelled: (cancelled: CatchCancelledPayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
   matchClosed: () => void;
@@ -77,6 +79,8 @@ export interface MatchActions {
   // --- What the player can do ---
   /** Asks a runner I tagged to show me their code. */
   startCatch: (runnerId: string) => Promise<unknown>;
+  /** I closed the code screen without catching: the runner hides their code. */
+  cancelCatch: (runnerId: string) => Promise<unknown>;
   /** Catches a runner with the code they showed me. */
   catchRunner: (runnerId: string, code: string) => Promise<CatchResult>;
 }
@@ -141,6 +145,12 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     if (get().match?.id === matchId) set({ myCatchCode: code });
   },
 
+  catchCancelled: ({ matchId, hunterId }) => {
+    const { match, catchRequest } = get();
+    if (match?.id !== matchId || catchRequest?.hunterId !== hunterId) return;
+    set({ catchRequest: null });
+  },
+
   catchRequested: (request) => {
     if (get().match?.id !== request.matchId) return;
     // The same request again (the hunter tapped twice): no new alert.
@@ -200,10 +210,13 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
   setMyPosition: (position) => set({ myPosition: position }),
 
   // --- What the player can do ---------------------------------------------
-  startCatch: (runnerId) =>
+  startCatch: async (runnerId) =>
     emitWithAck(connectedSocket(), 'catch:start', { runnerId }),
 
-  catchRunner: (runnerId, code) =>
+  cancelCatch: async (runnerId) =>
+    emitWithAck(connectedSocket(), 'catch:cancel', { runnerId }),
+
+  catchRunner: async (runnerId, code) =>
     emitWithAck(connectedSocket(), 'catch:attempt', { runnerId, code }),
 }));
 

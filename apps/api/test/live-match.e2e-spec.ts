@@ -62,7 +62,8 @@ describe('live match', () => {
     const started = await hunter.api
       .post(`/matches/${match.id}/start`, ORIGIN)
       .expect(200);
-    expect((started.body as MatchDto).status).toBe('HIDING');
+    // With no time to hide, the hunt may already be on by the time it answers.
+    expect(['HIDING', 'ACTIVE']).toContain((started.body as MatchDto).status);
     await active;
 
     const snapshot = await emit(runnerSocket, 'match:subscribe', {
@@ -215,6 +216,29 @@ describe('live match', () => {
     expect(again).toEqual(first);
     await vi.waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1]).toEqual(requests[0]);
+  });
+
+  it('giving up on a catch hides the code, and the next one alerts again', async () => {
+    const { match, hunter, runner, hunterSocket, runnerSocket } =
+      await startedMatch();
+    const start = () =>
+      emit(hunterSocket, 'catch:start', { runnerId: runner.user.id });
+
+    const first = await start();
+    const cancelled = waitFor(runnerSocket, 'catch:cancelled');
+    expect(
+      await emit(hunterSocket, 'catch:cancel', { runnerId: runner.user.id }),
+    ).toEqual({ ok: true, data: null });
+    expect(await cancelled).toEqual({
+      matchId: match.id,
+      hunterId: hunter.user.id,
+    });
+
+    // A new request, not the old one
+    const second = await start();
+    expect(second.ok && second.data.expiresAt).not.toBe(
+      first.ok && first.data.expiresAt,
+    );
   });
 
   it('wrong codes are limited, so they cannot be guessed', async () => {

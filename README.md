@@ -58,7 +58,7 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 3. **Hunt (`ACTIVE`)**: lasts `durationSeconds`.
    - Each team sees its own members live.
    - As the hunt begins and then every `pingIntervalSeconds` (at least 3 pings per hunt), hunters receive the free runners' positions (`ping:reveal`) and runners are told they were seen (`ping:notice`).
-   - **Catching**: every runner gets a 4-digit code when the match starts. A hunter who tags one taps "Catch" (`catch:start`): the runner's phone shows the code for a minute (`catch:requested`), and the hunter types it (`catch:attempt`). "Catch" works from anywhere, so it never tells the hunter where a runner is; without the code there's no catch. Tapping it again within the minute doesn't alert the runner again. The right code catches them (`player:caught`); after 3 wrong codes for the same runner, the hunter waits a minute, so codes can't be guessed. Caught runners become spectators.
+   - **Catching**: every runner gets a 4-digit code when the match starts. A hunter who tags one taps "Catch" (`catch:start`): the runner's phone shows the code for a minute (`catch:requested`), and the hunter types it (`catch:attempt`). "Catch" works from anywhere, so it never tells the hunter where a runner is; without the code there's no catch. Tapping it again within the minute doesn't alert the runner again, and if the hunter closes the code screen without catching (`catch:cancel`), the runner's phone hides the code. The right code catches them (`player:caught`); after 3 wrong codes for the same runner, the hunter waits a minute, so codes can't be guessed. Caught runners become spectators.
 4. **End (`FINISHED`)**: hunters win if they catch everyone; runners win if time runs out. The host can also end the match at any point: nobody wins.
 
 A user can only be in one unfinished match at a time.
@@ -97,6 +97,7 @@ The app keeps one connection for the whole session: `io(URL + '/realtime', { aut
 | `match:subscribe` | `{ matchId }`                                               | `MatchSnapshot`: the match, your team and status, teammates, latest ping, next ping, your catch code (runners) |
 | `location:update` | `{ lat, lng, accuracy? }` (every 3-10 s; also in the lobby) | `{ at }`                                                                                                       |
 | `catch:start`     | `{ runnerId }` (hunters)                                    | `{ expiresAt }`: until then the runner's phone shows the code                                                  |
+| `catch:cancel`    | `{ runnerId }` (hunters)                                    | `null`: the runner's phone hides the code                                                                      |
 | `catch:attempt`   | `{ runnerId, code }` (hunters)                              | `{ runnerId, runnersRemaining }`                                                                               |
 
 **Server → client**
@@ -110,6 +111,7 @@ The app keeps one connection for the whole session: `io(URL + '/realtime', { aut
 | `ping:notice`     | runners                   | "The hunters just saw you" + `nextPingAt`                                 |
 | `catch:code`      | each runner               | Your catch code, when the match starts (also in the snapshot)             |
 | `catch:requested` | the runner                | A hunter tapped "Catch": show them your code until `expiresAt`            |
+| `catch:cancelled` | the runner                | That hunter gave up: hide your code                                       |
 | `player:caught`   | the lobby                 | A catch (`runnerId`, `hunterId`, `runnersRemaining`)                      |
 | `match:finished`  | the lobby                 | `winnerTeam` (`null` if the host ended it)                                |
 

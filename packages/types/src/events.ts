@@ -45,6 +45,10 @@ export const catchStartSchema = z.object({
 });
 export type CatchStartPayload = z.infer<typeof catchStartSchema>;
 
+/** The hunter closed the code screen without catching: hide the runner's code. */
+export const catchCancelSchema = catchStartSchema;
+export type CatchCancelPayload = CatchStartPayload;
+
 export const catchAttemptSchema = z.object({
   runnerId: z.uuid(),
   code: z
@@ -102,6 +106,11 @@ export interface MatchClosedPayload {
 }
 
 /** To a runner: a hunter tapped "Catch". Show them your code if they tagged you. */
+export interface CatchCancelledPayload {
+  matchId: string;
+  hunterId: string;
+}
+
 export interface CatchRequestPayload {
   matchId: string;
   hunterId: string;
@@ -167,6 +176,11 @@ export interface ClientToServerEvents {
     ack: (res: Ack<{ at: string }>) => void,
   ) => void;
   /** A hunter starts a catch: the runner's phone shows the code. */
+  /** The hunter gave up on a catch: the runner's phone hides the code. */
+  'catch:cancel': (
+    payload: CatchCancelPayload,
+    ack: (res: Ack<null>) => void,
+  ) => void;
   'catch:start': (
     payload: CatchStartPayload,
     ack: (res: Ack<{ expiresAt: string }>) => void,
@@ -191,6 +205,8 @@ export interface ServerToClientEvents {
   'catch:code': (payload: CatchCodePayload) => void;
   /** To a runner: a hunter is catching you, show them your code. */
   'catch:requested': (payload: CatchRequestPayload) => void;
+  /** To a runner: that hunter gave up, hide your code. */
+  'catch:cancelled': (payload: CatchCancelledPayload) => void;
   'player:caught': (payload: PlayerCaughtPayload) => void;
   'match:finished': (payload: MatchFinishedPayload) => void;
 }

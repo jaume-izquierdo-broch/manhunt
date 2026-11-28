@@ -189,6 +189,17 @@ describe('live match store', () => {
     expect(state().catchRequest).toEqual(request);
   });
 
+  it('catchCancelled: hides my code, only if it was that hunter asking', () => {
+    const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
+    loaded().catchRequested(request);
+
+    state().catchCancelled({ matchId: 'm1', hunterId: 'someone-else' });
+    expect(state().catchRequest).toEqual(request);
+
+    state().catchCancelled({ matchId: 'm1', hunterId: 'hunter' });
+    expect(state().catchRequest).toBeNull();
+  });
+
   it('the same request twice only vibrates once', () => {
     const request = { matchId: 'm1', hunterId: 'hunter', expiresAt: 'T' };
     const warning = jest.spyOn(haptics, 'warning').mockImplementation(() => {});

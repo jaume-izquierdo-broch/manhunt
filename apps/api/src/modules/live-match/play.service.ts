@@ -136,6 +136,22 @@ export class PlayService {
     return { expiresAt };
   }
 
+  /** The hunter closed the code screen without catching: the runner hides the code. */
+  async cancelCatch(
+    hunterId: string,
+    matchId: string,
+    runnerId: string,
+  ): Promise<null> {
+    const { player } = await this.reader.getMembershipOrThrow(
+      matchId,
+      hunterId,
+    );
+    if (player.team !== Team.HUNTER) throw LiveMatchErrors.notHunter();
+    await this.codes.closeRequest(matchId, hunterId, runnerId);
+    this.realtime.toUser(runnerId, 'catch:cancelled', { matchId, hunterId });
+    return null;
+  }
+
   /**
    * A hunter tagged a runner and types the code the runner showed them.
    * After a few wrong codes the hunter has to wait, so codes can't be guessed.

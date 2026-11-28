@@ -81,6 +81,7 @@ export function PlayScreen() {
               lastPing={state.lastPing}
               myPosition={state.myPosition}
               onStart={state.startCatch}
+              onCancel={state.cancelCatch}
               onCatch={state.catchRunner}
             />
           </ScrollView>

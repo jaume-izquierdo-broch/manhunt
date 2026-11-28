@@ -81,6 +81,15 @@ export class CatchCodesStore {
     return (await this.redis.get(key)) ?? expiresAt;
   }
 
+  /** The hunter gave up: the next "Catch" alerts the runner again. */
+  async closeRequest(
+    matchId: string,
+    hunterId: string,
+    runnerId: string,
+  ): Promise<void> {
+    await this.redis.del(keys.request(matchId, hunterId, runnerId));
+  }
+
   /** Called when the match ends. Wrong-code counters and requests expire on their own. */
   async clear(matchId: string): Promise<void> {
     await this.redis.del(keys.codes(matchId));

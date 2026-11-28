@@ -53,9 +53,11 @@ describe('PlayScreen', () => {
 
   it('lets hunters catch with the code the runner shows them', async () => {
     const startCatch = jest.fn().mockResolvedValue({});
+    const cancelCatch = jest.fn().mockResolvedValue(null);
     const catchRunner = jest.fn().mockResolvedValue({});
     await renderAs('host', liveMatch('ACTIVE'), {
       startCatch,
+      cancelCatch,
       catchRunner,
     });
     expect(
@@ -76,6 +78,23 @@ describe('PlayScreen', () => {
     await waitFor(() =>
       expect(catchRunner).toHaveBeenCalledWith('ana', '0427'),
     );
+    await waitFor(() => expect(screen.queryByText('Catch ana')).toBeNull());
+    expect(cancelCatch).not.toHaveBeenCalled();
+  });
+
+  it('closing the code sheet gives up, so the runner hides the code', async () => {
+    const cancelCatch = jest.fn().mockResolvedValue(null);
+    await renderAs('host', liveMatch('ACTIVE'), {
+      startCatch: jest.fn().mockResolvedValue({}),
+      cancelCatch,
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
+    await screen.findByText('Catch ana');
+    await fireEvent.press(screen.getByLabelText('Close'));
+
+    await waitFor(() => expect(cancelCatch).toHaveBeenCalledWith('ana'));
+    await waitFor(() => expect(screen.queryByText('Catch ana')).toBeNull());
   });
 
   it('keeps the code sheet open after a wrong code, and says why', async () => {
