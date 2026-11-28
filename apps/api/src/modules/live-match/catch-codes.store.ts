@@ -1,18 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { InjectRedis } from '../../infrastructure/redis/redis.tokens.js';
-import {
-  generateCatchCode,
-  WRONG_CODES_LOCK_MS,
-} from './domain/catch-codes.js';
+import { generateCatchCode } from './domain/catch-codes.js';
 
 /** Longer than any match, in case one is never cleaned up. */
 const TTL_SECONDS = 12 * 60 * 60;
 
 const keys = {
   codes: (matchId: string) => `mh:match:${matchId}:catch-codes`,
-  wrong: (matchId: string, hunterId: string, runnerId: string) =>
-    `mh:match:${matchId}:wrong-codes:${hunterId}:${runnerId}`,
+  wrong: (matchId: string) => `mh:match:${matchId}:wrong-codes`,
   request: (matchId: string, hunterId: string, runnerId: string) =>
     `mh:match:${matchId}:catch-request:${hunterId}:${runnerId}`,
 };
@@ -40,29 +36,15 @@ export class CatchCodesStore {
     return this.redis.hget(keys.codes(matchId), runnerId);
   }
 
-  /** Wrong codes this hunter typed for this runner in the last minute. */
-  async wrongCount(
-    matchId: string,
-    hunterId: string,
-    runnerId: string,
-  ): Promise<number> {
-    const count = await this.redis.get(keys.wrong(matchId, hunterId, runnerId));
-    return Number(count ?? 0);
-  }
-
-  /** Counts one more wrong code and returns the total. */
-  async addWrong(
-    matchId: string,
-    hunterId: string,
-    runnerId: string,
-  ): Promise<number> {
-    const key = keys.wrong(matchId, hunterId, runnerId);
-    const [[, count]] = (await this.redis
+  /** Counts one more wrong code by this hunter in this match and returns the total. */
+  async addWrong(matchId: string, hunterId: string): Promise<number> {
+    const key = keys.wrong(matchId);
+    const [[, total]] = (await this.redis
       .multi()
-      .incr(key)
-      .pexpire(key, WRONG_CODES_LOCK_MS)
+      .hincrby(key, hunterId, 1)
+      .expire(key, TTL_SECONDS)
       .exec()) as [[null, number], unknown];
-    return count;
+    return total;
   }
 
   /**
@@ -90,8 +72,8 @@ export class CatchCodesStore {
     await this.redis.del(keys.request(matchId, hunterId, runnerId));
   }
 
-  /** Called when the match ends. Wrong-code counters and requests expire on their own. */
+  /** Called when the match ends. Requests expire on their own. */
   async clear(matchId: string): Promise<void> {
-    await this.redis.del(keys.codes(matchId));
+    await this.redis.del(keys.codes(matchId), keys.wrong(matchId));
   }
 }

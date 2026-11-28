@@ -10,6 +10,7 @@ import {
   type PingNoticePayload,
   type PingRevealPayload,
   type PlayerCaughtPayload,
+  type PlayerEliminatedPayload,
   PlayerStatus,
   type PositionDto,
 } from '@manhunt/types';
@@ -41,6 +42,8 @@ export interface MatchState {
   /** When the hunters last saw me (runners only). */
   lastSpottedAt: string | null;
   lastCatch: PlayerCaughtPayload | null;
+  /** The latest hunter put out by wrong codes. */
+  lastElimination: PlayerEliminatedPayload | null;
   /** The code I show when a hunter tags me (runners still free). */
   myCatchCode: string | null;
   /** A hunter is catching me: show my code until it expires (runners). */
@@ -70,6 +73,7 @@ export interface MatchActions {
   catchRequested: (request: CatchRequestPayload) => void;
   catchCancelled: (cancelled: CatchCancelledPayload) => void;
   playerCaught: (caught: PlayerCaughtPayload) => void;
+  playerEliminated: (eliminated: PlayerEliminatedPayload) => void;
   matchFinished: (finished: MatchFinishedPayload) => void;
   matchClosed: () => void;
 
@@ -93,6 +97,7 @@ const initialState: MatchState = {
   lastPing: null,
   lastSpottedAt: null,
   lastCatch: null,
+  lastElimination: null,
   myCatchCode: null,
   catchRequest: null,
   closed: false,
@@ -184,6 +189,28 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       lastCatch: caught,
       ...(caught.runnerId === state.me?.userId && {
         myCatchCode: null,
+        catchRequest: null,
+      }),
+    });
+  },
+
+  playerEliminated: (eliminated) => {
+    const state = get();
+    if (state.match?.id !== eliminated.matchId) return;
+    if (eliminated.hunterId === state.me?.userId) haptics.error();
+    const match = {
+      ...state.match,
+      players: state.match.players.map((p) =>
+        p.userId === eliminated.hunterId
+          ? { ...p, status: PlayerStatus.ELIMINATED }
+          : p,
+      ),
+    };
+    set({
+      ...withMatch(state, match),
+      lastElimination: eliminated,
+      // That hunter can't catch any more: stop showing my code to them.
+      ...(state.catchRequest?.hunterId === eliminated.hunterId && {
         catchRequest: null,
       }),
     });

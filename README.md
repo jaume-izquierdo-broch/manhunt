@@ -58,8 +58,8 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 3. **Hunt (`ACTIVE`)**: lasts `durationSeconds`.
    - Each team sees its own members live.
    - As the hunt begins and then every `pingIntervalSeconds` (at least 3 pings per hunt), hunters receive the free runners' positions (`ping:reveal`) and runners are told they were seen (`ping:notice`).
-   - **Catching**: every runner gets a 4-digit code when the match starts. A hunter who tags one taps "Catch" (`catch:start`): the runner's phone shows the code for a minute (`catch:requested`), and the hunter types it (`catch:attempt`). "Catch" works from anywhere, so it never tells the hunter where a runner is; without the code there's no catch. Tapping it again within the minute doesn't alert the runner again, and if the hunter closes the code screen without catching (`catch:cancel`), the runner's phone hides the code. The right code catches them (`player:caught`); after 3 wrong codes for the same runner, the hunter waits a minute, so codes can't be guessed. Caught runners become spectators.
-4. **End (`FINISHED`)**: hunters win if they catch everyone; runners win if time runs out. The host can also end the match at any point: nobody wins.
+   - **Catching**: every runner gets a 4-digit code when the match starts. A hunter who tags one taps "Catch" (`catch:start`): the runner's phone shows the code for a minute (`catch:requested`), and the hunter types it (`catch:attempt`). "Catch" works from anywhere, so it never tells the hunter where a runner is; without the code there's no catch. Tapping it again within the minute doesn't alert the runner again, and if the hunter closes the code screen without catching (`catch:cancel`), the runner's phone hides the code. The right code catches them (`player:caught`). Each hunter has 5 wrong codes for the whole match: the 5th puts them out (`ELIMINATED`, `player:eliminated`), so guessing codes doesn't pay. Caught runners become spectators.
+4. **End (`FINISHED`)**: hunters win if they catch everyone; runners win if time runs out or every hunter is out. The host can also end the match at any point: nobody wins.
 
 A user can only be in one unfinished match at a time.
 
@@ -102,18 +102,19 @@ The app keeps one connection for the whole session: `io(URL + '/realtime', { aut
 
 **Server → client**
 
-| Event             | To                        | When                                                                      |
-| ----------------- | ------------------------- | ------------------------------------------------------------------------- |
-| `match:updated`   | the lobby                 | Any change (players, teams, phase, catches). Payload: the full `MatchDto` |
-| `match:closed`    | the lobby / kicked player | The host closed the lobby or kicked you                                   |
-| `player:position` | your team                 | A teammate reported their position                                        |
-| `ping:reveal`     | hunters                   | The free runners' positions + `nextPingAt`                                |
-| `ping:notice`     | runners                   | "The hunters just saw you" + `nextPingAt`                                 |
-| `catch:code`      | each runner               | Your catch code, when the match starts (also in the snapshot)             |
-| `catch:requested` | the runner                | A hunter tapped "Catch": show them your code until `expiresAt`            |
-| `catch:cancelled` | the runner                | That hunter gave up: hide your code                                       |
-| `player:caught`   | the lobby                 | A catch (`runnerId`, `hunterId`, `runnersRemaining`)                      |
-| `match:finished`  | the lobby                 | `winnerTeam` (`null` if the host ended it)                                |
+| Event               | To                        | When                                                                      |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| `match:updated`     | the lobby                 | Any change (players, teams, phase, catches). Payload: the full `MatchDto` |
+| `match:closed`      | the lobby / kicked player | The host closed the lobby or kicked you                                   |
+| `player:position`   | your team                 | A teammate reported their position                                        |
+| `ping:reveal`       | hunters                   | The free runners' positions + `nextPingAt`                                |
+| `ping:notice`       | runners                   | "The hunters just saw you" + `nextPingAt`                                 |
+| `catch:code`        | each runner               | Your catch code, when the match starts (also in the snapshot)             |
+| `catch:requested`   | the runner                | A hunter tapped "Catch": show them your code until `expiresAt`            |
+| `catch:cancelled`   | the runner                | That hunter gave up: hide your code                                       |
+| `player:caught`     | the lobby                 | A catch (`runnerId`, `hunterId`, `runnersRemaining`)                      |
+| `player:eliminated` | the lobby                 | A hunter typed 5 wrong codes and is out (`hunterId`, `huntersRemaining`)  |
+| `match:finished`    | the lobby                 | `winnerTeam` (`null` if the host ended it)                                |
 
 Times always travel as absolute ISO dates (`hidingEndsAt`, `endsAt`, `nextPingAt`); clients compute their own countdowns.
 

@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { ErrorCode } from '@manhunt/types';
+import { ErrorCode, MAX_WRONG_CODES } from '@manhunt/types';
 import { AppError } from '../../common/errors/app-error.js';
 import {
   describePlayersNotReady,
@@ -27,10 +27,10 @@ export const LiveMatchErrors = {
       HttpStatus.CONFLICT,
     ),
 
-  youAreCaught: () =>
+  youAreOut: () =>
     new AppError(
       ErrorCode.NOT_ALIVE,
-      'You have already been caught',
+      'You are no longer playing this match',
       HttpStatus.CONFLICT,
     ),
 
@@ -55,21 +55,19 @@ export const LiveMatchErrors = {
       HttpStatus.CONFLICT,
     ),
 
-  wrongCatchCode: (attemptsLeft: number) =>
+  wrongCatchCode: (triesLeft: number) =>
     new AppError(
       ErrorCode.WRONG_CATCH_CODE,
-      attemptsLeft > 0
-        ? `Wrong code. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left`
-        : 'Wrong code. Wait a minute before trying again',
+      `Wrong code. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left before you're out`,
       HttpStatus.CONFLICT,
-      { attemptsLeft },
+      { triesLeft },
     ),
 
-  tooManyWrongCodes: () =>
+  hunterEliminated: () =>
     new AppError(
-      ErrorCode.TOO_MANY_ATTEMPTS,
-      'Too many wrong codes. Wait a minute before trying again',
-      HttpStatus.TOO_MANY_REQUESTS,
+      ErrorCode.HUNTER_ELIMINATED,
+      `Wrong code. That's ${MAX_WRONG_CODES} wrong codes: you're out of the match`,
+      HttpStatus.CONFLICT,
     ),
 
   // Starting the match

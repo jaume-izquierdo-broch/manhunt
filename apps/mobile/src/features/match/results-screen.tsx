@@ -1,4 +1,9 @@
-import { type MatchDto, type PlayerDto, Team } from '@manhunt/types';
+import {
+  type MatchDto,
+  type PlayerDto,
+  PlayerStatus,
+  Team,
+} from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useCurrentUser } from '@/features/auth/session.store';
 import { goHome } from '@/features/match/match-navigation';
@@ -59,7 +64,7 @@ export function ResultsScreen() {
               player={player}
               isMe={player.userId === userId}
               isHost={player.userId === match.hostId}
-              detail={runnerOutcome(match, player)}
+              detail={outcome(match, player)}
             />
           ))}
         </Card>
@@ -68,7 +73,9 @@ export function ResultsScreen() {
   );
 }
 
-function runnerOutcome(match: MatchDto, player: PlayerDto): string | undefined {
+function outcome(match: MatchDto, player: PlayerDto): string | undefined {
+  if (player.status === PlayerStatus.ELIMINATED)
+    return 'Out: too many wrong codes';
   if (player.team !== Team.RUNNER) return undefined;
   if (player.caughtBy) return `Caught by ${playerName(match, player.caughtBy)}`;
   return match.winnerTeam ? 'Survived' : 'Not caught';

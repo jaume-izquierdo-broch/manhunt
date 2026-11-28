@@ -34,6 +34,8 @@ export type LocationUpdatePayload = z.infer<typeof locationUpdateSchema>;
  * never tells the hunter where a runner is.
  */
 export const CATCH_CODE_LENGTH = 4;
+/** Wrong codes a hunter can type in a whole match. The last one eliminates them. */
+export const MAX_WRONG_CODES = 5;
 /**
  * How long the runner's phone shows the code after a hunter taps "Catch". In
  * that time, tapping it again doesn't alert the runner again.
@@ -92,6 +94,15 @@ export interface PlayerCaughtPayload {
   hunterId: string;
   at: string;
   runnersRemaining: number;
+}
+
+/** A hunter typed too many wrong codes and is out of the match. */
+export interface PlayerEliminatedPayload {
+  matchId: string;
+  hunterId: string;
+  at: string;
+  /** Hunters still playing. */
+  huntersRemaining: number;
 }
 
 export interface MatchFinishedPayload {
@@ -208,5 +219,7 @@ export interface ServerToClientEvents {
   /** To a runner: that hunter gave up, hide your code. */
   'catch:cancelled': (payload: CatchCancelledPayload) => void;
   'player:caught': (payload: PlayerCaughtPayload) => void;
+  /** To everyone: a hunter typed too many wrong codes and is out. */
+  'player:eliminated': (payload: PlayerEliminatedPayload) => void;
   'match:finished': (payload: MatchFinishedPayload) => void;
 }

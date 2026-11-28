@@ -209,6 +209,25 @@ describe('live match store', () => {
     warning.mockRestore();
   });
 
+  it('playerEliminated: the hunter is out, and stops seeing my code', () => {
+    loaded().catchRequested({
+      matchId: 'm1',
+      hunterId: 'hunter',
+      expiresAt: 'T',
+    });
+    state().playerEliminated({
+      matchId: 'm1',
+      hunterId: 'hunter',
+      at: 'T',
+      huntersRemaining: 0,
+    });
+    expect(
+      state().match?.players.find((p) => p.userId === 'hunter')?.status,
+    ).toBe('ELIMINATED');
+    expect(state().lastElimination?.hunterId).toBe('hunter');
+    expect(state().catchRequest).toBeNull();
+  });
+
   it('keeps my catch code until I am caught', () => {
     expect(loaded().myCatchCode).toBe('0427');
     state().playerCaught({

@@ -241,24 +241,99 @@ describe('live match', () => {
     );
   });
 
-  it('wrong codes are limited, so they cannot be guessed', async () => {
-    const { runner, hunterSocket, runnerCode } = await startedMatch();
+  it('an eliminated hunter can no longer catch; the others play on', async () => {
+    const host = await t.register('host');
+    const eva = await t.register('eva');
+    const runner = await t.register('runner');
+    const match = (
+      await host.api
+        .post('/lobbies', { hidingSeconds: 0, durationSeconds: 600 })
+        .expect(201)
+    ).body as MatchDto;
+    for (const p of [eva, runner]) {
+      await p.api
+        .post('/lobbies/join', { joinCode: match.joinCode })
+        .expect(200);
+    }
+    await host.api
+      .patch(`/lobbies/${match.id}/players/${eva.user.id}`, { team: 'HUNTER' })
+      .expect(200);
+    const hostSocket = await host.connect();
+    const evaSocket = await eva.connect();
+    const runnerSocket = await runner.connect();
+    for (const socket of [hostSocket, evaSocket, runnerSocket]) {
+      await emit(socket, 'match:subscribe', { matchId: match.id });
+    }
+    await emit(evaSocket, 'location:update', ORIGIN);
+    await emit(runnerSocket, 'location:update', ORIGIN);
+    const active = waitFor(
+      runnerSocket,
+      'match:updated',
+      (m) => m.status === 'ACTIVE',
+    );
+    await host.api.post(`/matches/${match.id}/start`, ORIGIN).expect(200);
+    await active;
+    const snapshot = await emit(runnerSocket, 'match:subscribe', {
+      matchId: match.id,
+    });
+    const code = snapshot.ok ? snapshot.data.myCatchCode : null;
+    if (!code) throw new Error('The runner got no catch code');
+    const attempt = (socket: ClientSocket, c: string) =>
+      emit(socket, 'catch:attempt', { runnerId: runner.user.id, code: c });
+
+    // Eva types 5 wrong codes: she's out, but the host still hunts
+    const eliminated = waitFor(hostSocket, 'player:eliminated');
+    for (let i = 0; i < 5; i++)
+      await attempt(evaSocket, code === '0000' ? '1111' : '0000');
+    expect(await eliminated).toMatchObject({
+      hunterId: eva.user.id,
+      huntersRemaining: 1,
+    });
+    expect(await attempt(evaSocket, code)).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_ALIVE' },
+    });
+
+    const finished = waitFor(runnerSocket, 'match:finished');
+    expect(await attempt(hostSocket, code)).toMatchObject({ ok: true });
+    expect(await finished).toMatchObject({ winnerTeam: 'HUNTER' });
+  });
+
+  it('5 wrong codes put the hunter out; with no hunter left, runners win', async () => {
+    const { match, hunter, runner, hunterSocket, runnerSocket, runnerCode } =
+      await startedMatch();
     const wrong = runnerCode === '0000' ? '1111' : '0000';
     const attempt = (code: string) =>
       emit(hunterSocket, 'catch:attempt', { runnerId: runner.user.id, code });
 
+    for (const triesLeft of [4, 3, 2, 1]) {
+      expect(await attempt(wrong)).toMatchObject({
+        ok: false,
+        error: {
+          code: 'WRONG_CATCH_CODE',
+          message: `Wrong code. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left before you're out`,
+        },
+      });
+    }
+
+    const eliminated = waitFor(runnerSocket, 'player:eliminated');
+    const finished = waitFor(runnerSocket, 'match:finished');
     expect(await attempt(wrong)).toMatchObject({
       ok: false,
-      error: { code: 'WRONG_CATCH_CODE', message: 'Wrong code. 2 tries left' },
+      error: { code: 'HUNTER_ELIMINATED' },
     });
-    await attempt(wrong);
-    await attempt(wrong);
+    expect(await eliminated).toMatchObject({
+      matchId: match.id,
+      hunterId: hunter.user.id,
+      huntersRemaining: 0,
+    });
+    expect(await finished).toMatchObject({ winnerTeam: 'RUNNER' });
 
-    // Even the right code has to wait now
-    expect(await attempt(runnerCode)).toMatchObject({
-      ok: false,
-      error: { code: 'TOO_MANY_ATTEMPTS' },
-    });
+    const final = (await hunter.api.get(`/matches/${match.id}`).expect(200))
+      .body as MatchDto;
+    expect(final.players.find((p) => p.userId === hunter.user.id)?.status).toBe(
+      'ELIMINATED',
+    );
   });
 
   it('catching the last runner with their code makes the hunters win', async () => {

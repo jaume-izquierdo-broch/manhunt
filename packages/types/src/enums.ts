@@ -29,8 +29,13 @@ export const OPEN_MATCH_STATUSES = [
   MatchStatus.ACTIVE,
 ] as const;
 
+/**
+ * ALIVE: playing. CAUGHT: a runner who was caught. ELIMINATED: a hunter who
+ * typed too many wrong catch codes. Both of the last two only watch.
+ */
 export const PlayerStatus = {
   ALIVE: 'ALIVE',
   CAUGHT: 'CAUGHT',
+  ELIMINATED: 'ELIMINATED',
 } as const;
 export type PlayerStatus = (typeof PlayerStatus)[keyof typeof PlayerStatus];

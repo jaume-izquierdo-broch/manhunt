@@ -29,7 +29,7 @@ export const ErrorCode = {
   NOT_A_RUNNER: 'NOT_A_RUNNER',
   NOT_ALIVE: 'NOT_ALIVE',
   WRONG_CATCH_CODE: 'WRONG_CATCH_CODE',
-  TOO_MANY_ATTEMPTS: 'TOO_MANY_ATTEMPTS',
+  HUNTER_ELIMINATED: 'HUNTER_ELIMINATED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

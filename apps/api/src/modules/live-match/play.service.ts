@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   CATCH_REQUEST_MS,
+  MAX_WRONG_CODES,
   type CatchResult,
   LIVE_MATCH_STATUSES,
   type LocationUpdatePayload,
@@ -17,7 +18,6 @@ import { MatchesRepository } from '../matches/matches.repository.js';
 import { PositionsStore } from '../matches/positions.store.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import { CatchCodesStore } from './catch-codes.store.js';
-import { MAX_WRONG_CODES } from './domain/catch-codes.js';
 import { huntWindowOf, nextPingFrom } from './domain/timeline.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchLifecycleService } from './match-lifecycle.service.js';
@@ -89,8 +89,7 @@ export class PlayService {
       return this.lobby.reportLocation(match, userId, input);
     }
     if (!isLive(match)) throw LiveMatchErrors.notPlaying();
-    if (player.status !== PlayerStatus.ALIVE)
-      throw LiveMatchErrors.youAreCaught();
+    if (player.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
 
     const position: PositionDto = {
       userId,
@@ -153,8 +152,9 @@ export class PlayService {
   }
 
   /**
-   * A hunter tagged a runner and types the code the runner showed them.
-   * After a few wrong codes the hunter has to wait, so codes can't be guessed.
+   * A hunter tagged a runner and types the code the runner showed them. Each
+   * hunter gets a few wrong codes for the whole match; the last one puts them
+   * out, so guessing codes doesn't pay.
    */
   async attemptCatch(
     hunterId: string,
@@ -164,11 +164,13 @@ export class PlayService {
   ): Promise<CatchResult> {
     await this.assertCanCatch(hunterId, matchId, runnerId);
 
-    const wrong = await this.codes.wrongCount(matchId, hunterId, runnerId);
-    if (wrong >= MAX_WRONG_CODES) throw LiveMatchErrors.tooManyWrongCodes();
     if ((await this.codes.get(matchId, runnerId)) !== code) {
-      const total = await this.codes.addWrong(matchId, hunterId, runnerId);
-      throw LiveMatchErrors.wrongCatchCode(MAX_WRONG_CODES - total);
+      const wrong = await this.codes.addWrong(matchId, hunterId);
+      if (wrong < MAX_WRONG_CODES) {
+        throw LiveMatchErrors.wrongCatchCode(MAX_WRONG_CODES - wrong);
+      }
+      await this.lifecycle.eliminateHunter(matchId, hunterId);
+      throw LiveMatchErrors.hunterEliminated();
     }
 
     const runnersRemaining = await this.lifecycle.catchRunner(
@@ -193,6 +195,7 @@ export class PlayService {
     if (match.status !== MatchStatus.ACTIVE)
       throw LiveMatchErrors.notHuntingPhase();
     if (hunter.team !== Team.HUNTER) throw LiveMatchErrors.notHunter();
+    if (hunter.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
 
     const runner = await this.repo.getPlayer(matchId, runnerId);
     if (runner?.team !== Team.RUNNER) throw LiveMatchErrors.notRunner();

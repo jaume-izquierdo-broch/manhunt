@@ -229,13 +229,21 @@ export class MatchesRepository {
   }
 
   async countAliveRunners(matchId: string): Promise<number> {
+    return this.countAlive(matchId, Team.RUNNER);
+  }
+
+  async countAliveHunters(matchId: string): Promise<number> {
+    return this.countAlive(matchId, Team.HUNTER);
+  }
+
+  private async countAlive(matchId: string, team: Team): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })
       .from(matchPlayers)
       .where(
         and(
           eq(matchPlayers.matchId, matchId),
-          eq(matchPlayers.team, Team.RUNNER),
+          eq(matchPlayers.team, team),
           eq(matchPlayers.status, PlayerStatus.ALIVE),
         ),
       );
@@ -263,6 +271,22 @@ export class MatchesRepository {
       .update(matchPlayers)
       .set({ team })
       .where(byPlayer(matchId, userId))
+      .returning({ userId: matchPlayers.userId });
+    return updated.length > 0;
+  }
+
+  /** A hunter, ALIVE -> ELIMINATED. Returns `false` if they weren't playing. */
+  async markEliminated(matchId: string, hunterId: string): Promise<boolean> {
+    const updated = await this.db
+      .update(matchPlayers)
+      .set({ status: PlayerStatus.ELIMINATED })
+      .where(
+        and(
+          byPlayer(matchId, hunterId),
+          eq(matchPlayers.team, Team.HUNTER),
+          eq(matchPlayers.status, PlayerStatus.ALIVE),
+        ),
+      )
       .returning({ userId: matchPlayers.userId });
     return updated.length > 0;
   }

@@ -1,7 +1,7 @@
-import { CATCH_CODE_LENGTH } from '@manhunt/types';
+import { CATCH_CODE_LENGTH, MAX_WRONG_CODES } from '@manhunt/types';
 import { useRef, useState } from 'react';
 import { errorMessage } from '@/lib/http/api-error';
-import { Button, Sheet, TextField } from '@/ui';
+import { AppText, Button, Sheet, TextField } from '@/ui';
 
 /**
  * The hunter types the code the tagged runner shows them. A wrong code keeps
@@ -65,6 +65,9 @@ export function CatchCodeSheet({
             returnKeyType="done"
             onSubmitEditing={() => void submit(close)}
           />
+          <AppText variant="caption" tone="muted">
+            {`Careful: after ${MAX_WRONG_CODES} wrong codes in the match, you're out.`}
+          </AppText>
           <Button
             title="Catch"
             variant="hunter"

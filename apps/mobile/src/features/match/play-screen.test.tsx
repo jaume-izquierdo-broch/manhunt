@@ -149,6 +149,23 @@ describe('PlayScreen', () => {
     expect(screen.queryByText('0427')).toBeNull();
   });
 
+  it('an eliminated hunter only watches', async () => {
+    const match = liveMatch('ACTIVE');
+    await renderAs('host', {
+      ...match,
+      players: match.players.map((p) =>
+        p.userId === 'host' ? { ...p, status: 'ELIMINATED' as const } : p,
+      ),
+    });
+
+    expect(
+      screen.getByText(
+        "Too many wrong codes: you're out. You're now a spectator.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Catch' })).toBeNull();
+  });
+
   it('turns a caught runner into a spectator', async () => {
     await renderAs('ana', liveMatch('ACTIVE', 'CAUGHT'));
 

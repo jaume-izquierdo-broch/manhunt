@@ -42,7 +42,9 @@ import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
  *
  *   LOBBY ──start()──▶ HIDING ──[hiding-end]──▶ ACTIVE ──[match-end]──▶ FINISHED (runners win)
  *                        │                          │  ├─[ping] × N (reveals runners to hunters)
- *                        │                          │  └─catchRunner() when a hunter types a runner's code
+ *                        │                          │  ├─catchRunner() when a hunter types a runner's code
+ *                        │                          │  └─eliminateHunter() after too many wrong codes;
+ *                        │                          │      with no hunter left, runners win
  *                        │                          └──finish(HUNTER) when the last runner is caught
  *                        └── end() by the host, at any point ──▶ FINISHED (nobody wins)
  *
@@ -198,6 +200,29 @@ export class MatchLifecycleService
       await this.reader.publishUpdate(matchId);
     }
     return runnersRemaining;
+  }
+
+  /** A hunter typed too many wrong codes: out. With no hunter left, the runners win. */
+  async eliminateHunter(matchId: string, hunterId: string): Promise<void> {
+    if (!(await this.repo.markEliminated(matchId, hunterId))) return;
+    await this.positions.remove(matchId, hunterId);
+
+    const huntersRemaining = await this.repo.countAliveHunters(matchId);
+    this.realtime.toMatch(matchId, 'player:eliminated', {
+      matchId,
+      hunterId,
+      at: new Date().toISOString(),
+      huntersRemaining,
+    });
+    this.logger.log(
+      `Match ${matchId}: hunter eliminated, ${huntersRemaining} left`,
+    );
+
+    if (huntersRemaining === 0) {
+      await this.finish(matchId, Team.RUNNER);
+    } else {
+      await this.reader.publishUpdate(matchId);
+    }
   }
 
   /** HIDING/ACTIVE -> FINISHED. `null`: nobody wins (the host ended it). Only the first call has any effect. */

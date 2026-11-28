@@ -93,6 +93,7 @@ BullMQ ping #n                  MatchLifecycleService        ping:reveal / ping:
 WS     location:update          PlayService                  Redis + player:position to the team
 WS     catch:start              PlayService                  catch:requested to the runner (once a minute)
 WS     catch:attempt            PlayService                  right code → CAUGHT; if none left → finish(HUNTER)
+                                                              5th wrong code → hunter ELIMINATED; if none left → finish(RUNNER)
 BullMQ match-end                MatchLifecycleService        ACTIVE → FINISHED (runners win)
 ```
 

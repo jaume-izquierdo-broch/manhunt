@@ -39,7 +39,8 @@ export function PlayScreen() {
 
   const isHunter = me.team === Team.HUNTER;
   const hiding = match.status === MatchStatus.HIDING;
-  const caught = me.status === PlayerStatus.CAUGHT;
+  // Caught (runners) or eliminated (hunters): they only watch.
+  const out = me.status !== PlayerStatus.ALIVE;
 
   return (
     <View style={[styles.fill, { backgroundColor: c.background }]}>
@@ -63,7 +64,7 @@ export function PlayScreen() {
               message={notice.message}
             />
           ))}
-          {isHunter || !caught ? (
+          {!out ? (
             <LocationAccessNotice
               tone="danger"
               askMessage="You can't play without location access."
@@ -71,7 +72,7 @@ export function PlayScreen() {
           ) : null}
         </View>
 
-        {isHunter && !hiding && !caught ? (
+        {isHunter && !hiding && !out ? (
           <ScrollView
             style={styles.bottom}
             contentContainerStyle={styles.bottomContent}
@@ -88,7 +89,7 @@ export function PlayScreen() {
         ) : null}
 
         {!isHunter &&
-        !caught &&
+        !out &&
         state.myCatchCode &&
         catchRequestOpen(state, now) ? (
           <View style={styles.bottomContent}>
@@ -150,7 +151,7 @@ function buildNotices(
 ): Notice[] {
   const { me, myPosition: position } = state;
   if (!me) return [];
-  const caught = me.status === PlayerStatus.CAUGHT;
+  const out = me.status !== PlayerStatus.ALIVE;
   const isRecent = (iso: string | null | undefined) =>
     !!iso && now - Date.parse(iso) < NOTICE_DURATION_MS;
 
@@ -162,18 +163,37 @@ function buildNotices(
       message: 'Connection lost. Reconnecting…',
     });
   }
-  if (caught) {
+  if (me.status === PlayerStatus.CAUGHT) {
     notices.push({
       key: 'caught',
       tone: 'danger',
       message: "You've been caught. You're now a spectator.",
     });
   }
-  if (me.team === Team.RUNNER && !caught && isRecent(state.lastSpottedAt)) {
+  if (me.status === PlayerStatus.ELIMINATED) {
+    notices.push({
+      key: 'eliminated',
+      tone: 'danger',
+      message: "Too many wrong codes: you're out. You're now a spectator.",
+    });
+  }
+  if (me.team === Team.RUNNER && !out && isRecent(state.lastSpottedAt)) {
     notices.push({
       key: 'ping',
       tone: 'warning',
       message: '📡 The hunters just saw your position!',
+    });
+  }
+  const elimination = state.lastElimination;
+  if (
+    elimination &&
+    elimination.hunterId !== me.userId &&
+    isRecent(elimination.at)
+  ) {
+    notices.push({
+      key: `eliminated-${elimination.hunterId}`,
+      tone: 'info',
+      message: `${playerName(match, elimination.hunterId)} is out: too many wrong codes`,
     });
   }
   if (state.lastCatch && isRecent(state.lastCatch.at)) {
@@ -187,7 +207,7 @@ function buildNotices(
   if (
     position &&
     match.playArea &&
-    !caught &&
+    !out &&
     !isInsideArea(position, match.playArea)
   ) {
     notices.push({

@@ -108,7 +108,10 @@ export const matchPlayers = pgTable(
     primaryKey({ columns: [t.matchId, t.userId] }),
     index('match_players_user_idx').on(t.userId),
     check('match_players_team_ck', sql`${t.team} in ('HUNTER','RUNNER')`),
-    check('match_players_status_ck', sql`${t.status} in ('ALIVE','CAUGHT')`),
+    check(
+      'match_players_status_ck',
+      sql`${t.status} in ('ALIVE','CAUGHT','ELIMINATED')`,
+    ),
   ],
 );
 
