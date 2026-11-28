@@ -36,20 +36,23 @@ export function assertInLobby(
   }
 }
 
-const REFRESH_AFTER_MS = LOBBY_LOCATION.staleAfterMs / 2;
+/** Well before it would look stale, with room for a late report. */
+const REFRESH_AFTER_MS = LOBBY_LOCATION.staleAfterMs / 3;
 const MOVED_METERS = 20;
 
 /**
- * Whether a new lobby location is worth broadcasting: the first one, a move
- * that may change who is in range, or often enough that it never looks stale.
+ * Whether a new lobby location is worth broadcasting, compared with the one
+ * everyone last received (`shown`), not with the previous report: the first
+ * one, a move that may change who is in range, or often enough that it never
+ * looks stale.
  */
 export function shouldPublishLobbyLocation(
-  previous: PositionDto | null,
+  shown: PositionDto | null,
   next: PositionDto,
 ): boolean {
-  if (!previous) return true;
-  if (Date.parse(next.at) - Date.parse(previous.at) >= REFRESH_AFTER_MS) {
+  if (!shown) return true;
+  if (Date.parse(next.at) - Date.parse(shown.at) >= REFRESH_AFTER_MS) {
     return true;
   }
-  return distanceMeters(previous, next) >= MOVED_METERS;
+  return distanceMeters(shown, next) >= MOVED_METERS;
 }

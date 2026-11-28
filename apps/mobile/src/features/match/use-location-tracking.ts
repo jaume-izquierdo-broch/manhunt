@@ -7,7 +7,10 @@ import {
 } from '@/features/location/location-access.store';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { emitWithAck } from '@/features/realtime/socket';
-import { watchPosition } from '@/lib/location/device-location';
+import {
+  getRecentPosition,
+  watchPosition,
+} from '@/lib/location/device-location';
 import { useMatch } from './match.store';
 import { isLive } from './rules/players';
 import {
@@ -60,6 +63,17 @@ export function useLocationTracking() {
     const { setMyPosition } = useMatch.getState();
     let stop: (() => void) | null = null;
     let cancelled = false;
+    // The watch's first fix can take a while. In the lobby a recent reading is
+    // enough to show I'm here right away (during the match, only fresh ones).
+    if (useMatch.getState().match?.status === MatchStatus.LOBBY) {
+      getRecentPosition()
+        .then((recent) => {
+          if (recent && !cancelled && !useMatch.getState().myPosition) {
+            setMyPosition(recent);
+          }
+        })
+        .catch(() => undefined);
+    }
     watchPosition(setMyPosition)
       .then((unsubscribe) => (cancelled ? unsubscribe() : (stop = unsubscribe)))
       .catch(() => undefined);

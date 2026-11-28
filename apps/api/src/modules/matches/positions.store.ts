@@ -9,6 +9,7 @@ const TTL_SECONDS = 12 * 60 * 60;
 const keys = {
   positions: (matchId: string) => `mh:match:${matchId}:positions`,
   lastPing: (matchId: string) => `mh:match:${matchId}:last-ping`,
+  shown: (matchId: string) => `mh:match:${matchId}:lobby-shown`,
 };
 
 /**
@@ -43,7 +44,26 @@ export class PositionsStore {
   }
 
   async remove(matchId: string, userId: string): Promise<void> {
-    await this.redis.hdel(keys.positions(matchId), userId);
+    await this.redis
+      .multi()
+      .hdel(keys.positions(matchId), userId)
+      .hdel(keys.shown(matchId), userId)
+      .exec();
+  }
+
+  /** The lobby location of a player that everyone last received. */
+  async getShown(matchId: string, userId: string): Promise<PositionDto | null> {
+    const raw = await this.redis.hget(keys.shown(matchId), userId);
+    return raw ? (JSON.parse(raw) as PositionDto) : null;
+  }
+
+  async setShown(matchId: string, position: PositionDto): Promise<void> {
+    const key = keys.shown(matchId);
+    await this.redis
+      .multi()
+      .hset(key, position.userId, JSON.stringify(position))
+      .expire(key, TTL_SECONDS)
+      .exec();
   }
 
   async setLastPing(matchId: string, ping: PingRevealPayload): Promise<void> {
@@ -62,6 +82,10 @@ export class PositionsStore {
 
   /** Called when the match ends. */
   async clear(matchId: string): Promise<void> {
-    await this.redis.del(keys.positions(matchId), keys.lastPing(matchId));
+    await this.redis.del(
+      keys.positions(matchId),
+      keys.lastPing(matchId),
+      keys.shown(matchId),
+    );
   }
 }

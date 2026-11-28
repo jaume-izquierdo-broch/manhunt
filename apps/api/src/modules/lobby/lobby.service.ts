@@ -132,9 +132,10 @@ export class LobbyService {
       accuracy: input.accuracy ?? null,
       at: new Date().toISOString(),
     };
-    const previous = await this.positions.get(match.id, userId);
+    const shown = await this.positions.getShown(match.id, userId);
     await this.positions.set(match.id, position);
-    if (shouldPublishLobbyLocation(previous, position)) {
+    if (shouldPublishLobbyLocation(shown, position)) {
+      await this.positions.setShown(match.id, position);
       await this.reader.publishUpdate(match.id);
     }
     return { at: position.at };

@@ -140,6 +140,31 @@ describe('lobby (LOBBY)', () => {
     await host.api.get(`/matches/${match.id}`).expect(404);
   });
 
+  it('a player standing still is shown again before they look stale', async () => {
+    const host = await t.register('host');
+    const match = await createMatch(host);
+    const socket = await host.connect();
+    await emit(socket, 'match:subscribe', { matchId: match.id });
+    const updates: MatchDto[] = [];
+    socket.on('match:updated', (m) => updates.push(m));
+    const report = () => emit(socket, 'location:update', ORIGIN);
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    await report();
+    await vi.waitFor(() => expect(updates).toHaveLength(1));
+
+    // A few seconds later, nothing new to show.
+    await wait(8_000);
+    await report();
+    await wait(300);
+    expect(updates).toHaveLength(1);
+
+    // 16 s after what everyone saw, it's sent again (not 8 s after the last report).
+    await wait(8_000);
+    await report();
+    await vi.waitFor(() => expect(updates).toHaveLength(2));
+  }, 30_000);
+
   it('closing the lobby tells the players, not the host who closed it', async () => {
     const host = await t.register('host');
     const guest = await t.register('guest');

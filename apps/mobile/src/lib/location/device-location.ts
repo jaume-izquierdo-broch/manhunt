@@ -62,17 +62,23 @@ function toDevicePosition(location: Location.LocationObject): DevicePosition {
   };
 }
 
+/** The phone's latest reading if it's recent and precise enough, without waiting for the GPS. */
+export async function getRecentPosition(): Promise<DevicePosition | null> {
+  const recent = await Location.getLastKnownPositionAsync({
+    maxAge: 60_000,
+    requiredAccuracy: 100,
+  });
+  return recent ? toDevicePosition(recent) : null;
+}
+
 /**
  * A one-off reading, e.g. to center the play area. Uses a recent reading if
  * there is one, and gives up after a while (no GPS signal, emulator without a
  * location) instead of waiting forever. Needs the permission already granted.
  */
 export async function getCurrentPosition(): Promise<DevicePosition> {
-  const recent = await Location.getLastKnownPositionAsync({
-    maxAge: 60_000,
-    requiredAccuracy: 100,
-  });
-  if (recent) return toDevicePosition(recent);
+  const recent = await getRecentPosition();
+  if (recent) return recent;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {

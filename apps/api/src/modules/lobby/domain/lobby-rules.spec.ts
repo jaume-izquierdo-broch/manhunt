@@ -66,6 +66,7 @@ describe('shouldPublishLobbyLocation', () => {
     expect(shouldPublishLobbyLocation(position(0), position(10, 0.001))).toBe(
       true,
     );
-    expect(shouldPublishLobbyLocation(position(0), position(25))).toBe(true);
+    expect(shouldPublishLobbyLocation(position(0), position(14))).toBe(false);
+    expect(shouldPublishLobbyLocation(position(0), position(15))).toBe(true);
   });
 });
