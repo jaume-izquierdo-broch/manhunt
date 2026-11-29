@@ -6,7 +6,7 @@ import type { DevicePosition } from '@/lib/location/device-location';
 import { AppText, Button, Card, spacing } from '@/ui';
 import { aliveRunners } from '../rules/players';
 import { distanceMeters } from '../rules/geo';
-import { CatchCodeSheet } from './catch-code-sheet';
+import { CatchCodeDialog } from './catch-code-dialog';
 import { PlayerRow } from './player-row';
 
 export interface CatchPanelProps {
@@ -64,7 +64,7 @@ export function CatchPanel({
       )}
 
       {catching ? (
-        <CatchCodeSheet onCatch={onCatch} onClose={() => setCatching(false)} />
+        <CatchCodeDialog onCatch={onCatch} onClose={() => setCatching(false)} />
       ) : null}
     </Card>
   );

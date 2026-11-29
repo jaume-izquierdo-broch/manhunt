@@ -110,7 +110,7 @@ describe('PlayScreen', () => {
     );
   });
 
-  it('keeps the code sheet open after a wrong code, and says why', async () => {
+  it('keeps the code dialog open after a wrong code, and says why', async () => {
     const catchRunner = jest
       .fn()
       .mockRejectedValue(
