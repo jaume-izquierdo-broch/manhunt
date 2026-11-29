@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, spacing, useThemeColors } from '@/ui';
-import { formatCountdown } from '../rules/time';
 
-/** Shown to hunters during the hiding phase: covers the map until the hunt begins. */
-export function HidingOverlay({ remainingMs }: { remainingMs: number | null }) {
+/**
+ * Shown to hunters during the hiding phase: covers the map until the hunt
+ * begins. The HUD and the notices stay on top (countdown, "End match").
+ */
+export function HidingOverlay() {
   const c = useThemeColors();
   return (
     <View
@@ -14,14 +16,11 @@ export function HidingOverlay({ remainingMs }: { remainingMs: number | null }) {
       ]}
       accessibilityRole="alert"
     >
-      <AppText variant="subtitle" tone="onPrimary" center>
+      <AppText variant="title" tone="onPrimary" center>
         The runners are hiding
       </AppText>
-      <AppText variant="title" tone="onPrimary" style={styles.countdown}>
-        {remainingMs === null ? '--:--' : formatCountdown(remainingMs)}
-      </AppText>
       <AppText tone="onPrimary" center>
-        No peeking. The hunt starts when the countdown ends.
+        No peeking: the map shows up when the hunt starts.
       </AppText>
     </View>
   );
@@ -32,7 +31,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
-  countdown: { fontSize: 56, lineHeight: 64 },
 });

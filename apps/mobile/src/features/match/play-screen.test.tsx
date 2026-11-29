@@ -44,6 +44,9 @@ describe('PlayScreen', () => {
 
     expect(screen.getByText('The runners are hiding')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Catch' })).toBeNull();
+    // Still above the cover: the countdown and the host's way out
+    expect(screen.getByText('The hunt starts in')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End match' })).toBeOnTheScreen();
   });
 
   it('shows runners the countdown to the hunt', async () => {

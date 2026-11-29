@@ -445,6 +445,36 @@ describe('live match', () => {
     await hunter.api.post(`/matches/${match.id}/end`).expect(409);
   });
 
+  it('the host can also end it while the runners are hiding', async () => {
+    const host = await t.register('host');
+    const runner = await t.register('runner');
+    const match = (
+      await host.api
+        .post('/lobbies', {
+          radiusMeters: 500,
+          hidingSeconds: 120,
+          durationSeconds: 600,
+          pingIntervalSeconds: 60,
+        })
+        .expect(201)
+    ).body as MatchDto;
+    await runner.api
+      .post('/lobbies/join', { joinCode: match.joinCode })
+      .expect(200);
+    const runnerSocket = await runner.connect();
+    await emit(runnerSocket, 'match:subscribe', { matchId: match.id });
+    await emit(runnerSocket, 'location:update', ORIGIN);
+
+    const started = await host.api
+      .post(`/matches/${match.id}/start`, ORIGIN)
+      .expect(200);
+    expect((started.body as MatchDto).status).toBe('HIDING');
+
+    await runner.api.post(`/matches/${match.id}/end`).expect(403);
+    const ended = await host.api.post(`/matches/${match.id}/end`).expect(200);
+    expect(ended.body).toMatchObject({ status: 'FINISHED', winnerTeam: null });
+  });
+
   it('pings reveal the runners to the hunters, the first as the hunt begins', async () => {
     const { runner, hunterSocket, runnerSocket, match, reveals } =
       await startedMatch(15);

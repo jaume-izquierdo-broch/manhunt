@@ -68,6 +68,7 @@ export function PlayScreen() {
         markers={buildMarkers(state, match)}
         accentColor={isHunter ? c.hunter : c.runner}
       />
+      {isHunter && hiding ? <HidingOverlay /> : null}
 
       <SafeAreaView
         edges={['top', 'bottom']}
@@ -118,10 +119,6 @@ export function PlayScreen() {
           </View>
         ) : null}
       </SafeAreaView>
-
-      {isHunter && hiding ? (
-        <HidingOverlay remainingMs={msUntil(match.hidingEndsAt, now)} />
-      ) : null}
     </View>
   );
 }

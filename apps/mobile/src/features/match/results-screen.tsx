@@ -21,6 +21,7 @@ import {
   spacing,
   type TextTone,
 } from '@/ui';
+import { EndMatchButton } from './components/end-match-button';
 import { PlayerRow } from './components/player-row';
 import { useMatch, useLoadedMatch } from './match.store';
 import { aliveRunners, playerName, playersOfTeam } from './rules/players';
@@ -68,6 +69,12 @@ export function ResultsScreen() {
         <AppText center tone="muted">
           {"The match is still going. You'll see who won here when it ends."}
         </AppText>
+        {/* Out of the game, but still the one who can call it off. */}
+        {match.hostId === userId ? (
+          <View style={styles.center}>
+            <EndMatchButton matchId={match.id} />
+          </View>
+        ) : null}
       </Screen>
     );
   }
@@ -193,5 +200,6 @@ function huntTime(match: MatchDto, at: string | null): string | null {
 }
 
 const styles = StyleSheet.create({
+  center: { alignItems: 'center' },
   teamHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

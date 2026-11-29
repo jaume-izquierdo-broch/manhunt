@@ -45,6 +45,15 @@ describe('ResultsScreen', () => {
     ).toBeOnTheScreen();
     // Nothing about the others
     expect(screen.queryByText('bob')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'End match' })).toBeNull();
+  });
+
+  it('a host who is out can still end the match', async () => {
+    const live = match({ status: 'ACTIVE', hostId: 'ana' });
+    showMatch(live, 'ana');
+    await renderWithQueryClient(<ResultsScreen />);
+
+    expect(screen.getByRole('button', { name: 'End match' })).toBeOnTheScreen();
   });
 
   it('a player out for leaving the area is told why', async () => {
