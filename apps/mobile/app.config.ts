@@ -1,9 +1,9 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * app.json, plus what comes from the environment: the Google Maps key for
- * Android (Expo Go brings its own; a real build needs ours). In EAS these
- * are the variables of the build's environment, never files in the repo.
+ * app.json, plus the Google Maps key for Android (Expo Go brings its own; a
+ * real build needs ours). It's a secret, so it lives in the EAS environment,
+ * never in the repo; the API address is public and set in eas.json.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   if (process.env.EAS_BUILD === 'true') checkReleaseEnv();
@@ -25,6 +25,11 @@ function checkReleaseEnv() {
   if (!apiUrl?.startsWith('https://')) {
     throw new Error(
       'EXPO_PUBLIC_API_URL must be the https:// address of the API',
+    );
+  }
+  if (new URL(apiUrl).hostname.endsWith('example.com')) {
+    throw new Error(
+      'EXPO_PUBLIC_API_URL is still the placeholder: set the real API in eas.json',
     );
   }
   if (

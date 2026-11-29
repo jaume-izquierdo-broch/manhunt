@@ -182,14 +182,14 @@ Installable apps are built with [EAS](https://docs.expo.dev/build/introduction/)
 
 `eas build --profile preview --platform android` leaves the file on the build's page at expo.dev, with a link and a QR code to install it. The version code goes up by itself on every production build.
 
-Each profile reads the variables of the EAS environment with its name (expo.dev → project → Environment variables). They're never in the repo:
+What a build needs:
 
-| Variable                      | Value                                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`         | The API, always `https://` (e.g. `https://api.example.com`)                   |
-| `GOOGLE_MAPS_ANDROID_API_KEY` | Google Maps key with **Maps SDK for Android** enabled, restricted to this app |
+| Variable                      | Where                                                                                   | Value                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`         | `eas.json` (`base` profile): it goes inside the app, so it's public                     | The API, always `https://`. Now a placeholder, `https://api.example.com`      |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | The EAS environment named like the profile (expo.dev → project → Environment variables) | Google Maps key with **Maps SDK for Android** enabled, restricted to this app |
 
-A build without them stops with an error instead of making an app that can't connect or whose map crashes. iOS uses Apple Maps and needs no key, but it needs a paid Apple Developer account.
+A build without them, or still with the placeholder, stops with an error instead of making an app that can't connect or whose map crashes. iOS uses Apple Maps and needs no key, but it needs a paid Apple Developer account.
 
 The app id is `com.zentauro.manhunt` (`app.json`). It can't change once the app is on Google Play.
 
