@@ -4,10 +4,6 @@ export const Team = {
 } as const;
 export type Team = (typeof Team)[keyof typeof Team];
 
-/**
- * Match lifecycle:
- * LOBBY (players join, the host sets the rules) -> HIDING (runners' head start) -> ACTIVE (the hunt) -> FINISHED
- */
 export const MatchStatus = {
   LOBBY: 'LOBBY',
   HIDING: 'HIDING',
@@ -16,13 +12,12 @@ export const MatchStatus = {
 } as const;
 export type MatchStatus = (typeof MatchStatus)[keyof typeof MatchStatus];
 
-/** Statuses in which the match is being played (its timers are running). */
 export const LIVE_MATCH_STATUSES = [
   MatchStatus.HIDING,
   MatchStatus.ACTIVE,
 ] as const;
 
-/** Statuses that keep a player busy: they cannot join another match. */
+/** Statuses that keep a player busy: they can't join another match. */
 export const OPEN_MATCH_STATUSES = [
   MatchStatus.LOBBY,
   MatchStatus.HIDING,
@@ -30,9 +25,8 @@ export const OPEN_MATCH_STATUSES = [
 ] as const;
 
 /**
- * ALIVE: playing (a caught runner keeps playing, as a hunter). ELIMINATED:
- * out for breaking a rule (see `EliminationReason`): they see their own
- * result and nothing else until the match ends.
+ * ALIVE: playing (a caught runner keeps playing as a hunter).
+ * ELIMINATED: out for breaking a rule (see `EliminationReason`).
  */
 export const PlayerStatus = {
   ALIVE: 'ALIVE',
@@ -41,9 +35,7 @@ export const PlayerStatus = {
 export type PlayerStatus = (typeof PlayerStatus)[keyof typeof PlayerStatus];
 
 export const EliminationReason = {
-  /** A hunter typed too many wrong catch codes. */
   WRONG_CODES: 'WRONG_CODES',
-  /** Left the play area and didn't come back in time. */
   LEFT_AREA: 'LEFT_AREA',
 } as const;
 export type EliminationReason =

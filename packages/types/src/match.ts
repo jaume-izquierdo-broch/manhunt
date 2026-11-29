@@ -84,6 +84,28 @@ export const LOBBY_LOCATION = {
   maxAccuracyAllowanceMeters: 15,
 } as const;
 
+/**
+ * Catching. Every runner gets a code when the match starts, which only they
+ * see; the hunter who tags them types it, and the code says whose it is.
+ */
+export const CATCH_CODE_LENGTH = 4;
+/** Wrong codes a hunter can type in a whole match. The last one eliminates them. */
+export const MAX_WRONG_CODES = 5;
+/**
+ * A caught runner joins the hunters, but can only catch after this long, so a
+ * runner hiding next to them has time to get away.
+ */
+export const JOIN_HUNT_DELAY_SECONDS = 30;
+
+/** When a player can catch: right away, or a while after joining the hunters. */
+export function canCatchFrom(player: {
+  caughtAt: string | Date | null;
+}): number {
+  return player.caughtAt
+    ? new Date(player.caughtAt).getTime() + JOIN_HUNT_DELAY_SECONDS * 1000
+    : 0;
+}
+
 export const JOIN_CODE_LENGTH = 6;
 /** No 0/O or 1/I, so codes can be read out loud without confusion. */
 export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

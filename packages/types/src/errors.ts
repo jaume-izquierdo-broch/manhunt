@@ -1,4 +1,3 @@
-/** Stable error codes. Clients branch on these, never on the message text. */
 export const ErrorCode = {
   // Generic
   VALIDATION_ERROR: 'VALIDATION_ERROR',
@@ -37,8 +36,8 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 /** Body of every HTTP error response. */
 export interface ApiErrorBody {
   statusCode: number;
-  code: string;
+  /** One of ours, or `HTTP_<status>` for errors raised by the framework itself. */
+  code: ErrorCode | `HTTP_${number}`;
   message: string;
-  /** Extra data, e.g. per-field validation issues `[{ path, message }]`. */
   details?: unknown;
 }
