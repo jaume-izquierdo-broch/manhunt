@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { makeMatch, player } from '@/test-utils/fixtures';
 import { renderWithQueryClient, showMatch } from '@/test-utils/stores';
@@ -129,6 +130,19 @@ describe('PlayScreen', () => {
       await screen.findByText("Wrong code. 2 tries left before you're out"),
     ).toBeOnTheScreen();
     expect(screen.getByText('Catch a runner')).toBeOnTheScreen();
+  });
+
+  it('the keyboard goes away with the last digit, so "Catch" stays put', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await renderAs('host', liveMatch('ACTIVE'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
+    const field = screen.getByLabelText('The 4 digits on their screen');
+
+    await fireEvent.changeText(field, '123');
+    expect(dismiss).not.toHaveBeenCalled();
+    await fireEvent.changeText(field, '1234');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    dismiss.mockRestore();
   });
 
   it('runners show their code only once they have been tagged', async () => {

@@ -1,4 +1,11 @@
-import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import type { Ref } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextInputProps,
+  View,
+} from 'react-native';
 import { AppText } from './app-text';
 import { radius, spacing, typography } from './theme';
 import { useThemeColors } from './use-theme';
@@ -6,6 +13,7 @@ import { useThemeColors } from './use-theme';
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
+  ref?: Ref<TextInputInstance>;
 }
 
 export function TextField({ label, error, ...inputProps }: TextFieldProps) {

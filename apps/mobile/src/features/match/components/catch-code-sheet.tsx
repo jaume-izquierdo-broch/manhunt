@@ -1,12 +1,13 @@
 import { CATCH_CODE_LENGTH } from '@manhunt/types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Keyboard, type TextInputInstance } from 'react-native';
 import { errorMessage } from '@/lib/http/api-error';
 import { Button, Sheet, TextField } from '@/ui';
 
 /**
  * The hunter types the code the tagged runner shows them; the code says who
- * it is. A wrong code keeps the sheet open to try again; the right one
- * catches the runner and closes it.
+ * it is. A wrong code keeps the sheet open and the keyboard comes back to try
+ * again; the right one catches the runner and closes it.
  */
 export function CatchCodeSheet({
   onCatch,
@@ -15,6 +16,7 @@ export function CatchCodeSheet({
   onCatch: (code: string) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const input = useRef<TextInputInstance>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
@@ -30,6 +32,7 @@ export function CatchCodeSheet({
     } catch (e) {
       setError(errorMessage(e));
       setCode('');
+      input.current?.focus();
     } finally {
       setSending(false);
     }
@@ -40,11 +43,16 @@ export function CatchCodeSheet({
       {(close) => (
         <>
           <TextField
+            ref={input}
             label={`The ${CATCH_CODE_LENGTH} digits on their screen`}
             value={code}
             onChangeText={(text) => {
-              setCode(text.replace(/\D/g, ''));
+              const digits = text.replace(/\D/g, '');
+              setCode(digits);
               setError(undefined);
+              // Complete: the keyboard goes away now, so the sheet settles
+              // before "Catch" is tapped and the first tap counts.
+              if (digits.length === CATCH_CODE_LENGTH) Keyboard.dismiss();
             }}
             error={error}
             keyboardType="number-pad"
