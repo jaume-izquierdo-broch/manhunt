@@ -1,45 +1,57 @@
 import { z } from 'zod';
 
+/** Bump it when the privacy policy or terms change: each user's accepted version is stored. */
 export const TERMS_VERSION = '2026-11';
 
-export const usernameSchema = z
+const PASSWORD_MAX_LENGTH = 128;
+const EMAIL_MAX_LENGTH = 254;
+
+const usernameSchema = z
   .string()
   .trim()
   .min(3, 'At least 3 characters')
   .max(30, 'At most 30 characters')
   .regex(/^[a-zA-Z0-9_]+$/, 'Only letters, numbers and _');
 
-export const emailSchema = z
+const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .max(254, 'Email is too long')
+  .max(EMAIL_MAX_LENGTH, 'Email is too long')
   .pipe(z.email('Invalid email'));
 
-export const passwordSchema = z
+const registerPasswordSchema = z
   .string()
   .min(8, 'At least 8 characters')
-  .max(128, 'At most 128 characters');
+  .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`);
 
-/** Body of `POST /auth/register`*/
+/** Body of `POST /auth/register` */
 export const registerSchema = z.object({
   username: usernameSchema,
   email: emailSchema,
-  password: passwordSchema,
+  password: registerPasswordSchema,
   acceptTerms: z.literal(true, {
     error: 'You must accept the privacy policy and terms of use',
   }),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-/** Body of `POST /auth/login`*/
+// Login doesn't apply the sign-up rules (they may change)
+const identifierSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter your username or email')
+  .max(EMAIL_MAX_LENGTH, 'Too long');
+
+const loginPasswordSchema = z
+  .string()
+  .min(1, 'Enter your password')
+  .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`);
+
+/** Body of `POST /auth/login` */
 export const loginSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, 'Enter your username or email')
-    .max(254, 'Too long'),
-  password: z.string().min(1, 'Enter your password').max(128, 'Too long'),
+  identifier: identifierSchema,
+  password: loginPasswordSchema,
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
