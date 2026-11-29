@@ -1,12 +1,25 @@
-import {
-  ErrorCode,
-  type RegisterInput,
-  registerFormSchema,
-} from '@manhunt/types';
+import { ErrorCode, type RegisterInput, registerSchema } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { z } from 'zod';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, Checkbox, spacing, TextField } from '@/ui';
+
+/** The API body plus the password typed twice, which never leaves the app. */
+const registerFormSchema = registerSchema
+  .extend({ confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match',
+    // Checked as soon as both are typed, even while another field is wrong,
+    // so every error shows at once.
+    when: ({ value }) => {
+      const v = value as { password?: unknown; confirmPassword?: unknown };
+      return (
+        typeof v.password === 'string' && typeof v.confirmPassword === 'string'
+      );
+    },
+  });
 
 export interface RegisterFormProps {
   /** Receives the API body (without the password confirmation). */

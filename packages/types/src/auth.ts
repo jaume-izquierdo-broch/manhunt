@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Current version of the privacy policy and terms of use. The API stores the
- * version each user accepted, so bump it whenever the text changes materially.
- */
 export const TERMS_VERSION = '2026-11';
 
 export const usernameSchema = z
@@ -25,7 +21,7 @@ export const passwordSchema = z
   .min(8, 'At least 8 characters')
   .max(128, 'At most 128 characters');
 
-/** Body of `POST /auth/register`. */
+/** Body of `POST /auth/register`*/
 export const registerSchema = z.object({
   username: usernameSchema,
   email: emailSchema,
@@ -36,26 +32,14 @@ export const registerSchema = z.object({
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-/** The app's sign-up form: the API body plus a password confirmation. */
-export const registerFormSchema = registerSchema
-  .extend({ confirmPassword: z.string() })
-  .refine((v) => v.password === v.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-    // Run this check even when other fields are invalid (zod skips it by default).
-    when: ({ value }) => {
-      const v = value as { password?: unknown; confirmPassword?: unknown };
-      return (
-        typeof v.password === 'string' && typeof v.confirmPassword === 'string'
-      );
-    },
-  });
-export type RegisterFormInput = z.infer<typeof registerFormSchema>;
-
-/** Body of `POST /auth/login`. `identifier` is a username or an email. */
+/** Body of `POST /auth/login`*/
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, 'Enter your username or email'),
-  password: z.string().min(1, 'Enter your password'),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Enter your username or email')
+    .max(254, 'Too long'),
+  password: z.string().min(1, 'Enter your password').max(128, 'Too long'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
