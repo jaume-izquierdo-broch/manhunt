@@ -22,7 +22,9 @@ export const colors = {
   hunter: '#F76B15',
   runner: '#30A46C',
   warning: '#FFC53D',
+  /** For text and borders; solid buttons use `destructive`. */
   danger: '#FF6369',
+  destructive: '#E5484D',
 
   overlay: 'rgba(0, 0, 0, 0.8)',
 } as const;

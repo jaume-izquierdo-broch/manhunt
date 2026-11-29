@@ -42,7 +42,7 @@ export function Button({
   const background = {
     primary: c.primary,
     secondary: c.surfaceAlt,
-    danger: c.danger,
+    danger: c.destructive,
     ghost: 'transparent',
     hunter: c.hunter,
     runner: c.runner,

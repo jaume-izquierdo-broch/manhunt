@@ -1,13 +1,12 @@
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { errorMessage } from '@/lib/http/api-error';
-import { AppText, Icon, radius, spacing, useThemeColors } from '@/ui';
+import { Button, radius } from '@/ui';
 import { useMatch } from '../match.store';
 import { useEndMatch } from '../match.queries';
 
 /** For the host, on the match HUD: calls the match off. Nobody wins. */
 export function EndMatchButton({ matchId }: { matchId: string }) {
   const end = useEndMatch(matchId);
-  const c = useThemeColors();
 
   const confirm = () =>
     Alert.alert(
@@ -30,33 +29,17 @@ export function EndMatchButton({ matchId }: { matchId: string }) {
     );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="End match"
-      hitSlop={12}
-      disabled={end.isPending}
+    <Button
+      title="End match"
+      variant="danger"
+      compact
+      loading={end.isPending}
       onPress={confirm}
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: `${c.danger}26`, opacity: pressed ? 0.6 : 1 },
-      ]}
-    >
-      <Icon name="stop-circle-outline" size={14} color="danger" />
-      <AppText variant="caption" tone="danger" style={styles.text}>
-        End match
-      </AppText>
-    </Pressable>
+      style={styles.pill}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  text: { fontWeight: '700' },
+  pill: { borderRadius: radius.pill },
 });
