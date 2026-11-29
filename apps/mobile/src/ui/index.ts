@@ -12,7 +12,6 @@ export { Banner, type BannerTone } from './banner';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
 export { Card } from './card';
 export { Checkbox } from './checkbox';
-export { Dialog, type DialogProps } from './dialog';
 export { Icon, type IconName } from './icon';
 export { IconBadge } from './icon-badge';
 export { IconButton, type IconButtonProps } from './icon-button';

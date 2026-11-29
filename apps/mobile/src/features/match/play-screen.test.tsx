@@ -132,16 +132,16 @@ describe('PlayScreen', () => {
     expect(screen.getByText('Catch a runner')).toBeOnTheScreen();
   });
 
-  it('the keyboard goes away with the last digit, so "Catch" stays put', async () => {
+  it('the keyboard stays open with the last digit, so the sheet stays put', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await renderAs('host', liveMatch('ACTIVE'));
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
-    const field = screen.getByLabelText('The 4 digits on their screen');
 
-    await fireEvent.changeText(field, '123');
+    await fireEvent.changeText(
+      screen.getByLabelText('The 4 digits on their screen'),
+      '1234',
+    );
     expect(dismiss).not.toHaveBeenCalled();
-    await fireEvent.changeText(field, '1234');
-    expect(dismiss).toHaveBeenCalledTimes(1);
     dismiss.mockRestore();
   });
 
@@ -152,7 +152,9 @@ describe('PlayScreen', () => {
     await fireEvent.press(
       screen.getByRole('button', { name: "I've been tagged" }),
     );
-    expect(screen.getByText('Show this to the hunter')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Show this number to the hunter'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('0427')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));

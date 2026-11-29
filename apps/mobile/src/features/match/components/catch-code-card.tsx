@@ -1,7 +1,8 @@
-import { CATCH_CODE_LENGTH } from '@manhunt/types';
+import { Team } from '@manhunt/types';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { AppText, Button, Card, spacing } from '@/ui';
+import { TeamActionButton } from './team-action-button';
 
 /** How long the code stays on screen once shown. */
 const SHOWN_FOR_MS = 60_000;
@@ -21,10 +22,10 @@ export function CatchCodeCard({ code }: { code: string }) {
 
   if (!shown) {
     return (
-      <Button
+      <TeamActionButton
+        team={Team.RUNNER}
         title="I've been tagged"
         icon="hand-left-outline"
-        variant="secondary"
         onPress={() => setShown(true)}
         accessibilityHint="Shows your code, for the hunter who tagged you"
       />
@@ -34,7 +35,7 @@ export function CatchCodeCard({ code }: { code: string }) {
   return (
     <Card style={styles.card}>
       <AppText variant="label" center>
-        Show this to the hunter
+        Show this number to the hunter
       </AppText>
       <AppText
         variant="mono"
@@ -43,9 +44,6 @@ export function CatchCodeCard({ code }: { code: string }) {
         style={styles.code}
       >
         {code}
-      </AppText>
-      <AppText variant="caption" tone="muted" center>
-        {`They type these ${CATCH_CODE_LENGTH} digits to catch you.`}
       </AppText>
       <Button
         title="Hide"

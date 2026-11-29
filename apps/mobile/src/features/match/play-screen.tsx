@@ -6,7 +6,7 @@ import {
   Team,
 } from '@manhunt/types';
 import { useEffect } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
 import { useRealtime } from '@/features/realtime/realtime.store';
@@ -104,18 +104,9 @@ export function PlayScreen() {
         </View>
 
         {isHunter && !hiding ? (
-          <ScrollView
-            style={styles.bottom}
-            contentContainerStyle={styles.bottomContent}
-          >
-            <CatchPanel
-              match={match}
-              lastPing={state.lastPing}
-              myPosition={state.myPosition}
-              onCatch={state.catchRunner}
-              waitMs={catchWaitMs}
-            />
-          </ScrollView>
+          <View style={styles.bottomContent}>
+            <CatchPanel onCatch={state.catchRunner} waitMs={catchWaitMs} />
+          </View>
         ) : null}
 
         {!isHunter && state.myCatchCode ? (
@@ -229,6 +220,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   layer: { justifyContent: 'space-between' },
   top: { padding: spacing.md, gap: spacing.sm },
-  bottom: { maxHeight: '40%', flexGrow: 0 },
   bottomContent: { padding: spacing.md },
 });

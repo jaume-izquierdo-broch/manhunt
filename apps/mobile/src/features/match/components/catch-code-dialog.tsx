@@ -1,12 +1,12 @@
 import { CATCH_CODE_LENGTH } from '@manhunt/types';
 import { useRef, useState } from 'react';
-import { Keyboard, type TextInputInstance } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { errorMessage } from '@/lib/http/api-error';
-import { Button, Dialog, TextField } from '@/ui';
+import { Button, Sheet, TextField } from '@/ui';
 
 /**
  * The hunter types the code the tagged runner shows them; the code says who
- * it is. A wrong code keeps the dialog open and the keyboard comes back to try
+ * it is. A wrong code keeps the sheet open and the keyboard comes back to try
  * again; the right one catches the runner and closes it.
  */
 export function CatchCodeDialog({
@@ -39,7 +39,7 @@ export function CatchCodeDialog({
   };
 
   return (
-    <Dialog title="Catch a runner" onClose={onClose}>
+    <Sheet title="Catch a runner" onClose={onClose}>
       {(close) => (
         <>
           <TextField
@@ -50,9 +50,6 @@ export function CatchCodeDialog({
               const digits = text.replace(/\D/g, '');
               setCode(digits);
               setError(undefined);
-              // Complete: the keyboard goes away now, so the first tap on
-              // "Catch" counts (it isn't spent closing the keyboard).
-              if (digits.length === CATCH_CODE_LENGTH) Keyboard.dismiss();
             }}
             error={error}
             keyboardType="number-pad"
@@ -70,6 +67,6 @@ export function CatchCodeDialog({
           />
         </>
       )}
-    </Dialog>
+    </Sheet>
   );
 }
