@@ -34,6 +34,9 @@ export function InviteCodeCard({ code }: { code: string }) {
 
   return (
     <Card style={styles.card}>
+      <AppText variant="label" tone="muted" style={styles.title}>
+        LOBBY CODE
+      </AppText>
       <Pressable
         onPress={copy}
         accessibilityRole="button"
@@ -69,7 +72,8 @@ export function InviteCodeCard({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: spacing.lg },
+  card: { alignItems: 'center', gap: spacing.md },
+  title: { letterSpacing: 1.5 },
   code: { fontSize: 44, lineHeight: 54, letterSpacing: 8, paddingLeft: 8 },
   actions: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
   action: { flex: 1 },
