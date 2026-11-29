@@ -1,7 +1,8 @@
 name: manhunt
 
 # Development:      pnpm docker:up       -> Postgres + Redis (run the API locally with `pnpm dev`)
-# Everything in Docker: pnpm docker:up:all -> also builds and starts the API ("prod" profile)
+# Everything in Docker: pnpm docker:up:all -> also builds and starts the API and
+#                       Caddy, the HTTPS entrance ("prod" profile)
 #
 # Variables come from ./.env (copy .env.example). The defaults are for
 # development ONLY: on a real server, define all of them in .env.
@@ -74,14 +75,37 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    # Only Caddy is reachable from outside; this port is for checks on the server.
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    networks:
+      - manhunt_net
+
+  caddy:
+    profiles: ["prod"]
+    image: caddy:2-alpine
+    container_name: manhunt_caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
       - manhunt_net
 
 volumes:
   postgres_data:
   redis_data:
+  caddy_data:
+  caddy_config:
 
 networks:
   manhunt_net:

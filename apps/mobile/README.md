@@ -171,6 +171,28 @@ leaving the screen →  match:unsubscribe, store emptied (the socket stays open)
 | `pnpm lint` / `pnpm check-types` | ESLint (Expo config) and TypeScript                                        |
 | `pnpm icons`                     | Regenerates every icon and the splash from `assets/brand/manhunt-icon.svg` |
 
+## Builds
+
+Installable apps are built with [EAS](https://docs.expo.dev/build/introduction/) (`npx eas-cli`), on Expo's servers. The first time: `eas login` and `eas init` (links the project to your Expo account).
+
+| Profile      | What it makes                                                                     | For                                        |
+| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------ |
+| `preview`    | Android: an `.apk` to install directly. iOS: an ad hoc build (registered devices) | Sending the app to testers by link or file |
+| `production` | Android: an `.aab` for Google Play. iOS: a build for TestFlight / App Store       | The stores (`eas submit`)                  |
+
+`eas build --profile preview --platform android` leaves the file on the build's page at expo.dev, with a link and a QR code to install it. The version code goes up by itself on every production build.
+
+Each profile reads the variables of the EAS environment with its name (expo.dev → project → Environment variables). They're never in the repo:
+
+| Variable                      | Value                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`         | The API, always `https://` (e.g. `https://api.example.com`)                   |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | Google Maps key with **Maps SDK for Android** enabled, restricted to this app |
+
+A build without them stops with an error instead of making an app that can't connect or whose map crashes. iOS uses Apple Maps and needs no key, but it needs a paid Apple Developer account.
+
+The app id is `com.zentauro.manhunt` (`app.json`). It can't change once the app is on Google Play.
+
 ## Logo and icons
 
 The source of truth is **`assets/brand/manhunt-icon.svg`** (a hooded figure inside a crosshair). To change the icon, replace or edit that SVG, keeping its `layer:` comments, then run `pnpm icons`. The script writes:

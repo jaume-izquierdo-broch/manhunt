@@ -1,0 +1,6 @@
+# The public entrance on the server: HTTPS with an automatic certificate for
+# API_DOMAIN, passing everything (REST and the Socket.IO websockets) to the API.
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}

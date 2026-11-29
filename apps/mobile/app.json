@@ -9,9 +9,14 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B0A0C",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.zentauro.manhunt",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.zentauro.manhunt",
       "adaptiveIcon": {
         "backgroundColor": "#030303",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

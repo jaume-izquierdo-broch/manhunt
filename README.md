@@ -11,7 +11,8 @@ manhunt/
 │   ├── types/          # Shared contracts: DTOs, zod schemas, WebSocket events
 │   └── config-ts/      # Base tsconfig
 ├── .github/workflows/  # CI/CD
-├── docker-compose.yml  # Postgres + Redis (+ the API with the "prod" profile)
+├── docker-compose.yml  # Postgres + Redis (+ the API and Caddy with the "prod" profile)
+├── Caddyfile           # HTTPS in front of the API on the server
 └── turbo.json          # Task pipeline and caching
 ```
 
@@ -50,6 +51,18 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 
 - **HTTP**: open [apps/api/requests.http](apps/api/requests.http) with the VS Code _REST Client_ extension and send the requests in order (the token, id and join code are passed along automatically).
 - **A live match**: with the API running, `pnpm --filter @manhunt/api simulate` plays a full match over WebSocket (two players, a ping, a failed catch and a successful one) and narrates it in the console. If the API isn't on port 3000: `API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate`.
+
+## Production
+
+**Server.** Any Linux machine with Docker and a public IP (a small VPS is enough), and a domain whose DNS `A` record points to it, such as `api.example.com`.
+
+1. Copy `docker-compose.yml` and `Caddyfile` to the server, next to a `.env` made from `.env.example`. In that `.env`, set `API_DOMAIN`, strong `DB_PASSWORD` and `REDIS_PASSWORD`, and `API_IMAGE=ghcr.io/<owner>/manhunt-api:latest`.
+2. `docker compose --profile prod up -d`: Postgres, Redis, the API (it applies migrations on startup) and Caddy, the only service open to the internet. Caddy gets the HTTPS certificate for `API_DOMAIN` by itself (ports 80 and 443 must be open).
+3. Check it: `https://<API_DOMAIN>/health`.
+
+From then on, every push to `main` can update the server on its own: see **deploy** in [CI/CD](#cicd-githubworkflowsciyml).
+
+**App.** Built with EAS: see [Builds](apps/mobile/README.md#builds).
 
 ## Rules
 
