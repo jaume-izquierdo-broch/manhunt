@@ -55,7 +55,7 @@ const HOW_TO_PLAY: {
     icon: 'hand-left-outline',
     color: 'hunter',
     title: 'Catch',
-    text: 'Get close to a runner, tag them and type the code their phone shows.',
+    text: 'Tag a runner and type the code their phone shows. Caught runners join the hunters.',
   },
   {
     icon: 'trophy-outline',

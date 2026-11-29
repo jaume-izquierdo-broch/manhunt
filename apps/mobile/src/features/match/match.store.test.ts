@@ -132,7 +132,7 @@ describe('live match store', () => {
     expect(state().match?.id).toBe('m1');
   });
 
-  it('playerCaught: marks the runner, and me if I am the one caught', () => {
+  it('playerCaught: I join the hunters, and leave behind what I knew as a runner', () => {
     const caught = {
       matchId: 'm1',
       runnerId: 'runner1',
@@ -140,15 +140,20 @@ describe('live match store', () => {
       at: 'T',
       runnersRemaining: 1,
     };
-    loaded().playerCaught(caught);
-    expect(state().me?.status).toBe('CAUGHT');
+    loaded({ outsideUntil: 'T2' }).playerCaught(caught);
+    expect(state().me).toMatchObject({ team: 'HUNTER', status: 'ALIVE' });
     expect(
       state().match?.players.find((p) => p.userId === 'runner1'),
-    ).toMatchObject({ status: 'CAUGHT', caughtBy: 'hunter' });
-    expect(state().lastCatch).toEqual(caught);
+    ).toMatchObject({ team: 'HUNTER', status: 'ALIVE', caughtBy: 'hunter' });
+    expect(state()).toMatchObject({
+      teammates: {},
+      myCatchCode: null,
+      outsideUntil: null,
+      lastCatch: caught,
+    });
   });
 
-  it('playerCaught of a teammate removes their position', () => {
+  it('playerCaught of someone else: they join the hunters, I play on', () => {
     loaded().playerCaught({
       matchId: 'm1',
       runnerId: 'runner2',
@@ -156,8 +161,11 @@ describe('live match store', () => {
       at: 'T',
       runnersRemaining: 1,
     });
-    expect(state().teammates.runner2).toBeUndefined();
-    expect(state().me?.status).toBe('ALIVE');
+    expect(
+      state().match?.players.find((p) => p.userId === 'runner2'),
+    ).toMatchObject({ team: 'HUNTER', caughtBy: 'hunter' });
+    expect(state().me).toMatchObject({ team: 'RUNNER', status: 'ALIVE' });
+    expect(state().myCatchCode).toBe('0427');
   });
 
   it('pings: hunters keep the latest ping; runners, when they were spotted', () => {

@@ -28,7 +28,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const status = useMatch((s) => s.match?.status);
   const error = useMatch((s) => s.error);
   const closed = useMatch((s) => s.closed);
-  // Caught or eliminated: they see their own result while the others play on.
+  // Eliminated: they see their own result while the others play on.
   const out = useMatch((s) => !!s.me && s.me.status !== PlayerStatus.ALIVE);
   const connected = useRealtime((s) => s.status === 'connected');
   const router = useRouter();

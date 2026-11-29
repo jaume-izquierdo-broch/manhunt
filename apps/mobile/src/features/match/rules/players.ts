@@ -21,6 +21,18 @@ export function aliveRunners(match: MatchDto): PlayerDto[] {
   );
 }
 
+/** Everyone who started as a runner: the free ones, and the caught ones now hunting. */
+export function startedAsRunners(match: MatchDto): PlayerDto[] {
+  return match.players.filter(
+    (p) => p.team === Team.RUNNER || p.caughtBy !== null,
+  );
+}
+
+/** How many runners this player caught. */
+export function catchesBy(match: MatchDto, userId: string): number {
+  return match.players.filter((p) => p.caughtBy === userId).length;
+}
+
 export function playerName(match: MatchDto | null, userId: string): string {
   return match?.players.find((p) => p.userId === userId)?.username ?? 'Someone';
 }

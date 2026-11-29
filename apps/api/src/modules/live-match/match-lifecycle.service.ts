@@ -45,7 +45,8 @@ import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
  *
  *   LOBBY ──start()──▶ HIDING ──[hiding-end]──▶ ACTIVE ──[match-end]──▶ FINISHED (runners win)
  *                        │                          │  ├─[ping] × N (reveals runners to hunters)
- *                        │                          │  ├─catchRunner() when a hunter types a runner's code
+ *                        │                          │  ├─catchRunner() when a hunter types a runner's code:
+ *                        │                          │  │   the runner joins the hunters
  *                        │                          │  └─eliminatePlayer() for too many wrong codes, or
  *                        │                          │      for not coming back to the area in time;
  *                        │                          │      with nobody left on a team, the other wins
@@ -167,9 +168,11 @@ export class MatchLifecycleService
   }
 
   /**
-   * A runner is caught. Catching the last free runner wins the match. Returns
-   * how many runners are left, or null if it didn't count (already caught, or
-   * the hunt is over).
+   * A runner is caught and joins the hunters: from now on they get the pings
+   * and the other hunters' positions, and their own goes to the hunters.
+   * Catching the last free runner wins the match. Returns how many runners
+   * are left, or null if it didn't count (not a free runner any more, or the
+   * hunt is over).
    */
   async catchRunner(
     matchId: string,
@@ -181,10 +184,14 @@ export class MatchLifecycleService
 
     const now = new Date();
     // If two hunters catch the same runner at once, only the first counts.
-    if (!(await this.repo.markCaught(matchId, runnerId, hunterId, now))) {
+    if (!(await this.repo.joinHunters(matchId, runnerId, hunterId, now))) {
       return null;
     }
-    await this.takeOut(matchId, runnerId, Team.RUNNER);
+    this.realtime.leaveTeam(matchId, runnerId, Team.RUNNER);
+    this.realtime.joinTeam(matchId, runnerId, Team.HUNTER);
+    // Outside the area, they were shown to the hunters: their next position
+    // starts over, as a hunter.
+    await this.area.release(matchId, runnerId, Team.RUNNER);
 
     const runnersRemaining = await this.repo.countAliveRunners(matchId);
     this.realtime.toMatch(matchId, 'player:caught', {
@@ -243,9 +250,9 @@ export class MatchLifecycleService
   }
 
   /**
-   * Someone caught or eliminated stops playing: their position is dropped, they
-   * leave their team's room (no more pings or positions), and if they were
-   * outside the area, the other team stops seeing them.
+   * Someone eliminated stops playing: their position is dropped, they leave
+   * their team's room (no more pings or positions), and if they were outside
+   * the area, the other team stops seeing them.
    */
   private async takeOut(matchId: string, userId: string, team: Team) {
     await this.positions.remove(matchId, userId);

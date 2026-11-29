@@ -8,7 +8,8 @@ const at = (seconds: number) => new Date(now + seconds * 1000).toISOString();
 const players = [
   player('host', 'HUNTER'),
   player('ana', 'RUNNER'),
-  player('bob', 'RUNNER', { status: 'CAUGHT' }),
+  // Caught: a hunter now, still counted among the runners who started
+  player('bob', 'HUNTER', { caughtBy: 'host', caughtAt: at(-600) }),
 ];
 
 describe('MatchHud', () => {

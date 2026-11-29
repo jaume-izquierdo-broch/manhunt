@@ -14,6 +14,8 @@ export interface CatchPanelProps {
   lastPing: PingRevealPayload | null;
   myPosition: DevicePosition | null;
   onCatch: (code: string) => Promise<unknown>;
+  /** Just joined the hunters: how long until I can catch. */
+  waitMs?: number;
 }
 
 /**
@@ -25,6 +27,7 @@ export function CatchPanel({
   lastPing,
   myPosition,
   onCatch,
+  waitMs = 0,
 }: CatchPanelProps) {
   const [catching, setCatching] = useState(false);
   const runners = aliveRunners(match);
@@ -39,9 +42,10 @@ export function CatchPanel({
   return (
     <Card style={styles.card}>
       <Button
-        title="Catch"
+        title={waitMs > 0 ? `Catch in ${Math.ceil(waitMs / 1000)} s` : 'Catch'}
         icon="hand-left-outline"
         variant="hunter"
+        disabled={waitMs > 0}
         onPress={() => setCatching(true)}
         accessibilityHint="Type the code the runner you tagged shows you"
       />

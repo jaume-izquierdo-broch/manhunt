@@ -35,6 +35,20 @@ export type LocationUpdatePayload = z.infer<typeof locationUpdateSchema>;
 export const CATCH_CODE_LENGTH = 4;
 /** Wrong codes a hunter can type in a whole match. The last one eliminates them. */
 export const MAX_WRONG_CODES = 5;
+/**
+ * A caught runner joins the hunters, but can only catch after this long, so a
+ * runner hiding next to them has time to get away.
+ */
+export const JOIN_HUNT_DELAY_SECONDS = 30;
+
+/** When a player can catch: right away, or a while after joining the hunters. */
+export function canCatchFrom(player: {
+  caughtAt: string | Date | null;
+}): number {
+  return player.caughtAt
+    ? new Date(player.caughtAt).getTime() + JOIN_HUNT_DELAY_SECONDS * 1000
+    : 0;
+}
 
 export const catchAttemptSchema = z.object({
   code: z
@@ -43,7 +57,6 @@ export const catchAttemptSchema = z.object({
     .regex(/^\d+$/, 'The code only has digits'),
 });
 export type CatchAttemptPayload = z.infer<typeof catchAttemptSchema>;
-
 
 // ---------------------------------------------------------------------------
 // Server -> client payloads
@@ -73,6 +86,7 @@ export interface PingNoticePayload {
   nextPingAt: string | null;
 }
 
+/** A runner was caught: they join the hunters. */
 export interface PlayerCaughtPayload {
   matchId: string;
   runnerId: string;
@@ -135,7 +149,7 @@ export interface MatchSnapshot {
   teammates: PositionDto[];
   /** Latest ping (hunters only). */
   lastPing: PingRevealPayload | null;
-  /** My code to show when I'm tagged (runners still free). */
+  /** My code to show when I'm tagged (runners only). */
   myCatchCode: string | null;
   /** I'm outside the play area: come back before this. */
   outsideUntil: string | null;
@@ -197,6 +211,7 @@ export interface ServerToClientEvents {
   'ping:notice': (payload: PingNoticePayload) => void;
   /** To each runner when the match starts: their code (also in the snapshot). */
   'catch:code': (payload: CatchCodePayload) => void;
+  /** To everyone: a runner was caught and joins the hunters. */
   'player:caught': (payload: PlayerCaughtPayload) => void;
   /** To everyone: a player broke a rule and is out. */
   'player:eliminated': (payload: PlayerEliminatedPayload) => void;

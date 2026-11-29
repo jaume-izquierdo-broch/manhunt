@@ -20,9 +20,7 @@ export function PlayerRow({
   actions,
   detail,
 }: PlayerRowProps) {
-  const caught = player.status === 'CAUGHT';
-  const eliminated = player.status === 'ELIMINATED';
-  const out = caught || eliminated;
+  const out = player.status === 'ELIMINATED';
   return (
     <View style={styles.row} accessibilityLabel={`Player ${player.username}`}>
       <View style={out && styles.faded}>
@@ -43,8 +41,7 @@ export function PlayerRow({
           </AppText>
           {isMe ? <Badge label="You" tone="accent" /> : null}
           {isHost ? <Badge label="Host" /> : null}
-          {caught ? <Badge label="Caught" tone="hunter" /> : null}
-          {eliminated ? <Badge label="Out" tone="warning" /> : null}
+          {out ? <Badge label="Out" tone="warning" /> : null}
         </View>
         {typeof detail === 'string' ? (
           <AppText variant="caption" tone="muted">

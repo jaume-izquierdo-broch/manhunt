@@ -308,8 +308,11 @@ export class MatchesRepository {
     return row?.team ?? null;
   }
 
-  /** ALIVE -> CAUGHT. Returns `false` if already caught (e.g. two hunters at once). */
-  async markCaught(
+  /**
+   * A free runner who is caught becomes a hunter. Returns `false` if they
+   * weren't a free runner any more (e.g. two hunters at once).
+   */
+  async joinHunters(
     matchId: string,
     runnerId: string,
     hunterId: string,
@@ -317,10 +320,11 @@ export class MatchesRepository {
   ): Promise<boolean> {
     const updated = await this.db
       .update(matchPlayers)
-      .set({ status: PlayerStatus.CAUGHT, caughtBy: hunterId, caughtAt: at })
+      .set({ team: Team.HUNTER, caughtBy: hunterId, caughtAt: at })
       .where(
         and(
           byPlayer(matchId, runnerId),
+          eq(matchPlayers.team, Team.RUNNER),
           eq(matchPlayers.status, PlayerStatus.ALIVE),
         ),
       )

@@ -252,7 +252,9 @@ async function main() {
   step('The hunter catches up and tags the runner, who shows their code');
   await send('hunter', hunterSocket, 'location:update', metersNorth(145));
 
-  step('A wrong code (should fail with WRONG_CATCH_CODE), then the right one');
+  step(
+    'A wrong code (WRONG_CATCH_CODE), then the right one: the runner joins the hunters, and with no runner left the hunters win',
+  );
   await send('hunter', hunterSocket, 'catch:attempt', {
     code: code === '0000' ? '1111' : '0000',
   });

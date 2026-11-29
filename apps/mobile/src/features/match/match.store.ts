@@ -13,6 +13,7 @@ import {
   type PlayerExposedPayload,
   PlayerStatus,
   type PositionDto,
+  Team,
 } from '@manhunt/types';
 import { create } from 'zustand';
 import { haptics } from '@/lib/haptics';
@@ -46,7 +47,7 @@ export interface MatchState {
   lastCatch: PlayerCaughtPayload | null;
   /** The latest player put out for breaking a rule. */
   lastElimination: PlayerEliminatedPayload | null;
-  /** The code I show when a hunter tags me (runners still free). */
+  /** The code I show when a hunter tags me (runners only). */
   myCatchCode: string | null;
   /** I'm outside the play area: come back before this, or I'm out. */
   outsideUntil: string | null;
@@ -168,8 +169,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
     if (caught.runnerId === state.me?.userId) haptics.error();
     if (caught.hunterId === state.me?.userId) haptics.success();
 
-    // A caught runner is no longer on the map.
-    const { [caught.runnerId]: _caught, ...teammates } = state.teammates;
+    // The caught runner joins the hunters (and if they were outside the area,
+    // they're no longer shown as a runner there).
     const { [caught.runnerId]: _exposed, ...exposed } = state.exposed;
     const match = state.match && {
       ...state.match,
@@ -177,7 +178,7 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
         p.userId === caught.runnerId
           ? {
               ...p,
-              status: PlayerStatus.CAUGHT,
+              team: Team.HUNTER,
               caughtBy: caught.hunterId,
               caughtAt: caught.at,
             }
@@ -185,9 +186,8 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
       ),
     };
     set({
-      ...(match ? withMatch(state, match) : {}),
-      teammates,
       exposed,
+      ...(match ? withMatch({ ...state, exposed }, match) : {}),
       lastCatch: caught,
     });
   },
@@ -271,8 +271,14 @@ function withMatch(state: MatchState, match: MatchDto): Partial<MatchState> {
   return {
     match,
     me: { userId: mine.userId, team: mine.team, status: mine.status },
-    // Teammates' positions belong to the old team.
-    teammates: teamChanged ? {} : state.teammates,
+    // Caught: what I knew as a runner no longer applies.
+    ...(teamChanged && {
+      teammates: {},
+      exposed: {},
+      myCatchCode: null,
+      outsideUntil: null,
+      lastSpottedAt: null,
+    }),
     // Once out, I see nothing of what happens in the match any more.
     ...(out && {
       teammates: {},

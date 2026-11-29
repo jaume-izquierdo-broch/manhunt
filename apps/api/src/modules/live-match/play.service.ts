@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  canCatchFrom,
   type CatchResult,
   EliminationReason,
   LIVE_MATCH_STATUSES,
@@ -43,8 +44,8 @@ export class PlayService {
 
   /**
    * Everything a client needs to render the match, on first load or after
-   * reconnecting. A player who is out (caught or eliminated) gets only the
-   * match itself: nothing they could pass on to the players still in it.
+   * reconnecting. A player who is out (eliminated) gets only the match
+   * itself: nothing they could pass on to the players still in it.
    */
   async snapshot(userId: string, matchId: string): Promise<MatchSnapshot> {
     const { match, player } = await this.reader.getMembershipOrThrow(
@@ -140,7 +141,8 @@ export class PlayService {
    * A hunter tagged a runner and types the code the runner showed them. The
    * code says whose it is, so the hunter doesn't need to know who they caught.
    * Each hunter gets a few wrong codes for the whole match; the last one puts
-   * them out, so guessing codes doesn't pay.
+   * them out, so guessing codes doesn't pay. A runner who just joined the
+   * hunters has to wait a moment before catching.
    */
   async attemptCatch(
     hunterId: string,
@@ -155,6 +157,10 @@ export class PlayService {
       throw LiveMatchErrors.notHuntingPhase();
     if (hunter.team !== Team.HUNTER) throw LiveMatchErrors.notHunter();
     if (hunter.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
+    const waitMs = canCatchFrom(hunter) - Date.now();
+    if (waitMs > 0) {
+      throw LiveMatchErrors.notHuntingYet(Math.ceil(waitMs / 1000));
+    }
 
     const runnerId = await this.codes.runnerWithCode(matchId, code);
     if (!runnerId) {

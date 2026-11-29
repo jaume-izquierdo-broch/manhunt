@@ -19,8 +19,8 @@ const match = (overrides: Partial<MatchDto>) =>
     endsAt: '2026-01-01T11:01:00.000Z',
     players: [
       player('host', 'HUNTER'),
-      player('ana', 'RUNNER', {
-        status: 'CAUGHT',
+      // Caught by the host: she hunts with them now
+      player('ana', 'HUNTER', {
         caughtBy: 'host',
         caughtAt: '2026-01-01T10:24:00.000Z',
       }),
@@ -30,24 +30,6 @@ const match = (overrides: Partial<MatchDto>) =>
   });
 
 describe('ResultsScreen', () => {
-  it('a caught runner sees only their own result while the others play on', async () => {
-    showMatch(match({ status: 'ACTIVE' }), 'ana');
-    await renderWithQueryClient(<ResultsScreen />);
-
-    expect(screen.getByText('Caught!')).toBeOnTheScreen();
-    expect(
-      screen.getByText('host caught you after 23 min of hunt.'),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        "The match is still going. You'll see who won here when it ends.",
-      ),
-    ).toBeOnTheScreen();
-    // Nothing about the others
-    expect(screen.queryByText('bob')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'End match' })).toBeNull();
-  });
-
   it('a host who is out can still end the match', async () => {
     const live = match({ status: 'ACTIVE', hostId: 'ana' });
     showMatch(live, 'ana');
@@ -82,11 +64,19 @@ describe('ResultsScreen', () => {
         'You left the play area and didn’t come back in time after 5 min of hunt.',
       ),
     ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "The match is still going. You'll see who won here when it ends.",
+      ),
+    ).toBeOnTheScreen();
+    // Nothing about the others
+    expect(screen.queryByText('ana')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'End match' })).toBeNull();
   });
 
-  it('when time runs out, the runners win and each side is told so', async () => {
+  it('when time runs out, the free runners win and each side is told so', async () => {
     const ended = match({ status: 'FINISHED', winnerTeam: 'RUNNER' });
-    showMatch(ended, 'ana');
+    showMatch(ended, 'bob');
     await renderWithQueryClient(<ResultsScreen />);
 
     expect(screen.getByText('You win! 🎉')).toBeOnTheScreen();
@@ -94,6 +84,7 @@ describe('ResultsScreen', () => {
     expect(
       screen.getByText('Time ran out with 1 runner still free.'),
     ).toBeOnTheScreen();
+    expect(screen.getByText('1 catch')).toBeOnTheScreen();
     expect(screen.getByText('Caught by host')).toBeOnTheScreen();
     expect(screen.getByText('Survived')).toBeOnTheScreen();
 
@@ -102,7 +93,8 @@ describe('ResultsScreen', () => {
     expect(labels.map((l) => l.props.children)).toEqual(['Hunters', 'Runners']);
     expect(screen.getByText('Winners')).toBeOnTheScreen();
 
-    showMatch(ended, 'host');
+    // Ana was caught, so she ends with the hunters
+    showMatch(ended, 'ana');
     await renderWithQueryClient(<ResultsScreen />);
     expect(screen.getByText('You lose')).toBeOnTheScreen();
   });
@@ -117,7 +109,12 @@ describe('ResultsScreen', () => {
         endedAt: '2026-01-01T10:41:00.000Z',
         players: live.players.map((p) =>
           p.userId === 'bob'
-            ? { ...p, status: 'CAUGHT' as const, caughtBy: 'host' }
+            ? {
+                ...p,
+                team: 'HUNTER' as const,
+                caughtBy: 'ana',
+                caughtAt: '2026-01-01T10:41:00.000Z',
+              }
             : p,
         ),
       },
@@ -130,6 +127,8 @@ describe('ResultsScreen', () => {
     expect(
       screen.getByText('Every runner was caught after 40 min of hunt.'),
     ).toBeOnTheScreen();
+    // Ana was caught, then caught Bob herself
+    expect(screen.getByText('Caught by host · 1 catch')).toBeOnTheScreen();
   });
 
   it('when the host ends it early, nobody wins', async () => {

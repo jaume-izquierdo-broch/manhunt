@@ -19,7 +19,7 @@ export function CurrentMatchCard({
 }) {
   const userId = useCurrentUser().user.id;
   const status = STATUS[match.status];
-  // Caught or eliminated while the others still play.
+  // Eliminated while the others still play.
   const out =
     match.players.find((p) => p.userId === userId)?.status !==
     PlayerStatus.ALIVE;

@@ -116,6 +116,7 @@ export interface PlayerDto {
   username: string;
   team: Team;
   status: PlayerStatus;
+  /** Set on a runner who was caught: from then on, they're a hunter. */
   caughtBy: string | null;
   caughtAt: string | null;
   /** Why they're out, if they were ELIMINATED. */

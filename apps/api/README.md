@@ -93,7 +93,7 @@ BullMQ ping #n                  MatchLifecycleService        ping:reveal / ping:
 WS     location:update          PlayService                  Redis + player:position to the other hunters
                                                               outside the area? → area:warning, player:exposed,
                                                               and an area-deadline timer (out if not back)
-WS     catch:attempt            PlayService                  whose code? → CAUGHT; if none left → finish(HUNTER)
+WS     catch:attempt            PlayService                  whose code? → joins the hunters; if none left → finish(HUNTER)
                                                               5th wrong code → hunter ELIMINATED; if none left → finish(RUNNER)
 BullMQ area-deadline            MatchLifecycleService        still outside → ELIMINATED (LEFT_AREA)
 BullMQ match-end                MatchLifecycleService        ACTIVE → FINISHED (runners win)

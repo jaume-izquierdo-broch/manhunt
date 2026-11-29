@@ -1,4 +1,5 @@
 import {
+  canCatchFrom,
   EliminationReason,
   type MatchDto,
   MatchStatus,
@@ -60,6 +61,9 @@ export function PlayScreen() {
 
   const isHunter = me.team === Team.HUNTER;
   const hiding = match.status === MatchStatus.HIDING;
+  const mine = match.players.find((p) => p.userId === me.userId);
+  // A runner just caught joins the hunters, but has to wait to catch.
+  const catchWaitMs = mine ? Math.max(0, canCatchFrom(mine) - now) : 0;
 
   return (
     <View style={[styles.fill, { backgroundColor: c.background }]}>
@@ -109,6 +113,7 @@ export function PlayScreen() {
               lastPing={state.lastPing}
               myPosition={state.myPosition}
               onCatch={state.catchRunner}
+              waitMs={catchWaitMs}
             />
           </ScrollView>
         ) : null}
@@ -203,11 +208,19 @@ function buildNotices(
   }
   if (state.lastCatch && isRecent(state.lastCatch.at)) {
     const { hunterId, runnerId } = state.lastCatch;
-    notices.push({
-      key: `catch-${runnerId}`,
-      tone: 'info',
-      message: `${name(hunterId)} caught ${playerName(match, runnerId)}`,
-    });
+    notices.push(
+      runnerId === me.userId
+        ? {
+            key: `catch-${runnerId}`,
+            tone: 'warning',
+            message: `${name(hunterId)} caught you: you're a hunter now!`,
+          }
+        : {
+            key: `catch-${runnerId}`,
+            tone: 'info',
+            message: `${name(hunterId)} caught ${playerName(match, runnerId)}, who joins the hunters`,
+          },
+    );
   }
   return notices;
 }

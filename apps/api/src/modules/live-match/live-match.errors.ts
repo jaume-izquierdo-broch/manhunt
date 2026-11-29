@@ -41,10 +41,18 @@ export const LiveMatchErrors = {
       HttpStatus.FORBIDDEN,
     ),
 
+  notHuntingYet: (secondsLeft: number) =>
+    new AppError(
+      ErrorCode.NOT_HUNTING_YET,
+      `You just joined the hunters: you can catch in ${secondsLeft} s`,
+      HttpStatus.CONFLICT,
+      { secondsLeft },
+    ),
+
   runnerAlreadyOut: () =>
     new AppError(
       ErrorCode.RUNNER_ALREADY_OUT,
-      'That runner is already out',
+      "That player isn't a runner any more",
       HttpStatus.CONFLICT,
     ),
 

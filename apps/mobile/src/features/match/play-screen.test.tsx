@@ -6,19 +6,13 @@ import { PlayScreen } from './play-screen';
 
 const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString();
 
-const liveMatch = (
-  status: 'HIDING' | 'ACTIVE',
-  runnerStatus: 'ALIVE' | 'CAUGHT' = 'ALIVE',
-) =>
+const liveMatch = (status: 'HIDING' | 'ACTIVE') =>
   makeMatch({
     status,
     startedAt: new Date().toISOString(),
     hidingEndsAt: fromNow(status === 'HIDING' ? 90_000 : -1_000),
     endsAt: fromNow(600_000),
-    players: [
-      player('host', 'HUNTER'),
-      player('ana', 'RUNNER', { status: runnerStatus }),
-    ],
+    players: [player('host', 'HUNTER'), player('ana', 'RUNNER')],
   });
 
 function renderAs(
@@ -31,6 +25,45 @@ function renderAs(
 }
 
 describe('PlayScreen', () => {
+  describe('a runner who is caught', () => {
+    const caughtAt = new Date().toISOString();
+    const match = {
+      ...liveMatch('ACTIVE'),
+      players: [
+        player('host', 'HUNTER'),
+        player('ana', 'HUNTER', { caughtBy: 'host', caughtAt }),
+        player('bob', 'RUNNER'),
+      ],
+    };
+    const lastCatch = {
+      matchId: match.id,
+      runnerId: 'ana',
+      hunterId: 'host',
+      at: caughtAt,
+      runnersRemaining: 1,
+    };
+
+    it('hunts too, after a short wait', async () => {
+      await renderAs('ana', match, { lastCatch });
+
+      expect(
+        screen.getByText("host caught you: you're a hunter now!"),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('Hunter')).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Catch in 30 s' }),
+      ).toBeDisabled();
+    });
+
+    it('everyone is told they join the hunters', async () => {
+      await renderAs('bob', match, { lastCatch });
+
+      expect(
+        screen.getByText('host caught ana, who joins the hunters'),
+      ).toBeOnTheScreen();
+    });
+  });
+
   it('only the host can end the match, from the HUD', async () => {
     await renderAs('host', liveMatch('ACTIVE'));
     expect(screen.getByRole('button', { name: 'End match' })).toBeOnTheScreen();

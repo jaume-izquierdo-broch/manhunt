@@ -30,13 +30,12 @@ export const OPEN_MATCH_STATUSES = [
 ] as const;
 
 /**
- * ALIVE: playing. CAUGHT: a runner who was caught. ELIMINATED: out for
- * breaking a rule (see `EliminationReason`). Anyone not ALIVE is out of the
- * match: they see their own result and nothing else until it ends.
+ * ALIVE: playing (a caught runner keeps playing, as a hunter). ELIMINATED:
+ * out for breaking a rule (see `EliminationReason`): they see their own
+ * result and nothing else until the match ends.
  */
 export const PlayerStatus = {
   ALIVE: 'ALIVE',
-  CAUGHT: 'CAUGHT',
   ELIMINATED: 'ELIMINATED',
 } as const;
 export type PlayerStatus = (typeof PlayerStatus)[keyof typeof PlayerStatus];

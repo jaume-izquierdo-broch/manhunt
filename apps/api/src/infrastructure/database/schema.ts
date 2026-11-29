@@ -119,7 +119,7 @@ export const matchPlayers = pgTable(
     check('match_players_team_ck', sql`${t.team} in ('HUNTER','RUNNER')`),
     check(
       'match_players_status_ck',
-      sql`${t.status} in ('ALIVE','CAUGHT','ELIMINATED')`,
+      sql`${t.status} in ('ALIVE','ELIMINATED')`,
     ),
     check(
       'match_players_eliminated_reason_ck',

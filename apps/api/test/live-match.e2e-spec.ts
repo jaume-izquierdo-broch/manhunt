@@ -1,4 +1,8 @@
-import type { MatchDto, PingRevealPayload } from '@manhunt/types';
+import {
+  JOIN_HUNT_DELAY_SECONDS,
+  type MatchDto,
+  type PingRevealPayload,
+} from '@manhunt/types';
 import { type ClientSocket, emit, waitFor } from './support/socket.js';
 import {
   metersNorth,
@@ -148,6 +152,19 @@ describe('live match', () => {
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+  /** Runs `action` as if `ms` had passed, for the server's clock checks. */
+  async function later<T>(ms: number, action: () => Promise<T>) {
+    const realNow = Date.now;
+    const clock = vi
+      .spyOn(Date, 'now')
+      .mockImplementation(() => realNow() + ms);
+    try {
+      return await action();
+    } finally {
+      clock.mockRestore();
+    }
+  }
+
   it('unsubscribing stops the match events but keeps the socket open', async () => {
     const host = await t.register('host');
     const ana = await t.register('ana');
@@ -271,48 +288,76 @@ describe('live match', () => {
     expect(
       final.players.find((p) => p.userId === runner.user.id),
     ).toMatchObject({
-      status: 'CAUGHT',
+      team: 'HUNTER',
+      status: 'ALIVE',
       caughtBy: hunter.user.id,
     });
 
-    // The caught runner can no longer report positions, and nobody has an open match.
+    // The match is over: no more positions, and nobody has an open match.
     expect(await emit(runnerSocket, 'location:update', ORIGIN)).toMatchObject({
       ok: false,
     });
     await runner.api.get('/matches/current').expect(200, { match: null });
   });
 
-  it('a caught runner sees only the match, nothing they could pass on', async () => {
+  it('a caught runner joins the hunters, and can catch after a moment', async () => {
     const { match, seat } = await liveMatchWith(['hal'], ['ana', 'bob']);
     const anaCode = await codeOf(seat('ana').socket, match.id);
     const bobCode = await codeOf(seat('bob').socket, match.id);
     expect(anaCode).not.toBe(bobCode);
 
     // The hunter only types the code: the server knows it's Ana
-    const result = await emit(seat('hal').socket, 'catch:attempt', {
-      code: anaCode,
-    });
-    expect(result).toEqual({
+    const caught = waitFor(seat('bob').socket, 'player:caught');
+    expect(
+      await emit(seat('hal').socket, 'catch:attempt', { code: anaCode }),
+    ).toEqual({
       ok: true,
       data: { runnerId: seat('ana').player.user.id, runnersRemaining: 1 },
+    });
+    expect(await caught).toMatchObject({
+      runnerId: seat('ana').player.user.id,
+      hunterId: seat('hal').player.user.id,
+      runnersRemaining: 1,
     });
 
     const snapshot = await emit(seat('ana').socket, 'match:subscribe', {
       matchId: match.id,
     });
     expect(snapshot.ok && snapshot.data).toMatchObject({
-      me: { status: 'CAUGHT' },
-      teammates: [],
-      lastPing: null,
+      me: { team: 'HUNTER', status: 'ALIVE' },
       myCatchCode: null,
-      nextPingAt: null,
-      exposed: [],
     });
 
-    // The same code again: Ana is already out, and it doesn't count as wrong
+    // She hunts with Hal now: they see each other, and Bob sees neither
+    const seen = { hal: 0, ana: 0, bob: 0 };
+    for (const name of Object.keys(seen) as (keyof typeof seen)[]) {
+      seat(name).socket.on('player:position', () => seen[name]++);
+    }
+    await emit(seat('ana').socket, 'location:update', metersNorth(20));
+    await emit(seat('hal').socket, 'location:update', ORIGIN);
+    await wait(300);
+    expect(seen).toEqual({ hal: 1, ana: 1, bob: 0 });
+
+    // Her old code no longer catches anyone, and doesn't count as wrong
     expect(
       await emit(seat('hal').socket, 'catch:attempt', { code: anaCode }),
     ).toMatchObject({ ok: false, error: { code: 'RUNNER_ALREADY_OUT' } });
+
+    // Right after joining, she has to wait before catching
+    expect(
+      await emit(seat('ana').socket, 'catch:attempt', { code: bobCode }),
+    ).toMatchObject({ ok: false, error: { code: 'NOT_HUNTING_YET' } });
+
+    // Once the wait is over, she catches Bob, the last runner
+    const finished = waitFor(seat('bob').socket, 'match:finished');
+    const result = await later(JOIN_HUNT_DELAY_SECONDS * 1000, () =>
+      emit(seat('ana').socket, 'catch:attempt', { code: bobCode }),
+    );
+    expect(result).toEqual({
+      ok: true,
+      data: { runnerId: seat('bob').player.user.id, runnersRemaining: 0 },
+    });
+    expect(await finished).toMatchObject({ winnerTeam: 'HUNTER' });
   });
 
   it('5 wrong codes put the hunter out; with no hunter left, runners win', async () => {

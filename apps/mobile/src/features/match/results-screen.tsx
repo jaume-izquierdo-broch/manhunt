@@ -24,7 +24,13 @@ import {
 import { EndMatchButton } from './components/end-match-button';
 import { PlayerRow } from './components/player-row';
 import { useMatch, useLoadedMatch } from './match.store';
-import { aliveRunners, playerName, playersOfTeam } from './rules/players';
+import {
+  aliveRunners,
+  catchesBy,
+  playerName,
+  playersOfTeam,
+  startedAsRunners,
+} from './rules/players';
 
 const TEAM: Record<Team, { name: string; title: string; tone: TextTone }> = {
   [Team.HUNTER]: { name: 'hunters', title: 'Hunters', tone: 'hunter' },
@@ -38,8 +44,8 @@ const ELIMINATED_FOR: Record<EliminationReason, string> = {
 
 /**
  * The end of the match: who won, and what happened to each player. A player
- * who is out while the others still play sees only their own result until
- * the match ends; then this screen shows the whole of it.
+ * who is out (eliminated) while the others still play sees only their own
+ * result until the match ends; then this screen shows the whole of it.
  */
 export function ResultsScreen() {
   const userId = useCurrentUser().user.id;
@@ -60,7 +66,7 @@ export function ResultsScreen() {
       <Screen scroll edges={['top', 'bottom']} footer={footer}>
         <Card>
           <AppText variant="title" tone="danger" center>
-            {me?.status === PlayerStatus.CAUGHT ? 'Caught!' : "You're out"}
+            {"You're out"}
           </AppText>
           <AppText center tone="muted">
             {me ? myOutcome(match, me) : ''}
@@ -155,9 +161,7 @@ function whyItEnded(match: MatchDto, winner: Team): string {
   const hunt = huntTime(match, match.endedAt);
   const after = hunt ? ` after ${hunt} of hunt` : '';
   if (winner === Team.HUNTER) {
-    const allCaught = playersOfTeam(match, Team.RUNNER).every(
-      (p) => p.status === PlayerStatus.CAUGHT,
-    );
+    const allCaught = startedAsRunners(match).every((p) => p.caughtBy);
     return allCaught
       ? `Every runner was caught${after}.`
       : `No runner is left in the game${after}.`;
@@ -169,23 +173,29 @@ function whyItEnded(match: MatchDto, winner: Team): string {
   return `Time ran out with ${countOf(aliveRunners(match).length, 'runner')} still free.`;
 }
 
+/** "Caught by hal · 2 catches", "Survived", "Out: left the play area"… */
 function outcome(match: MatchDto, player: PlayerDto): string | undefined {
   if (player.eliminatedReason) {
     return `Out: ${ELIMINATED_FOR[player.eliminatedReason]}`;
   }
-  if (player.team !== Team.RUNNER) return undefined;
-  if (player.caughtBy) return `Caught by ${playerName(match, player.caughtBy)}`;
-  return match.winnerTeam ? 'Survived' : 'Not caught';
+  if (player.team === Team.RUNNER) {
+    return match.winnerTeam ? 'Survived' : 'Not caught';
+  }
+  const catches = catchesBy(match, player.userId);
+  const parts = [
+    player.caughtBy && `Caught by ${playerName(match, player.caughtBy)}`,
+    catches > 0 && `${catches} ${catches === 1 ? 'catch' : 'catches'}`,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 /** Why I'm out, and how long I lasted in the hunt. */
 function myOutcome(match: MatchDto, me: PlayerDto): string {
-  const why = me.caughtBy
-    ? `${playerName(match, me.caughtBy)} caught you`
-    : me.eliminatedReason === EliminationReason.WRONG_CODES
+  const why =
+    me.eliminatedReason === EliminationReason.WRONG_CODES
       ? 'Too many wrong codes'
       : 'You left the play area and didn’t come back in time';
-  const hunt = huntTime(match, me.caughtAt ?? me.eliminatedAt);
+  const hunt = huntTime(match, me.eliminatedAt);
   return hunt ? `${why} after ${hunt} of hunt.` : `${why}.`;
 }
 

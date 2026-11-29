@@ -1,3 +1,4 @@
+import type { PlayerCaughtPayload } from '@manhunt/types';
 import { useEffect } from 'react';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { emitWithAck } from '@/features/realtime/socket';
@@ -27,6 +28,11 @@ export function useMatchConnection(matchId: string) {
       }
     };
 
+    // Caught: I'm a hunter now, and a fresh snapshot brings what hunters see.
+    const onCaught = ({ runnerId }: PlayerCaughtPayload) => {
+      if (runnerId === useMatch.getState().me?.userId) void subscribe();
+    };
+
     socket.on('connect', subscribe);
     socket.on('match:updated', store.updateMatch);
     socket.on('match:closed', store.matchClosed);
@@ -37,6 +43,7 @@ export function useMatchConnection(matchId: string) {
     socket.on('area:warning', store.areaWarned);
     socket.on('player:exposed', store.playerExposed);
     socket.on('player:caught', store.playerCaught);
+    socket.on('player:caught', onCaught);
     socket.on('player:eliminated', store.playerEliminated);
     socket.on('match:finished', store.matchFinished);
     if (socket.connected) void subscribe();
@@ -52,6 +59,7 @@ export function useMatchConnection(matchId: string) {
       socket.off('area:warning', store.areaWarned);
       socket.off('player:exposed', store.playerExposed);
       socket.off('player:caught', store.playerCaught);
+      socket.off('player:caught', onCaught);
       socket.off('player:eliminated', store.playerEliminated);
       socket.off('match:finished', store.matchFinished);
       if (socket.connected) {

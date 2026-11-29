@@ -12,7 +12,7 @@ import {
   type ThemeColors,
   useThemeColors,
 } from '@/ui';
-import { aliveRunners, playersOfTeam } from '../rules/players';
+import { aliveRunners, startedAsRunners } from '../rules/players';
 import { formatCountdown, msUntil, nextPingTime } from '../rules/time';
 
 /** The countdown turns red in the last minute of the hunt. */
@@ -118,7 +118,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
           icon="footsteps-outline"
           color="runner"
           label="Free runners"
-          value={`${aliveRunners(match).length} / ${playersOfTeam(match, Team.RUNNER).length}`}
+          value={`${aliveRunners(match).length} / ${startedAsRunners(match).length}`}
         />
         <Stat
           icon="radio-outline"
