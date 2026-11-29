@@ -23,12 +23,13 @@ import {
 } from '@/ui';
 import { EndMatchButton } from './components/end-match-button';
 import { PlayerRow } from './components/player-row';
-import { useMatch, useLoadedMatch } from './match.store';
+import { useLoadedMatch } from './match.store';
 import {
   aliveRunners,
   catchesBy,
   playerName,
   playersOfTeam,
+  startedAsHunters,
   startedAsRunners,
 } from './rules/players';
 
@@ -49,7 +50,6 @@ const ELIMINATED_FOR: Record<EliminationReason, string> = {
  */
 export function ResultsScreen() {
   const userId = useCurrentUser().user.id;
-  const myTeam = useMatch((s) => s.me?.team);
   const match = useLoadedMatch();
   const router = useRouter();
   const invalidateCurrentMatch = useInvalidateCurrentMatch();
@@ -85,24 +85,25 @@ export function ResultsScreen() {
     );
   }
 
-  const result = verdict(match, myTeam);
+  const result = headline(match);
+  const me = match.players.find((p) => p.userId === userId);
+  const teams = [
+    { team: Team.HUNTER, players: huntersByCatches(match) },
+    { team: Team.RUNNER, players: runnersInOrder(match) },
+  ];
   return (
     <Screen scroll edges={['top', 'bottom']} footer={footer}>
       <Card>
         <AppText variant="title" tone={result.tone} center>
           {result.title}
         </AppText>
-        {result.team ? (
-          <AppText variant="subtitle" tone={result.team.tone} center>
-            {result.team.text}
-          </AppText>
-        ) : null}
         <AppText center tone="muted">
           {result.why}
         </AppText>
+        {me ? <AppText center>{myStory(match, me)}</AppText> : null}
       </Card>
 
-      {[Team.HUNTER, Team.RUNNER].map((team) => (
+      {teams.map(({ team, players }) => (
         <Card key={team}>
           <View style={styles.teamHeader}>
             <AppText variant="label" tone={TEAM[team].tone}>
@@ -115,13 +116,13 @@ export function ResultsScreen() {
               />
             ) : null}
           </View>
-          {playersOfTeam(match, team).map((player) => (
+          {players.map((player) => (
             <PlayerRow
               key={player.userId}
               player={player}
               isMe={player.userId === userId}
               isHost={player.userId === match.hostId}
-              detail={outcome(match, player)}
+              detail={story(match, player)}
             />
           ))}
         </Card>
@@ -130,29 +131,23 @@ export function ResultsScreen() {
   );
 }
 
-interface Verdict {
+/** Which team won, and why the match ended. */
+function headline(match: MatchDto): {
   title: string;
   tone: TextTone;
-  team: { text: string; tone: TextTone } | null;
   why: string;
-}
-
-/** Whether I won, which team won, and why the match ended. */
-function verdict(match: MatchDto, myTeam: Team | undefined): Verdict {
+} {
   const winner = match.winnerTeam;
   if (!winner) {
     return {
       title: 'Match ended',
       tone: 'default',
-      team: null,
-      why: 'The host ended the match early. Nobody wins.',
+      why: 'The host ended it early: nobody wins.',
     };
   }
-  const won = myTeam === winner;
   return {
-    title: won ? 'You win! 🎉' : 'You lose',
-    tone: won ? TEAM[winner].tone : 'danger',
-    team: { text: `The ${TEAM[winner].name} win`, tone: TEAM[winner].tone },
+    title: `The ${TEAM[winner].name} win`,
+    tone: TEAM[winner].tone,
     why: whyItEnded(match, winner),
   };
 }
@@ -173,20 +168,67 @@ function whyItEnded(match: MatchDto, winner: Team): string {
   return `Time ran out with ${countOf(aliveRunners(match).length, 'runner')} still free.`;
 }
 
-/** "Caught by hal · 2 catches", "Survived", "Out: left the play area"… */
-function outcome(match: MatchDto, player: PlayerDto): string | undefined {
+/** The hunters from the start, most catches first; anyone out goes last. */
+function huntersByCatches(match: MatchDto): PlayerDto[] {
+  const score = (p: PlayerDto) =>
+    p.eliminatedReason ? -1 : catchesBy(match, p.userId);
+  return startedAsHunters(match).sort((a, b) => score(b) - score(a));
+}
+
+/** Everyone who started running: the free ones, then the caught ones in order, then anyone out. */
+function runnersInOrder(match: MatchDto): PlayerDto[] {
+  const rank = (p: PlayerDto) =>
+    p.eliminatedReason
+      ? Number.MAX_SAFE_INTEGER
+      : p.caughtAt
+        ? Date.parse(p.caughtAt)
+        : 0;
+  return startedAsRunners(match).sort((a, b) => rank(a) - rank(b));
+}
+
+const catchesText = (n: number) => `${n} ${n === 1 ? 'catch' : 'catches'}`;
+
+/** Under each player: "Survived", "Caught by hal after 12 min · 1 catch", "Left the play area"… */
+function story(match: MatchDto, player: PlayerDto): string {
   if (player.eliminatedReason) {
-    return `Out: ${ELIMINATED_FOR[player.eliminatedReason]}`;
-  }
-  if (player.team === Team.RUNNER) {
-    return match.winnerTeam ? 'Survived' : 'Not caught';
+    // The "Out" badge is already next to the name.
+    const reason = ELIMINATED_FOR[player.eliminatedReason];
+    return reason.charAt(0).toUpperCase() + reason.slice(1);
   }
   const catches = catchesBy(match, player.userId);
-  const parts = [
-    player.caughtBy && `Caught by ${playerName(match, player.caughtBy)}`,
-    catches > 0 && `${catches} ${catches === 1 ? 'catch' : 'catches'}`,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : undefined;
+  if (player.caughtBy) {
+    const hunt = huntTime(match, player.caughtAt);
+    const caught = `Caught by ${playerName(match, player.caughtBy)}${hunt ? ` after ${hunt}` : ''}`;
+    return catches > 0 ? `${caught} · ${catchesText(catches)}` : caught;
+  }
+  if (player.team === Team.RUNNER) {
+    return match.winnerTeam ? 'Survived' : 'Still free';
+  }
+  return catches > 0 ? catchesText(catches) : 'No catches';
+}
+
+/** My own match in one line, whatever the team result. */
+function myStory(match: MatchDto, me: PlayerDto): string {
+  if (me.eliminatedReason) {
+    return `You were out: ${ELIMINATED_FOR[me.eliminatedReason]}.`;
+  }
+  const catches = catchesBy(match, me.userId);
+  const caughtRunners = countOf(catches, 'runner');
+  if (me.caughtBy) {
+    const hunt = huntTime(match, me.caughtAt);
+    const caught = `${playerName(match, me.caughtBy)} caught you${hunt ? ` after ${hunt}` : ''}`;
+    return catches > 0
+      ? `${caught}; then you caught ${caughtRunners}.`
+      : `${caught}.`;
+  }
+  if (me.team === Team.RUNNER) {
+    return match.winnerTeam
+      ? 'You stayed free until the end.'
+      : 'You were still free.';
+  }
+  return catches > 0
+    ? `You caught ${caughtRunners}.`
+    : "You didn't catch anyone.";
 }
 
 /** Why I'm out, and how long I lasted in the hunt. */

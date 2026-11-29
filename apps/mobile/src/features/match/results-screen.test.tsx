@@ -74,71 +74,89 @@ describe('ResultsScreen', () => {
     expect(screen.queryByRole('button', { name: 'End match' })).toBeNull();
   });
 
-  it('when time runs out, the free runners win and each side is told so', async () => {
+  /** Rows in the order they're shown. */
+  const rowOrder = () =>
+    screen
+      .getAllByLabelText(/^Player /)
+      .map((row) => row.props.accessibilityLabel);
+
+  it('when time runs out: the runners win, and everyone sees their own story', async () => {
     const ended = match({ status: 'FINISHED', winnerTeam: 'RUNNER' });
     showMatch(ended, 'bob');
     await renderWithQueryClient(<ResultsScreen />);
 
-    expect(screen.getByText('You win! 🎉')).toBeOnTheScreen();
     expect(screen.getByText('The runners win')).toBeOnTheScreen();
     expect(
       screen.getByText('Time ran out with 1 runner still free.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('1 catch')).toBeOnTheScreen();
-    expect(screen.getByText('Caught by host')).toBeOnTheScreen();
-    expect(screen.getByText('Survived')).toBeOnTheScreen();
+    expect(
+      screen.getByText('You stayed free until the end.'),
+    ).toBeOnTheScreen();
 
-    // Hunters are listed first, as in the lobby
-    const labels = screen.getAllByText(/^(Hunters|Runners)$/);
-    expect(labels.map((l) => l.props.children)).toEqual(['Hunters', 'Runners']);
+    // By the team they started on: the free runner first, then the caught one
+    expect(rowOrder()).toEqual(['Player host', 'Player bob', 'Player ana']);
+    expect(screen.getByText('1 catch')).toBeOnTheScreen();
+    expect(screen.getByText('Survived')).toBeOnTheScreen();
+    expect(screen.getByText('Caught by host after 23 min')).toBeOnTheScreen();
     expect(screen.getByText('Winners')).toBeOnTheScreen();
 
-    // Ana was caught, so she ends with the hunters
+    // Ana was caught: no "you win" or "you lose", just what happened to her
     showMatch(ended, 'ana');
     await renderWithQueryClient(<ResultsScreen />);
-    expect(screen.getByText('You lose')).toBeOnTheScreen();
+    expect(screen.getByText('host caught you after 23 min.')).toBeOnTheScreen();
   });
 
-  it('when every runner is caught, the hunters win', async () => {
+  it('when every runner is caught: the hunters win, even if the last one is a hunter now', async () => {
     const live = match({});
-    showMatch(
-      {
-        ...live,
-        status: 'FINISHED',
-        winnerTeam: 'HUNTER',
-        endedAt: '2026-01-01T10:41:00.000Z',
-        players: live.players.map((p) =>
-          p.userId === 'bob'
-            ? {
-                ...p,
-                team: 'HUNTER' as const,
-                caughtBy: 'ana',
-                caughtAt: '2026-01-01T10:41:00.000Z',
-              }
-            : p,
-        ),
-      },
-      'host',
-    );
+    const ended = {
+      ...live,
+      status: 'FINISHED' as const,
+      winnerTeam: 'HUNTER' as const,
+      endedAt: '2026-01-01T10:41:00.000Z',
+      players: live.players.map((p) =>
+        p.userId === 'bob'
+          ? {
+              ...p,
+              team: 'HUNTER' as const,
+              caughtBy: 'ana',
+              caughtAt: '2026-01-01T10:41:00.000Z',
+            }
+          : p,
+      ),
+    };
+    showMatch(ended, 'bob');
     await renderWithQueryClient(<ResultsScreen />);
 
-    expect(screen.getByText('You win! 🎉')).toBeOnTheScreen();
     expect(screen.getByText('The hunters win')).toBeOnTheScreen();
     expect(
       screen.getByText('Every runner was caught after 40 min of hunt.'),
     ).toBeOnTheScreen();
-    // Ana was caught, then caught Bob herself
-    expect(screen.getByText('Caught by host · 1 catch')).toBeOnTheScreen();
+    expect(screen.getByText('ana caught you after 40 min.')).toBeOnTheScreen();
+    // Both still listed as runners, caught in order
+    expect(rowOrder()).toEqual(['Player host', 'Player ana', 'Player bob']);
+    expect(
+      screen.getByText('Caught by host after 23 min · 1 catch'),
+    ).toBeOnTheScreen();
+
+    showMatch(ended, 'ana');
+    await renderWithQueryClient(<ResultsScreen />);
+    expect(
+      screen.getByText(
+        'host caught you after 23 min; then you caught 1 runner.',
+      ),
+    ).toBeOnTheScreen();
   });
 
   it('when the host ends it early, nobody wins', async () => {
-    showMatch(match({ status: 'FINISHED', winnerTeam: null }), 'ana');
+    showMatch(match({ status: 'FINISHED', winnerTeam: null }), 'host');
     await renderWithQueryClient(<ResultsScreen />);
 
     expect(screen.getByText('Match ended')).toBeOnTheScreen();
     expect(
-      screen.getByText('The host ended the match early. Nobody wins.'),
+      screen.getByText('The host ended it early: nobody wins.'),
     ).toBeOnTheScreen();
+    expect(screen.getByText('You caught 1 runner.')).toBeOnTheScreen();
+    expect(screen.getByText('Still free')).toBeOnTheScreen();
     expect(screen.queryByText('Winners')).toBeNull();
   });
 });

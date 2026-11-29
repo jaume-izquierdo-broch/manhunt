@@ -21,6 +21,13 @@ export function aliveRunners(match: MatchDto): PlayerDto[] {
   );
 }
 
+/** The hunters from the start (not the runners who joined them when caught). */
+export function startedAsHunters(match: MatchDto): PlayerDto[] {
+  return match.players.filter(
+    (p) => p.team === Team.HUNTER && p.caughtBy === null,
+  );
+}
+
 /** Everyone who started as a runner: the free ones, and the caught ones now hunting. */
 export function startedAsRunners(match: MatchDto): PlayerDto[] {
   return match.players.filter(
