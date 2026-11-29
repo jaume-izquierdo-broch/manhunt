@@ -7,19 +7,27 @@ import {
   Team,
 } from '@manhunt/types';
 import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useCurrentUser } from '@/features/auth/session.store';
 import { goHome } from '@/features/match/match-navigation';
 import { useInvalidateCurrentMatch } from '@/features/match/match.queries';
-import { formatDuration } from '@/lib/format';
-import { AppText, Button, Card, Screen, type TextTone } from '@/ui';
+import { countOf, formatDuration } from '@/lib/format';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  Screen,
+  spacing,
+  type TextTone,
+} from '@/ui';
 import { PlayerRow } from './components/player-row';
 import { useMatch, useLoadedMatch } from './match.store';
-import { playerName, playersOfTeam } from './rules/players';
+import { aliveRunners, playerName, playersOfTeam } from './rules/players';
 
-const HEADLINES: Record<Team | 'none', { title: string; tone: TextTone }> = {
-  [Team.HUNTER]: { title: 'Hunters win!', tone: 'hunter' },
-  [Team.RUNNER]: { title: 'Runners win!', tone: 'runner' },
-  none: { title: 'Match ended', tone: 'default' },
+const TEAM: Record<Team, { name: string; title: string; tone: TextTone }> = {
+  [Team.HUNTER]: { name: 'hunters', title: 'Hunters', tone: 'hunter' },
+  [Team.RUNNER]: { name: 'runners', title: 'Runners', tone: 'runner' },
 };
 
 const ELIMINATED_FOR: Record<EliminationReason, string> = {
@@ -48,7 +56,7 @@ export function ResultsScreen() {
   if (match.status !== MatchStatus.FINISHED) {
     const me = match.players.find((p) => p.userId === userId);
     return (
-      <Screen scroll footer={footer}>
+      <Screen scroll edges={['top', 'bottom']} footer={footer}>
         <Card>
           <AppText variant="title" tone="danger" center>
             {me?.status === PlayerStatus.CAUGHT ? 'Caught!' : "You're out"}
@@ -64,31 +72,36 @@ export function ResultsScreen() {
     );
   }
 
-  const winner = match.winnerTeam;
-  const myTeamWon = !!winner && myTeam === winner;
+  const result = verdict(match, myTeam);
   return (
-    <Screen scroll footer={footer}>
+    <Screen scroll edges={['top', 'bottom']} footer={footer}>
       <Card>
-        <AppText variant="title" tone={HEADLINES[winner ?? 'none'].tone} center>
-          {HEADLINES[winner ?? 'none'].title}
+        <AppText variant="title" tone={result.tone} center>
+          {result.title}
         </AppText>
+        {result.team ? (
+          <AppText variant="subtitle" tone={result.team.tone} center>
+            {result.team.text}
+          </AppText>
+        ) : null}
         <AppText center tone="muted">
-          {!winner
-            ? 'The host ended the match.'
-            : myTeamWon
-              ? 'Your team won 🎉'
-              : 'Better luck next time.'}
+          {result.why}
         </AppText>
       </Card>
 
-      {[Team.RUNNER, Team.HUNTER].map((team) => (
+      {[Team.HUNTER, Team.RUNNER].map((team) => (
         <Card key={team}>
-          <AppText
-            variant="label"
-            tone={team === Team.HUNTER ? 'hunter' : 'runner'}
-          >
-            {team === Team.HUNTER ? 'Hunters' : 'Runners'}
-          </AppText>
+          <View style={styles.teamHeader}>
+            <AppText variant="label" tone={TEAM[team].tone}>
+              {TEAM[team].title}
+            </AppText>
+            {match.winnerTeam === team ? (
+              <Badge
+                label="Winners"
+                tone={team === Team.HUNTER ? 'hunter' : 'runner'}
+              />
+            ) : null}
+          </View>
           {playersOfTeam(match, team).map((player) => (
             <PlayerRow
               key={player.userId}
@@ -102,6 +115,51 @@ export function ResultsScreen() {
       ))}
     </Screen>
   );
+}
+
+interface Verdict {
+  title: string;
+  tone: TextTone;
+  team: { text: string; tone: TextTone } | null;
+  why: string;
+}
+
+/** Whether I won, which team won, and why the match ended. */
+function verdict(match: MatchDto, myTeam: Team | undefined): Verdict {
+  const winner = match.winnerTeam;
+  if (!winner) {
+    return {
+      title: 'Match ended',
+      tone: 'default',
+      team: null,
+      why: 'The host ended the match early. Nobody wins.',
+    };
+  }
+  const won = myTeam === winner;
+  return {
+    title: won ? 'You win! 🎉' : 'You lose',
+    tone: won ? TEAM[winner].tone : 'danger',
+    team: { text: `The ${TEAM[winner].name} win`, tone: TEAM[winner].tone },
+    why: whyItEnded(match, winner),
+  };
+}
+
+function whyItEnded(match: MatchDto, winner: Team): string {
+  const hunt = huntTime(match, match.endedAt);
+  const after = hunt ? ` after ${hunt} of hunt` : '';
+  if (winner === Team.HUNTER) {
+    const allCaught = playersOfTeam(match, Team.RUNNER).every(
+      (p) => p.status === PlayerStatus.CAUGHT,
+    );
+    return allCaught
+      ? `Every runner was caught${after}.`
+      : `No runner is left in the game${after}.`;
+  }
+  const huntersLeft = playersOfTeam(match, Team.HUNTER).some(
+    (p) => p.status === PlayerStatus.ALIVE,
+  );
+  if (!huntersLeft) return `No hunter is left in the game${after}.`;
+  return `Time ran out with ${countOf(aliveRunners(match).length, 'runner')} still free.`;
 }
 
 function outcome(match: MatchDto, player: PlayerDto): string | undefined {
@@ -120,13 +178,20 @@ function myOutcome(match: MatchDto, me: PlayerDto): string {
     : me.eliminatedReason === EliminationReason.WRONG_CODES
       ? 'Too many wrong codes'
       : 'You left the play area and didn’t come back in time';
-  const outAt = me.caughtAt ?? me.eliminatedAt;
-  const lasted =
-    outAt && match.hidingEndsAt
-      ? (Date.parse(outAt) - Date.parse(match.hidingEndsAt)) / 1000
-      : null;
-  if (lasted === null || lasted < 0) return `${why}.`;
-  const rounded =
-    lasted >= 60 ? Math.round(lasted / 60) * 60 : Math.round(lasted);
-  return `${why} after ${formatDuration(rounded)} of hunt.`;
+  const hunt = huntTime(match, me.caughtAt ?? me.eliminatedAt);
+  return hunt ? `${why} after ${hunt} of hunt.` : `${why}.`;
 }
+
+/** How long the hunt had lasted at `at` ("23 min"), or null before it began. */
+function huntTime(match: MatchDto, at: string | null): string | null {
+  if (!at || !match.hidingEndsAt) return null;
+  const seconds = (Date.parse(at) - Date.parse(match.hidingEndsAt)) / 1000;
+  if (seconds < 0) return null;
+  return formatDuration(
+    seconds >= 60 ? Math.round(seconds / 60) * 60 : Math.round(seconds),
+  );
+}
+
+const styles = StyleSheet.create({
+  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+});

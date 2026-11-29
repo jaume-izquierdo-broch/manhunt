@@ -1,4 +1,5 @@
 import { type MatchDto, MatchStatus, Team } from '@manhunt/types';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Badge, Card, spacing } from '@/ui';
 import { aliveRunners, playersOfTeam } from '../rules/players';
@@ -9,10 +10,12 @@ export interface MatchHudProps {
   myTeam: Team;
   /** "Now" by the server's clock. */
   now: number;
+  /** Top right, such as the host's "End match". */
+  action?: ReactNode;
 }
 
 /** Match header: phase, countdown, next ping and how many runners are free. */
-export function MatchHud({ match, myTeam, now }: MatchHudProps) {
+export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
   const hiding = match.status === MatchStatus.HIDING;
   const remaining = msUntil(hiding ? match.hidingEndsAt : match.endsAt, now);
   const pingAt = nextPingTime(match, now);
@@ -22,13 +25,16 @@ export function MatchHud({ match, myTeam, now }: MatchHudProps) {
   return (
     <Card style={styles.card}>
       <View style={styles.top}>
-        <Badge
-          label={myTeam === Team.HUNTER ? 'Hunter' : 'Runner'}
-          tone={myTeam === Team.HUNTER ? 'hunter' : 'runner'}
-        />
-        <AppText variant="caption" tone="muted">
-          {hiding ? 'The hunt starts in' : 'Time left'}
-        </AppText>
+        <View style={styles.phase}>
+          <Badge
+            label={myTeam === Team.HUNTER ? 'Hunter' : 'Runner'}
+            tone={myTeam === Team.HUNTER ? 'hunter' : 'runner'}
+          />
+          <AppText variant="caption" tone="muted">
+            {hiding ? 'The hunt starts in' : 'Time left'}
+          </AppText>
+        </View>
+        {action}
       </View>
       <AppText variant="title" accessibilityLabel="Countdown">
         {remaining === null ? '--:--' : formatCountdown(remaining)}
@@ -54,6 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  phase: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stats: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -45,9 +45,6 @@ export function CatchPanel({
         onPress={() => setCatching(true)}
         accessibilityHint="Type the code the runner you tagged shows you"
       />
-      <AppText variant="caption" tone="muted">
-        Tag a runner, then type the code on their screen.
-      </AppText>
       {runners.length === 0 ? (
         <AppText tone="muted">Nobody is free.</AppText>
       ) : (

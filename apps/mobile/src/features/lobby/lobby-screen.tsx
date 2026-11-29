@@ -1,4 +1,4 @@
-import { LOBBY_LOCATION, type MatchDto, Team } from '@manhunt/types';
+import { type MatchDto, Team } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -148,16 +148,17 @@ export function LobbyScreen() {
   );
 
   return (
-    <Screen scroll footer={isHost ? hostFooter : guestFooter}>
+    <Screen
+      scroll
+      edges={['top', 'bottom']}
+      footer={isHost ? hostFooter : guestFooter}
+    >
       <InviteCodeCard code={match.joinCode} />
 
       <LocationAccessNotice askMessage="Everyone shares their location in the lobby, so the match can start around the host." />
 
       <View style={styles.section}>
         <SectionTitle>{`Players · ${match.players.length}`}</SectionTitle>
-        <AppText variant="caption" tone="muted">
-          {`Everyone starts together: gather within ${LOBBY_LOCATION.gatherRadiusMeters} m of the host.`}
-        </AppText>
         {[Team.HUNTER, Team.RUNNER].map((team) => (
           <TeamSection
             key={team}

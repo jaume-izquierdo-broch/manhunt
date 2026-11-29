@@ -4,13 +4,15 @@ import {
   MatchStatus,
   Team,
 } from '@manhunt/types';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { Banner, type BannerTone, spacing, useThemeColors } from '@/ui';
 import { CatchCodeCard } from './components/catch-code-card';
 import { CatchPanel } from './components/catch-panel';
+import { EndMatchButton } from './components/end-match-button';
 import { MatchHud } from './components/match-hud';
 import { MatchMap, type MapMarkerData } from './components/match-map';
 import { HidingOverlay } from './components/hiding-overlay';
@@ -46,6 +48,12 @@ export function PlayScreen() {
   const now = useServerNow(state.clockOffsetMs);
   const c = useThemeColors();
 
+  // Leaving this screen would stop sharing my position: Android's back does nothing here.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, []);
+
   const me = state.me;
   const area = match.playArea; // set when the match starts
   if (!me || !area) return null;
@@ -62,12 +70,21 @@ export function PlayScreen() {
       />
 
       <SafeAreaView
-        edges={['bottom']}
+        edges={['top', 'bottom']}
         style={[StyleSheet.absoluteFill, styles.layer]}
         pointerEvents="box-none"
       >
         <View style={styles.top} pointerEvents="box-none">
-          <MatchHud match={match} myTeam={me.team} now={now} />
+          <MatchHud
+            match={match}
+            myTeam={me.team}
+            now={now}
+            action={
+              match.hostId === me.userId ? (
+                <EndMatchButton matchId={match.id} />
+              ) : null
+            }
+          />
           {buildNotices(state, match, now, connected).map((notice) => (
             <Banner
               key={notice.key}

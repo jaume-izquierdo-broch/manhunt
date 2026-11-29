@@ -75,12 +75,62 @@ describe('ResultsScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('when the match ends, everyone sees who won and what happened', async () => {
-    showMatch(match({ status: 'FINISHED', winnerTeam: 'RUNNER' }), 'ana');
+  it('when time runs out, the runners win and each side is told so', async () => {
+    const ended = match({ status: 'FINISHED', winnerTeam: 'RUNNER' });
+    showMatch(ended, 'ana');
     await renderWithQueryClient(<ResultsScreen />);
 
-    expect(screen.getByText('Runners win!')).toBeOnTheScreen();
+    expect(screen.getByText('You win! 🎉')).toBeOnTheScreen();
+    expect(screen.getByText('The runners win')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Time ran out with 1 runner still free.'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Caught by host')).toBeOnTheScreen();
     expect(screen.getByText('Survived')).toBeOnTheScreen();
+
+    // Hunters are listed first, as in the lobby
+    const labels = screen.getAllByText(/^(Hunters|Runners)$/);
+    expect(labels.map((l) => l.props.children)).toEqual(['Hunters', 'Runners']);
+    expect(screen.getByText('Winners')).toBeOnTheScreen();
+
+    showMatch(ended, 'host');
+    await renderWithQueryClient(<ResultsScreen />);
+    expect(screen.getByText('You lose')).toBeOnTheScreen();
+  });
+
+  it('when every runner is caught, the hunters win', async () => {
+    const live = match({});
+    showMatch(
+      {
+        ...live,
+        status: 'FINISHED',
+        winnerTeam: 'HUNTER',
+        endedAt: '2026-01-01T10:41:00.000Z',
+        players: live.players.map((p) =>
+          p.userId === 'bob'
+            ? { ...p, status: 'CAUGHT' as const, caughtBy: 'host' }
+            : p,
+        ),
+      },
+      'host',
+    );
+    await renderWithQueryClient(<ResultsScreen />);
+
+    expect(screen.getByText('You win! 🎉')).toBeOnTheScreen();
+    expect(screen.getByText('The hunters win')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Every runner was caught after 40 min of hunt.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('when the host ends it early, nobody wins', async () => {
+    showMatch(match({ status: 'FINISHED', winnerTeam: null }), 'ana');
+    await renderWithQueryClient(<ResultsScreen />);
+
+    expect(screen.getByText('Match ended')).toBeOnTheScreen();
+    expect(
+      screen.getByText('The host ended the match early. Nobody wins.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Winners')).toBeNull();
   });
 });

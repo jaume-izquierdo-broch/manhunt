@@ -4,7 +4,7 @@ import { AppText } from '@/ui';
 import { useMatch } from '../match.store';
 import { useEndMatch } from '../match.queries';
 
-/** In the header, for the host: calls the match off. Nobody wins. */
+/** For the host, on the match HUD: calls the match off. Nobody wins. */
 export function EndMatchButton({ matchId }: { matchId: string }) {
   const end = useEndMatch(matchId);
 
@@ -37,7 +37,7 @@ export function EndMatchButton({ matchId }: { matchId: string }) {
       onPress={confirm}
     >
       <AppText variant="label" tone="danger">
-        End
+        End match
       </AppText>
     </Pressable>
   );

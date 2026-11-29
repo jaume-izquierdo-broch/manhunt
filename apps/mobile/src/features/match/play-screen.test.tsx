@@ -1,12 +1,7 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { makeMatch, player } from '@/test-utils/fixtures';
-import { showMatch } from '@/test-utils/stores';
+import { renderWithQueryClient, showMatch } from '@/test-utils/stores';
 import { PlayScreen } from './play-screen';
 
 const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString();
@@ -32,10 +27,18 @@ function renderAs(
   extra: Parameters<typeof showMatch>[2] = {},
 ) {
   showMatch(match, userId, extra);
-  return render(<PlayScreen />);
+  return renderWithQueryClient(<PlayScreen />);
 }
 
 describe('PlayScreen', () => {
+  it('only the host can end the match, from the HUD', async () => {
+    await renderAs('host', liveMatch('ACTIVE'));
+    expect(screen.getByRole('button', { name: 'End match' })).toBeOnTheScreen();
+
+    await renderAs('ana', liveMatch('ACTIVE'));
+    expect(screen.queryByRole('button', { name: 'End match' })).toBeNull();
+  });
+
   it('hides the map from hunters during the hiding phase', async () => {
     await renderAs('host', liveMatch('HIDING'));
 
@@ -54,9 +57,6 @@ describe('PlayScreen', () => {
   it('lets hunters catch whoever they tagged, by their code', async () => {
     const catchRunner = jest.fn().mockResolvedValue({});
     await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
-    expect(
-      screen.getByText('Tag a runner, then type the code on their screen.'),
-    ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Catch' }));
     expect(await screen.findByText('Catch a runner')).toBeOnTheScreen();
@@ -150,7 +150,7 @@ describe('PlayScreen', () => {
   it('warns when the connection drops', async () => {
     showMatch(liveMatch('ACTIVE'), 'ana');
     useRealtime.setState({ status: 'reconnecting' });
-    await render(<PlayScreen />);
+    await renderWithQueryClient(<PlayScreen />);
 
     expect(
       screen.getByText('Connection lost. Reconnecting…'),
