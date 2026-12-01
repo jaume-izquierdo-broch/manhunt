@@ -49,6 +49,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "eas-build-post-install": "pnpm --filter @manhunt/types build",
     "lint": "eslint .",
     "check-types": "tsc --noEmit",
     "test": "jest",
