@@ -186,7 +186,7 @@ What a build needs:
 
 | Variable                      | Where                                                                                   | Value                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`         | `eas.json` (`base` profile): it goes inside the app, so it's public                     | The API, always `https://`. Now a placeholder, `https://api.example.com`      |
+| `EXPO_PUBLIC_API_URL`         | `eas.json` (`base` profile): it goes inside the app, so it's public                     | The API, always `https://`: `https://api.manhunt.run`                         |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | The EAS environment named like the profile (expo.dev → project → Environment variables) | Google Maps key with **Maps SDK for Android** enabled, restricted to this app |
 
 A build without them, or still with the placeholder, stops with an error instead of making an app that can't connect or whose map crashes. iOS uses Apple Maps and needs no key, but it needs a paid Apple Developer account.

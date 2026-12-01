@@ -54,7 +54,7 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 
 ## Production
 
-**Server.** Any Linux machine with Docker and a public IP (a small VPS is enough), and a domain whose DNS `A` record points to it, such as `api.example.com`.
+**Server.** Any Linux machine with Docker and a public IP (a small VPS is enough), and a domain whose DNS `A` record points to it, here `api.manhunt.run`.
 
 1. Copy `docker-compose.yml` and `Caddyfile` to the server, next to a `.env` made from `.env.example`. In that `.env`, set `API_DOMAIN`, strong `DB_PASSWORD` and `REDIS_PASSWORD`, and `API_IMAGE=ghcr.io/<owner>/manhunt-api:latest`.
 2. `docker compose --profile prod up -d`: Postgres, Redis, the API (it applies migrations on startup) and Caddy, the only service open to the internet. Caddy gets the HTTPS certificate for `API_DOMAIN` by itself (ports 80 and 443 must be open).

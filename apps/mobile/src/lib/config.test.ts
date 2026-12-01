@@ -4,12 +4,12 @@ describe('resolveApiUrl', () => {
   it('uses EXPO_PUBLIC_API_URL when set, without a trailing slash', () => {
     expect(
       resolveApiUrl({
-        envUrl: 'https://api.manhunt.app/',
+        envUrl: 'https://api.manhunt.run/',
         port: 3000,
         hostUri: '192.168.1.20:8081',
         platform: 'ios',
       }),
-    ).toBe('https://api.manhunt.app');
+    ).toBe('https://api.manhunt.run');
   });
 
   it('in development, points at the machine serving Metro', () => {
