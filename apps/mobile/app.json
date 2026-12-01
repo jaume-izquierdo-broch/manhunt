@@ -29,6 +29,7 @@
       "expo-router",
       "expo-font",
       "expo-status-bar",
+      "expo-build-properties",
       [
         "expo-splash-screen",
         {
