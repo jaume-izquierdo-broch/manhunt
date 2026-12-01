@@ -46,6 +46,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8261cebf-ae83-4cd4-afc2-a911187c6f47"
+      }
+    },
+    "owner": "dynamo06"
   }
 }
