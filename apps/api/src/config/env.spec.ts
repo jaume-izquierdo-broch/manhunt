@@ -1,4 +1,4 @@
-import { loadEnv, parseCorsOrigin } from './env.js';
+import { loadEnv } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
@@ -30,15 +30,19 @@ describe('loadEnv', () => {
   });
 });
 
-describe('parseCorsOrigin', () => {
-  it('"*" allows every origin', () => {
-    expect(parseCorsOrigin('*')).toBe(true);
+describe('CORS_ORIGIN', () => {
+  it('defaults to every origin', () => {
+    expect(loadEnv(base).CORS_ORIGIN).toBe(true);
   });
 
-  it('splits a comma-separated list', () => {
-    expect(parseCorsOrigin('https://a.com, https://b.com')).toEqual([
-      'https://a.com',
-      'https://b.com',
-    ]);
+  it('"*" allows every origin', () => {
+    expect(loadEnv({ ...base, CORS_ORIGIN: '*' }).CORS_ORIGIN).toBe(true);
+  });
+
+  it('splits a comma-separated list, ignoring spaces and empty entries', () => {
+    expect(
+      loadEnv({ ...base, CORS_ORIGIN: 'https://a.com, https://b.com,' })
+        .CORS_ORIGIN,
+    ).toEqual(['https://a.com', 'https://b.com']);
   });
 });

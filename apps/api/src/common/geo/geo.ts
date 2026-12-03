@@ -5,7 +5,7 @@ export interface LatLng {
   lng: number;
 }
 
-/** Great-circle distance in meters (haversine formula). */
+/** Great-circle distance in meters (haversine, spherical Earth). */
 export function distanceMeters(a: LatLng, b: LatLng): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);

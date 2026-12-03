@@ -1,11 +1,7 @@
 import { Inject } from '@nestjs/common';
 import { z } from 'zod';
 
-const booleanFromString = z
-  .enum(['true', 'false', '1', '0'])
-  .transform((v) => v === 'true' || v === '1');
-
-/** Environment variables, validated once at startup: the API refuses to start if any is invalid. */
+/** Validated once at startup: the API refuses to start if anything is invalid. */
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -14,13 +10,13 @@ export const envSchema = z.object({
 
   DATABASE_URL: z.url(),
   DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
-  RUN_MIGRATIONS: booleanFromString.default(true),
+  RUN_MIGRATIONS: z.stringbool().default(true),
 
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().int().positive().default(6379),
   REDIS_PASSWORD: z.string().optional(),
 
-  /** A session expires after this long WITHOUT being used (every request extends it). */
+  /** Sliding: every request extends the session. */
   SESSION_TTL_SECONDS: z.coerce
     .number()
     .int()
@@ -30,16 +26,25 @@ export const envSchema = z.object({
   /** Time a player outside the play area has to come back before they're out. */
   AREA_GRACE_SECONDS: z.coerce.number().int().positive().default(60),
 
-  /** Comma-separated list of allowed origins, or "*". Only affects browser clients. */
-  CORS_ORIGIN: z.string().default('*'),
+  /** "*" → true (any origin), else a comma-separated list. Browsers only. */
+  CORS_ORIGIN: z
+    .string()
+    .default('*')
+    .transform((v) =>
+      v.trim() === '*'
+        ? true
+        : v
+            .split(',')
+            .map((o) => o.trim())
+            .filter((o) => Boolean(o)),
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
-/** DI token for the validated environment. */
+/** DI token for the validated env, provided by ConfigModule. */
 export const ENV = Symbol('ENV');
-
-/** Usage: `constructor(@InjectEnv() env: Env)`. */
+/** `constructor(@InjectEnv() env: Env)` */
 export const InjectEnv = () => Inject(ENV);
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -53,20 +58,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return parsed.data;
 }
 
-/** Loads `.env` when present. In Docker and CI the variables come from the environment. */
+/** Loads `.env` if present (in Docker and CI there is none). */
 export function loadDotEnvFile(path = '.env'): void {
   try {
     process.loadEnvFile(path);
-  } catch {
-    // No .env file: nothing to load.
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-}
-
-/** "*" allows every origin; otherwise a comma-separated list. */
-export function parseCorsOrigin(value: string): string[] | boolean {
-  if (value.trim() === '*') return true;
-  return value
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
 }

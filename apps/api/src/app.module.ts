@@ -11,12 +11,11 @@ import { RealtimeModule } from './modules/realtime/realtime.module.js';
 
 @Module({
   imports: [
-    // Global infrastructure
     ConfigModule,
     DatabaseModule,
     RedisModule,
     RealtimeModule,
-    // Features
+
     AuthModule,
     HealthModule,
     MatchesModule,
