@@ -520,6 +520,30 @@ describe('live match', () => {
     expect(ended.body).toMatchObject({ status: 'FINISHED', winnerTeam: null });
   });
 
+  it('a finished match frees its join code for a new lobby', async () => {
+    const { match: old, seat } = await liveMatchWith(['host'], ['runner']);
+    const otherHost = await t.register('host');
+    const fresh = (await otherHost.api.post('/lobbies', {}).expect(201))
+      .body as MatchDto;
+    // Codes are random, so force the collision.
+    const reuseCode = () =>
+      t.query('update matches set join_code = $1 where id = $2', [
+        old.joinCode,
+        fresh.id,
+      ]);
+
+    await expect(reuseCode()).rejects.toThrow(/matches_join_code_uq/);
+
+    await seat('host').player.api.post(`/matches/${old.id}/end`).expect(200);
+    await reuseCode();
+
+    const guest = await t.register('guest');
+    const joined = await guest.api
+      .post('/lobbies/join', { joinCode: old.joinCode })
+      .expect(200);
+    expect((joined.body as MatchDto).id).toBe(fresh.id);
+  });
+
   it('pings reveal the runners to the hunters, the first as the hunt begins', async () => {
     const { runner, hunterSocket, runnerSocket, match, reveals } =
       await startedMatch(15);

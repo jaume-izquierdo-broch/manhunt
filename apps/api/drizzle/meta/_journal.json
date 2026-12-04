@@ -43,6 +43,13 @@
       "when": 1795912596047,
       "tag": "0005_caught_runners_hunt",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796384990652,
+      "tag": "0006_join_code_unique_while_open",
+      "breakpoints": true
     }
   ]
 }

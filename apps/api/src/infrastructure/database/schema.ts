@@ -74,7 +74,10 @@ export const matches = pgTable(
     endedAt: timestamptz('ended_at'),
   },
   (t) => [
-    uniqueIndex('matches_join_code_uq').on(t.joinCode),
+    // Unique among unfinished matches only: finished ones free their code.
+    uniqueIndex('matches_join_code_uq')
+      .on(t.joinCode)
+      .where(sql`${t.status} <> 'FINISHED'`),
     index('matches_status_idx').on(t.status),
     check(
       'matches_status_ck',

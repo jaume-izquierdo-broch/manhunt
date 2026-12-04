@@ -62,9 +62,13 @@ export class MatchesRepository {
     return this.db.query.matches.findFirst({ where: eq(matches.id, matchId) });
   }
 
+  /** Finished matches free their code (see `matches_join_code_uq`), so they're skipped. */
   findByJoinCode(joinCode: string): Promise<MatchRow | undefined> {
     return this.db.query.matches.findFirst({
-      where: eq(matches.joinCode, joinCode),
+      where: and(
+        eq(matches.joinCode, joinCode),
+        inArray(matches.status, [...OPEN_MATCH_STATUSES]),
+      ),
     });
   }
 

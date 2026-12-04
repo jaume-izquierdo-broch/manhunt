@@ -3,9 +3,11 @@ import { Test } from '@nestjs/testing';
 import type { AuthResponse } from '@manhunt/types';
 import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
+import type pg from 'pg';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { setupApp } from '../../src/app.setup.js';
+import { PG_POOL } from '../../src/infrastructure/database/database.tokens.js';
 import { type ClientSocket, connectSocket } from './socket.js';
 
 export const PASSWORD = 'correct-horse-battery';
@@ -89,6 +91,10 @@ export function useTestApp() {
     /** An HTTP client without a token. */
     anonymous: () => apiClient(app),
     connect,
+
+    /** Raw SQL, to set up states the API can't reach on demand. */
+    query: (text: string, params: unknown[] = []) =>
+      app.get<pg.Pool>(PG_POOL).query(text, params),
 
     /** Registers a new user and returns their token, an HTTP client and a socket connector. */
     async register(prefix = 'user'): Promise<TestPlayer> {
