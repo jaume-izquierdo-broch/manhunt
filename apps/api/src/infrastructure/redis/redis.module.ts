@@ -3,20 +3,21 @@ import { Redis, type RedisOptions } from 'ioredis';
 import { ENV, type Env } from '../../config/env.js';
 import { InjectRedis, REDIS, REDIS_OPTIONS } from './redis.tokens.js';
 
-export function redisOptionsFromEnv(env: Env): RedisOptions {
-  return {
-    host: env.REDIS_HOST,
-    port: env.REDIS_PORT,
-    password: env.REDIS_PASSWORD || undefined,
-    // Required by BullMQ; also fine for the other clients.
-    maxRetriesPerRequest: null,
-  };
-}
-
 @Global()
 @Module({
   providers: [
-    { provide: REDIS_OPTIONS, inject: [ENV], useFactory: redisOptionsFromEnv },
+    {
+      provide: REDIS_OPTIONS,
+      inject: [ENV],
+      useFactory: (env: Env): RedisOptions => {
+        return {
+          host: env.REDIS_HOST,
+          port: env.REDIS_PORT,
+          password: env.REDIS_PASSWORD || undefined,
+          maxRetriesPerRequest: null,
+        };
+      },
+    },
     {
       provide: REDIS,
       inject: [REDIS_OPTIONS],
