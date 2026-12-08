@@ -73,5 +73,5 @@ export function LobbyLocation({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  text: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
+  text: { flexShrink: 1, fontSize: 14, lineHeight: 19 },
 });

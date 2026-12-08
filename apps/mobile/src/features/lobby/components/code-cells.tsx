@@ -10,10 +10,13 @@ export function CodeCells({
   code,
   active,
   invalid = false,
+  small = false,
 }: {
   code: string;
   active?: number;
   invalid?: boolean;
+  /** Squarer and lighter, for showing a code rather than typing it. */
+  small?: boolean;
 }) {
   const c = useThemeColors();
   return (
@@ -38,6 +41,7 @@ export function CodeCells({
             <View
               style={[
                 styles.cell,
+                small && styles.smallCell,
                 {
                   backgroundColor: char ? c.surfaceAlt : 'transparent',
                   borderColor:
@@ -47,7 +51,9 @@ export function CodeCells({
               ]}
             >
               {char ? (
-                <AppText style={styles.char}>{char}</AppText>
+                <AppText style={[styles.char, small && styles.smallChar]}>
+                  {char}
+                </AppText>
               ) : isActive ? (
                 <View style={[styles.caret, { backgroundColor: accent }]} />
               ) : null}
@@ -78,6 +84,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  smallCell: { aspectRatio: 1, borderRadius: radius.md },
+  smallChar: { fontSize: 26, lineHeight: 30 },
   char: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40 },
   caret: { width: 2, height: 26, borderRadius: 1 },
 });

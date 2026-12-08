@@ -28,7 +28,7 @@ export function PlayerRow({
       <View style={out && styles.faded}>
         <Avatar
           name={player.username}
-          size={44}
+          size={38}
           outline
           color={player.team === Team.HUNTER ? 'hunter' : 'runner'}
         />
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, gap: 2 },
   name: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  username: { flexShrink: 1, fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  username: { flexShrink: 1, fontSize: 16, fontWeight: '700', lineHeight: 22 },
   out: { textDecorationLine: 'line-through' },
   faded: { opacity: 0.4 },
   actions: { flexDirection: 'row', gap: 6 },

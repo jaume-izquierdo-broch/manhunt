@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { AppText, Button, Card, radius, spacing } from '@/ui';
+import { AppText, Button, Card, spacing } from '@/ui';
 import { CodeCells } from './code-cells';
 
 const COPIED_FOR_MS = 2_000;
@@ -35,7 +35,7 @@ export function InviteCodeCard({ code }: { code: string }) {
         accessibilityRole="button"
         accessibilityLabel={`Code ${code}. Tap to copy`}
       >
-        <CodeCells code={code} />
+        <CodeCells code={code} small />
       </Pressable>
 
       <View style={styles.actions}>
@@ -43,6 +43,8 @@ export function InviteCodeCard({ code }: { code: string }) {
           title={copied ? 'Copied' : 'Copy code'}
           icon={copied ? 'checkmark' : 'copy-outline'}
           variant="secondary"
+          compact
+          pill
           onPress={() => void copy()}
           style={styles.action}
         />
@@ -50,6 +52,8 @@ export function InviteCodeCard({ code }: { code: string }) {
           title="Share"
           icon="share-outline"
           variant="secondary"
+          compact
+          pill
           onPress={() => void share()}
           style={styles.action}
         />
@@ -60,6 +64,6 @@ export function InviteCodeCard({ code }: { code: string }) {
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md, borderRadius: 28 },
-  actions: { flexDirection: 'row', gap: spacing.md },
-  action: { flex: 1, borderRadius: radius.lg },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
 });

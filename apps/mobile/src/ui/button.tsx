@@ -35,6 +35,8 @@ export interface ButtonProps {
   /** An icon before the title (or after it, with `iconAfter`). */
   icon?: IconName;
   iconAfter?: boolean;
+  /** Tinted with this color (text, icon and border), instead of the variant's. */
+  tint?: keyof ThemeColors;
   style?: ViewStyle;
   /** Defaults to the title; for when the title alone is ambiguous ("Switch"). */
   accessibilityLabel?: string;
@@ -52,6 +54,7 @@ export function Button({
   large = false,
   icon,
   iconAfter = false,
+  tint,
   style,
   accessibilityLabel,
   accessibilityHint,
@@ -85,13 +88,14 @@ export function Button({
           : variant === 'ghost'
             ? 'primary'
             : 'default';
-  const iconColor = {
-    inverse: 'background',
-    onPrimary: 'onPrimary',
-    primary: 'primary',
-    danger: 'danger',
-    default: 'text',
-  }[tone] as keyof ThemeColors;
+  const iconColor = (tint ??
+    {
+      inverse: 'background',
+      onPrimary: 'onPrimary',
+      primary: 'primary',
+      danger: 'danger',
+      default: 'text',
+    }[tone]) as keyof ThemeColors;
 
   return (
     <Pressable
@@ -106,6 +110,7 @@ export function Button({
         compact && styles.compact,
         pill && styles.pill,
         large && styles.large,
+        compact && pill && styles.compactPill,
         {
           backgroundColor: background,
           ...(variant === 'dangerSoft' && {
@@ -115,6 +120,12 @@ export function Button({
           ...(variant === 'secondary' && {
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: c.border,
+          }),
+          ...(tint && {
+            // 8-digit hex: "1F" = 12%, "66" = 40% opacity.
+            backgroundColor: `${c[tint]}1F`,
+            borderWidth: 1,
+            borderColor: `${c[tint]}66`,
           }),
           opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
         },
@@ -131,7 +142,7 @@ export function Button({
           <AppText
             variant="label"
             tone={tone}
-            style={large && styles.largeTitle}
+            style={[large && styles.largeTitle, tint && { color: c[tint] }]}
           >
             {title}
           </AppText>
@@ -161,6 +172,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pill: { borderRadius: radius.pill, minHeight: 40 },
+  compactPill: { minHeight: 34 },
   large: { minHeight: 56, borderRadius: radius.lg },
   largeTitle: { fontSize: 17, lineHeight: 22 },
 });

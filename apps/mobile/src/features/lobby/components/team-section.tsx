@@ -19,12 +19,14 @@ const TEAMS = {
     icon: 'eye-outline' as IconName,
     color: 'hunter',
     moveTo: 'Move to runners',
+    other: 'runner',
   },
   [Team.RUNNER]: {
     title: 'Runners',
     icon: 'walk-outline' as IconName,
     color: 'runner',
     moveTo: 'Move to hunters',
+    other: 'hunter',
   },
 } as const;
 
@@ -57,7 +59,7 @@ export function TeamSection({
   return (
     <View style={styles.team}>
       <View style={styles.header}>
-        <IconBadge name={info.icon} color={info.color} size={44} solid />
+        <IconBadge name={info.icon} color={info.color} size={32} solid />
         <AppText style={styles.title}>{info.title}</AppText>
         <AppText
           tone="muted"
@@ -92,6 +94,8 @@ export function TeamSection({
                       title="Switch"
                       icon="swap-horizontal"
                       variant="secondary"
+                      // The color of the team it moves them to.
+                      tint={info.other}
                       compact
                       pill
                       accessibilityLabel={`${info.moveTo}: ${player.username}`}
@@ -122,11 +126,11 @@ export function TeamSection({
 const styles = StyleSheet.create({
   team: { gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  title: { flex: 1, fontSize: 16, fontWeight: '700', lineHeight: 22 },
   count: {
     fontFamily: fonts.display,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: 20,
+    lineHeight: 24,
     minWidth: 20,
     textAlign: 'right',
   },

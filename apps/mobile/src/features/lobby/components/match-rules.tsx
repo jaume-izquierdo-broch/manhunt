@@ -90,7 +90,7 @@ export function MatchRules({
               name={rule.icon}
               color={rule.color}
               iconColor={rule.iconColor}
-              size={44}
+              size={36}
               solid
             />
             <View style={styles.text}>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: spacing.lg,
+    rowGap: spacing.md,
     columnGap: spacing.md,
   },
   rule: {
@@ -161,6 +161,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   text: { flexShrink: 1 },
   value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  valueText: { fontSize: 20, fontWeight: '700', lineHeight: 24 },
-  label: { fontSize: 15, lineHeight: 20 },
+  valueText: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  label: { fontSize: 14, lineHeight: 18 },
 });
