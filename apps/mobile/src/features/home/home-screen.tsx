@@ -86,8 +86,8 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: {
-    paddingHorizontal: spacing.xl - 4,
-    paddingTop: spacing.xl,
+    // Same padding as Screen, so the header sits where it does on every other page.
+    padding: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.xxl,
   },
