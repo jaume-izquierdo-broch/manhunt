@@ -17,7 +17,10 @@ export default function AppLayout() {
         name="index"
         options={{ title: 'Manhunt', headerShown: false }}
       />
-      <Stack.Screen name="join" options={{ title: 'Join a match' }} />
+      <Stack.Screen
+        name="join"
+        options={{ title: 'Join a match', headerShown: false }}
+      />
       {/* The match brings its own exits (leave, close, back to home). */}
       <Stack.Screen
         name="match/[id]"

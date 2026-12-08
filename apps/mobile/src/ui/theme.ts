@@ -23,6 +23,8 @@ export const colors = {
   runner: '#30A46C',
   /** The ping step in the rules. */
   ping: '#E93D82',
+  /** The play area in the rules. */
+  area: '#3E63DD',
   warning: '#FFC53D',
   /** For text and borders; solid buttons use `destructive`. */
   danger: '#FF6369',

@@ -1,21 +1,58 @@
 import { JOIN_CODE_LENGTH, joinLobbySchema } from '@manhunt/types';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 import { validateForm } from '@/lib/forms';
-import { AppText, Banner, Button, Screen, TextField } from '@/ui';
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  Icon,
+  PageHeader,
+  Screen,
+  radius,
+  spacing,
+} from '@/ui';
 import {
   goToMatch,
   handleMatchEntryError,
 } from '@/features/match/match-navigation';
 import { ensurePreciseLocation } from '@/features/location/location-access.store';
+import { CodeCells } from './components/code-cells';
 import { useJoinLobby } from './lobby.queries';
+
+/** Codes only have letters and digits; anything else (spaces, dashes) is dropped. */
+const cleanCode = (text: string) =>
+  text
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, JOIN_CODE_LENGTH);
 
 export function JoinLobbyScreen() {
   const router = useRouter();
   const join = useJoinLobby();
+  const input = useRef<TextInputInstance>(null);
   const [code, setCode] = useState('');
+  const [focused, setFocused] = useState(true);
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+
+  const changeCode = (text: string) => {
+    setCode(cleanCode(text));
+    setFieldError(undefined);
+  };
+
+  const paste = async () => {
+    changeCode(await Clipboard.getStringAsync());
+    input.current?.focus();
+  };
 
   const submit = async () => {
     const result = validateForm(joinLobbySchema, { joinCode: code });
@@ -32,30 +69,96 @@ export function JoinLobbyScreen() {
     }
   };
 
+  // The box being typed into; none once the code is complete.
+  const active =
+    focused && code.length < JOIN_CODE_LENGTH ? code.length : undefined;
+
   return (
     <Screen
-      footer={<Button title="Join" onPress={submit} loading={join.isPending} />}
+      scroll
+      edges={['top', 'bottom']}
+      footer={
+        <Button
+          title="Join match"
+          icon="arrow-forward"
+          iconAfter
+          large
+          onPress={() => void submit()}
+          loading={join.isPending}
+        />
+      }
     >
-      <AppText tone="muted">
-        Ask the host for the {JOIN_CODE_LENGTH}-character code.
-      </AppText>
-      <TextField
-        label="Lobby code"
-        value={code}
-        onChangeText={(text) => {
-          setCode(text.toUpperCase());
-          setFieldError(undefined);
-        }}
-        error={fieldError}
-        placeholder="ABC234"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={JOIN_CODE_LENGTH}
-        autoFocus
-        returnKeyType="go"
-        onSubmitEditing={submit}
-      />
+      <PageHeader title="Join a match" onBack={() => router.back()} />
+
+      <Card style={styles.card}>
+        <View style={styles.heading}>
+          <AppText variant="eyebrow" tone="muted">
+            LOBBY CODE
+          </AppText>
+          <AppText tone="muted">
+            Ask the host for the {JOIN_CODE_LENGTH}-character code.
+          </AppText>
+        </View>
+
+        <View>
+          <CodeCells code={code} active={active} invalid={!!fieldError} />
+          {/* Invisible, on top of the boxes: tapping them types here. */}
+          <TextInput
+            ref={input}
+            value={code}
+            onChangeText={changeCode}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            accessibilityLabel="Lobby code"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            maxLength={JOIN_CODE_LENGTH}
+            autoFocus
+            caretHidden
+            contextMenuHidden
+            returnKeyType="go"
+            onSubmitEditing={() => void submit()}
+            style={styles.input}
+          />
+        </View>
+        {fieldError ? (
+          <AppText variant="caption" tone="danger">
+            {fieldError}
+          </AppText>
+        ) : null}
+
+        <Button
+          title="Paste code"
+          icon="clipboard-outline"
+          variant="secondary"
+          onPress={() => void paste()}
+          style={styles.paste}
+        />
+      </Card>
+
+      <View style={styles.hint}>
+        <Icon name="information-circle-outline" size={20} color="textMuted" />
+        <AppText tone="muted" style={styles.hintText}>
+          The code mixes letters and numbers, like ABC234.
+        </AppText>
+      </View>
+
       {error ? <Banner tone="danger" message={error} /> : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 28, padding: spacing.xl - 4, gap: spacing.lg },
+  heading: { gap: spacing.xs },
+  input: { ...StyleSheet.absoluteFill, opacity: 0, color: 'transparent' },
+  paste: { alignSelf: 'flex-start', borderRadius: radius.lg },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  hintText: { flex: 1, fontSize: 15, lineHeight: 20 },
+});

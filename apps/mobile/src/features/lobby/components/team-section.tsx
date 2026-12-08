@@ -3,13 +3,12 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   AppText,
-  Card,
+  Button,
+  fonts,
   IconBadge,
-  IconButton,
   type IconName,
   radius,
   spacing,
-  useThemeColors,
 } from '@/ui';
 import { PlayerRow } from '@/features/match/components/player-row';
 import { countOf } from '@/lib/format';
@@ -23,7 +22,7 @@ const TEAMS = {
   },
   [Team.RUNNER]: {
     title: 'Runners',
-    icon: 'footsteps-outline' as IconName,
+    icon: 'walk-outline' as IconName,
     color: 'runner',
     moveTo: 'Move to hunters',
   },
@@ -35,12 +34,14 @@ export interface TeamSectionProps {
   userId: string;
   hostId: string;
   detailOf?: (player: PlayerDto) => ReactNode;
-  /** Host-only actions. Without them, the list is read-only. */
+  /** Moves a player to the other team, for those `canSwitch` allows. */
   onSwitchTeam?: (player: PlayerDto) => void;
+  canSwitch?: (player: PlayerDto) => boolean;
+  /** Host only. The host can't kick themself. */
   onKick?: (player: PlayerDto) => void;
 }
 
-/** One team in the lobby, with the host's controls next to each player. */
+/** One team in the lobby, with the actions allowed next to each player. */
 export function TeamSection({
   team,
   players,
@@ -48,86 +49,90 @@ export function TeamSection({
   hostId,
   detailOf,
   onSwitchTeam,
+  canSwitch = () => true,
   onKick,
 }: TeamSectionProps) {
-  const c = useThemeColors();
   const info = TEAMS[team];
 
   return (
-    <Card>
+    <View style={styles.team}>
       <View style={styles.header}>
-        <IconBadge name={info.icon} color={info.color} size={32} />
-        <AppText variant="label" style={styles.title}>
-          {info.title}
+        <IconBadge name={info.icon} color={info.color} size={44} solid />
+        <AppText style={styles.title}>{info.title}</AppText>
+        <AppText
+          tone="muted"
+          style={styles.count}
+          accessibilityLabel={countOf(players.length, 'player')}
+        >
+          {players.length}
         </AppText>
-        <View style={[styles.count, { backgroundColor: c.surfaceAlt }]}>
-          <AppText
-            variant="caption"
-            tone="muted"
-            accessibilityLabel={countOf(players.length, 'player')}
-          >
-            {players.length}
-          </AppText>
-        </View>
       </View>
 
       {players.length === 0 ? (
-        <View style={[styles.empty, { borderColor: c.border }]}>
-          <AppText variant="caption" tone="muted">
-            Nobody yet
-          </AppText>
-        </View>
+        <AppText tone="muted" style={styles.empty}>
+          Nobody yet
+        </AppText>
       ) : null}
 
-      {players.map((player) => (
-        <PlayerRow
-          key={player.userId}
-          player={player}
-          isMe={player.userId === userId}
-          isHost={player.userId === hostId}
-          detail={detailOf?.(player)}
-          actions={
-            onSwitchTeam || onKick ? (
-              <>
-                {onSwitchTeam ? (
-                  <IconButton
-                    icon="swap-horizontal"
-                    label={`${info.moveTo}: ${player.username}`}
-                    onPress={() => onSwitchTeam(player)}
-                  />
-                ) : null}
-                {onKick && player.userId !== userId ? (
-                  <IconButton
-                    icon="close"
-                    color="danger"
-                    label={`Kick ${player.username}`}
-                    onPress={() => onKick(player)}
-                  />
-                ) : null}
-              </>
-            ) : undefined
-          }
-        />
-      ))}
-    </Card>
+      {players.map((player) => {
+        const canSwitchThis = !!onSwitchTeam && canSwitch(player);
+        const canKick = !!onKick && player.userId !== userId;
+        return (
+          <PlayerRow
+            key={player.userId}
+            player={player}
+            isMe={player.userId === userId}
+            isHost={player.userId === hostId}
+            detail={detailOf?.(player)}
+            actions={
+              canSwitchThis || canKick ? (
+                <>
+                  {canSwitchThis ? (
+                    <Button
+                      title="Switch"
+                      icon="swap-horizontal"
+                      variant="secondary"
+                      compact
+                      pill
+                      accessibilityLabel={`${info.moveTo}: ${player.username}`}
+                      onPress={() => onSwitchTeam(player)}
+                    />
+                  ) : null}
+                  {canKick ? (
+                    <Button
+                      title="Kick"
+                      icon="person-remove-outline"
+                      variant="dangerSoft"
+                      compact
+                      pill
+                      accessibilityLabel={`Kick ${player.username}`}
+                      onPress={() => onKick(player)}
+                    />
+                  ) : null}
+                </>
+              ) : undefined
+            }
+          />
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  team: { gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1, fontSize: 16 },
+  title: { flex: 1, fontSize: 18, fontWeight: '700', lineHeight: 24 },
   count: {
-    minWidth: 28,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    alignItems: 'center',
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
+    minWidth: 20,
+    textAlign: 'right',
   },
   empty: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.xs,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
   },
 });

@@ -3,50 +3,54 @@ import { StyleSheet, View } from 'react-native';
 import { formatDistance } from '@/lib/format';
 import {
   AppText,
-  Icon,
-  type IconName,
   spacing,
   type TextTone,
   type ThemeColors,
+  useThemeColors,
 } from '@/ui';
 import { readinessOf } from '../readiness';
 
 interface Look {
-  icon: IconName;
   color: keyof ThemeColors;
   tone: TextTone;
   text: string;
 }
 
-/** Under each player in the lobby: whether they're next to the host, ready to start. */
+/**
+ * Under each player in the lobby: whether they're next to the host, ready to
+ * start. Short, to fit next to the host's buttons; only your own line says
+ * what to do.
+ */
 export function LobbyLocation({
   match,
   player,
   now,
+  isMe = false,
 }: {
   match: MatchDto;
   player: PlayerDto;
   now: number;
+  isMe?: boolean;
 }) {
+  const c = useThemeColors();
   const distance = player.lobbyLocation?.distanceFromHostMeters ?? null;
   const look: Look = {
     ready: {
-      icon: 'checkmark-circle' as const,
       color: 'runner' as const,
       tone: 'runner' as const,
       text:
         distance === null
           ? 'Location ready'
-          : `Ready · ${formatDistance(distance)} from the host`,
+          : `Ready · ${formatDistance(distance)}`,
     },
     far: {
-      icon: 'warning' as const,
       color: 'warning' as const,
       tone: 'warning' as const,
-      text: `${formatDistance(distance ?? 0)} away · come closer to the host`,
+      text: isMe
+        ? `${formatDistance(distance ?? 0)} away · come closer to the host`
+        : `${formatDistance(distance ?? 0)} away`,
     },
     noLocation: {
-      icon: 'location-outline' as const,
       color: 'textMuted' as const,
       tone: 'muted' as const,
       text:
@@ -58,8 +62,8 @@ export function LobbyLocation({
 
   return (
     <View style={styles.row}>
-      <Icon name={look.icon} size={14} color={look.color} />
-      <AppText variant="caption" tone={look.tone}>
+      <View style={[styles.dot, { backgroundColor: c[look.color] }]} />
+      <AppText tone={look.tone} style={styles.text}>
         {look.text}
       </AppText>
     </View>
@@ -67,5 +71,7 @@ export function LobbyLocation({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  text: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
 });

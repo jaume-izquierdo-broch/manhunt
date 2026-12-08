@@ -27,6 +27,7 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn(async () => true),
+  getStringAsync: jest.fn(async () => ''),
 }));
 
 jest.mock('expo-location', () => {

@@ -104,10 +104,8 @@ describe('LobbyScreen', () => {
       }),
     );
 
-    expect(screen.getByText('Ready · 12 m from the host')).toBeOnTheScreen();
-    expect(
-      screen.getByText('40 m away · come closer to the host'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Ready · 12 m')).toBeOnTheScreen();
+    expect(screen.getByText('40 m away')).toBeOnTheScreen();
     expect(screen.getByText('No location yet')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Start match' })).toBeDisabled();
   });
@@ -150,7 +148,7 @@ describe('LobbyScreen', () => {
     );
   });
 
-  it('a guest can only leave: no host controls', async () => {
+  it('a guest can leave and switch their own team, nothing else', async () => {
     await renderAs('ana');
 
     expect(
@@ -158,12 +156,42 @@ describe('LobbyScreen', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Start match' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Kick/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Move to/ })).toBeNull();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Move to/ })
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(['Move to hunters: ana']);
     expect(
       screen.queryByRole('button', { name: 'Area radius: 400 m' }),
     ).toBeNull();
+    expect(screen.getByText('Waiting for host to start')).toBeOnTheScreen();
+  });
+
+  it('a guest switches their own team', async () => {
+    lobby.setTeam.mockResolvedValue(balanced);
+    await renderAs('ana');
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Move to hunters: ana' }),
+    );
+    await waitFor(() =>
+      expect(lobby.setTeam).toHaveBeenCalledWith('m1', 'ana', 'HUNTER'),
+    );
+  });
+
+  it('tells a player who is too far to come closer', async () => {
+    await renderAs(
+      'ana',
+      makeMatch({
+        players: [
+          player('host', 'HUNTER', { lobbyLocation: here(null) }),
+          player('ana', 'RUNNER', { lobbyLocation: here(40) }),
+        ],
+      }),
+    );
+
     expect(
-      screen.getByText('Waiting for the host to start the match…'),
+      screen.getByText('40 m away · come closer to the host'),
     ).toBeOnTheScreen();
   });
 

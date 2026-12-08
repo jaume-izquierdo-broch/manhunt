@@ -2,19 +2,12 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import {
-  AppText,
-  Button,
-  Card,
-  spacing,
-  typography,
-  useThemeColors,
-} from '@/ui';
+import { AppText, Button, Card, radius, spacing } from '@/ui';
+import { CodeCells } from './code-cells';
 
 const COPIED_FOR_MS = 2_000;
 
 export function InviteCodeCard({ code }: { code: string }) {
-  const c = useThemeColors();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -34,28 +27,22 @@ export function InviteCodeCard({ code }: { code: string }) {
 
   return (
     <Card style={styles.card}>
-      <AppText variant="label" tone="muted" style={styles.title}>
+      <AppText variant="eyebrow" tone="muted">
         LOBBY CODE
       </AppText>
       <Pressable
-        onPress={copy}
+        onPress={() => void copy()}
         accessibilityRole="button"
         accessibilityLabel={`Code ${code}. Tap to copy`}
-        hitSlop={spacing.sm}
       >
-        <AppText
-          style={[typography.mono, styles.code, { color: c.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {code}
-        </AppText>
+        <CodeCells code={code} />
       </Pressable>
 
       <View style={styles.actions}>
         <Button
           title={copied ? 'Copied' : 'Copy code'}
           icon={copied ? 'checkmark' : 'copy-outline'}
+          variant="secondary"
           onPress={() => void copy()}
           style={styles.action}
         />
@@ -72,9 +59,7 @@ export function InviteCodeCard({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: spacing.md },
-  title: { letterSpacing: 1.5 },
-  code: { fontSize: 44, lineHeight: 54, letterSpacing: 8, paddingLeft: 8 },
-  actions: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
-  action: { flex: 1 },
+  card: { gap: spacing.md, borderRadius: 28 },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  action: { flex: 1, borderRadius: radius.lg },
 });

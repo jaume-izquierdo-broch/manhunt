@@ -79,7 +79,7 @@ export class LobbyController {
     return this.lobby.updateSettings(id, user.userId, body);
   }
 
-  /** Host only. */
+  /** Your own team, or anyone's if you're the host. */
   @Patch(':id/players/:userId')
   setTeam(
     @CurrentUser() user: AuthUser,

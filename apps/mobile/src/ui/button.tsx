@@ -28,9 +28,16 @@ export interface ButtonProps {
   loading?: boolean;
   disabled?: boolean;
   compact?: boolean;
-  /** An icon before the title. */
+  /** Fully rounded, for small actions in a header or next to a row. */
+  pill?: boolean;
+  /** Taller and rounder: a screen's main action. */
+  large?: boolean;
+  /** An icon before the title (or after it, with `iconAfter`). */
   icon?: IconName;
+  iconAfter?: boolean;
   style?: ViewStyle;
+  /** Defaults to the title; for when the title alone is ambiguous ("Switch"). */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
 }
 
@@ -41,8 +48,12 @@ export function Button({
   loading = false,
   disabled = false,
   compact = false,
+  pill = false,
+  large = false,
   icon,
+  iconAfter = false,
   style,
+  accessibilityLabel,
   accessibilityHint,
 }: ButtonProps) {
   const c = useThemeColors();
@@ -85,7 +96,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
@@ -93,11 +104,17 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         compact && styles.compact,
+        pill && styles.pill,
+        large && styles.large,
         {
           backgroundColor: background,
           ...(variant === 'dangerSoft' && {
             borderWidth: 1,
             borderColor: `${c.destructive}99`,
+          }),
+          ...(variant === 'secondary' && {
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: c.border,
           }),
           opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
         },
@@ -108,10 +125,19 @@ export function Button({
         <ActivityIndicator color={c[iconColor]} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={18} color={iconColor} /> : null}
-          <AppText variant="label" tone={tone}>
+          {icon && !iconAfter ? (
+            <Icon name={icon} size={compact ? 16 : 18} color={iconColor} />
+          ) : null}
+          <AppText
+            variant="label"
+            tone={tone}
+            style={large && styles.largeTitle}
+          >
             {title}
           </AppText>
+          {icon && iconAfter ? (
+            <Icon name={icon} size={compact ? 16 : 18} color={iconColor} />
+          ) : null}
         </>
       )}
     </Pressable>
@@ -132,5 +158,9 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
+    gap: 6,
   },
+  pill: { borderRadius: radius.pill, minHeight: 40 },
+  large: { minHeight: 56, borderRadius: radius.lg },
+  largeTitle: { fontSize: 17, lineHeight: 22 },
 });

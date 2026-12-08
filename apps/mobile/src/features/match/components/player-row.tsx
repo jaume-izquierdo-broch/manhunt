@@ -21,27 +21,28 @@ export function PlayerRow({
   detail,
 }: PlayerRowProps) {
   const out = player.status === 'ELIMINATED';
+  // One pill for both: "HOST · YOU".
+  const role = [isHost && 'HOST', isMe && 'YOU'].filter(Boolean).join(' · ');
   return (
     <View style={styles.row} accessibilityLabel={`Player ${player.username}`}>
       <View style={out && styles.faded}>
         <Avatar
           name={player.username}
-          size={36}
+          size={44}
+          outline
           color={player.team === Team.HUNTER ? 'hunter' : 'runner'}
         />
       </View>
       <View style={styles.info}>
         <View style={styles.name}>
           <AppText
-            variant="label"
             numberOfLines={1}
             style={[styles.username, out && styles.out]}
           >
             {player.username}
           </AppText>
-          {isMe ? <Badge label="You" tone="accent" /> : null}
-          {isHost ? <Badge label="Host" /> : null}
-          {out ? <Badge label="Out" tone="warning" /> : null}
+          {role ? <Badge label={role} /> : null}
+          {out ? <Badge label="OUT" tone="warning" /> : null}
         </View>
         {typeof detail === 'string' ? (
           <AppText variant="caption" tone="muted">
@@ -61,12 +62,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 48,
+    minHeight: 52,
   },
   info: { flex: 1, gap: 2 },
-  name: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  username: { flexShrink: 1 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  username: { flexShrink: 1, fontSize: 17, fontWeight: '700', lineHeight: 22 },
   out: { textDecorationLine: 'line-through' },
   faded: { opacity: 0.4 },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: 6 },
 });

@@ -1,14 +1,22 @@
 import { type MatchDto, Team } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useCurrentUser } from '@/features/auth/session.store';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
 import { goHome } from '@/features/match/match-navigation';
 import { useStartMatch } from '@/features/match/match.queries';
 import { errorMessage } from '@/lib/http/api-error';
 import { getCurrentPosition } from '@/lib/location/device-location';
-import { AppText, Button, Screen, SectionTitle, spacing } from '@/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  PageHeader,
+  Screen,
+  spacing,
+  useThemeColors,
+} from '@/ui';
 import { useMatch, useLoadedMatch } from '@/features/match/match.store';
 import {
   hasBalancedTeams,
@@ -19,6 +27,7 @@ import { InviteCodeCard } from './components/invite-code-card';
 import { LobbyLocation } from './components/lobby-location';
 import { MatchRules } from './components/match-rules';
 import { TeamSection } from './components/team-section';
+import { WaitingForHost } from './components/waiting-for-host';
 import {
   useCloseLobby,
   useKickPlayer,
@@ -42,7 +51,9 @@ export function LobbyScreen() {
   const clockOffsetMs = useMatch((s) => s.clockOffsetMs);
   const now = useServerNow(clockOffsetMs, 5_000);
   const router = useRouter();
+  const c = useThemeColors();
   const isHost = match.hostId === userId;
+  const host = match.players.find((p) => p.userId === match.hostId);
   const [locating, setLocating] = useState(false);
 
   const balanced = hasBalancedTeams(match);
@@ -55,8 +66,8 @@ export function LobbyScreen() {
   const close = useCloseLobby(match.id);
   const updateSettings = useUpdateSettings(match.id);
 
-  /** Runs a host action and shows the match it returns right away (the socket confirms it later). */
-  const runHostAction = async (
+  /** Runs a lobby action and shows the match it returns right away (the socket confirms it later). */
+  const runAction = async (
     failureTitle: string,
     action: () => Promise<MatchDto>,
   ) => {
@@ -73,7 +84,7 @@ export function LobbyScreen() {
     try {
       const position =
         useMatch.getState().myPosition ?? (await getCurrentPosition());
-      await runHostAction('Could not start the match', () =>
+      await runAction('Could not start the match', () =>
         start.mutateAsync({
           lat: position.lat,
           lng: position.lng,
@@ -109,97 +120,127 @@ export function LobbyScreen() {
       },
     ]);
 
-  const hostFooter = (
-    <>
-      <Button
-        title="Start match"
-        icon="flag-outline"
-        disabled={!balanced || notReady.length > 0}
-        loading={locating || start.isPending}
-        onPress={() => void startHere()}
-      />
-      <Button
-        title="Close lobby"
-        variant="ghost"
-        onPress={() =>
-          confirmAndExit('Close lobby', 'Every player will be removed.', () =>
-            close.mutateAsync(),
-          )
-        }
-      />
-    </>
+  // The host closes the lobby for everyone; the others just leave it.
+  const exit = isHost ? (
+    <Button
+      title="Close lobby"
+      icon="close"
+      variant="dangerSoft"
+      compact
+      pill
+      onPress={() =>
+        confirmAndExit('Close lobby', 'Every player will be removed.', () =>
+          close.mutateAsync(),
+        )
+      }
+    />
+  ) : (
+    <Button
+      title="Leave"
+      icon="log-out-outline"
+      variant="dangerSoft"
+      compact
+      pill
+      accessibilityLabel="Leave lobby"
+      onPress={() =>
+        confirmAndExit('Leave', 'Are you sure you want to leave?', () =>
+          leave.mutateAsync(),
+        )
+      }
+    />
   );
 
-  const guestFooter = (
-    <>
-      <AppText variant="caption" tone="muted" center>
-        Waiting for the host to start the match…
-      </AppText>
-      <Button
-        title="Leave lobby"
-        variant="secondary"
-        onPress={() =>
-          confirmAndExit('Leave', 'Are you sure you want to leave?', () =>
-            leave.mutateAsync(),
-          )
-        }
-      />
-    </>
+  const footer = isHost ? (
+    <Button
+      title="Start match"
+      icon="flag-outline"
+      large
+      disabled={!balanced || notReady.length > 0}
+      loading={locating || start.isPending}
+      onPress={() => void startHere()}
+    />
+  ) : (
+    <WaitingForHost hostName={host?.username} />
   );
 
   return (
-    <Screen
-      scroll
-      edges={['top', 'bottom']}
-      footer={isHost ? hostFooter : guestFooter}
-    >
+    <Screen scroll edges={['top', 'bottom']} footer={footer}>
+      {/* Back home keeps you in the lobby: the home links back to it. */}
+      <PageHeader title="Lobby" onBack={() => goHome(router)} trailing={exit} />
+
       <InviteCodeCard code={match.joinCode} />
 
       <LocationAccessNotice askMessage="Everyone shares their location in the lobby, so the match can start around the host." />
 
       <View style={styles.section}>
-        <SectionTitle>{`Players · ${match.players.length}`}</SectionTitle>
-        {[Team.HUNTER, Team.RUNNER].map((team) => (
-          <TeamSection
-            key={team}
-            team={team}
-            players={playersOfTeam(match, team)}
-            userId={userId}
-            hostId={match.hostId}
-            detailOf={(player) => (
-              <LobbyLocation match={match} player={player} now={now} />
-            )}
-            onSwitchTeam={
-              isHost
-                ? (player) =>
-                    runHostAction('Could not change the team', () =>
-                      setTeam.mutateAsync({
-                        userId: player.userId,
-                        team: otherTeam(player.team),
-                      }),
-                    )
-                : undefined
-            }
-            onKick={
-              isHost
-                ? (player) =>
-                    runHostAction('Could not kick the player', () =>
-                      kick.mutateAsync(player.userId),
-                    )
-                : undefined
-            }
-          />
-        ))}
+        <AppText variant="eyebrow" tone="muted" accessibilityRole="header">
+          {`PLAYERS · ${match.players.length}`}
+        </AppText>
+        <Card style={styles.teams}>
+          {[Team.HUNTER, Team.RUNNER].map((team, i) => (
+            <View
+              key={team}
+              style={[
+                styles.team,
+                i > 0 && [styles.divider, { borderTopColor: c.border }],
+              ]}
+            >
+              <TeamSection
+                team={team}
+                players={playersOfTeam(match, team)}
+                userId={userId}
+                hostId={match.hostId}
+                detailOf={(player) => (
+                  <LobbyLocation
+                    match={match}
+                    player={player}
+                    now={now}
+                    isMe={player.userId === userId}
+                  />
+                )}
+                // Everyone picks their own team; the host can move anyone.
+                canSwitch={(player) => isHost || player.userId === userId}
+                onSwitchTeam={(player) =>
+                  runAction('Could not change the team', () =>
+                    setTeam.mutateAsync({
+                      userId: player.userId,
+                      team: otherTeam(player.team),
+                    }),
+                  )
+                }
+                onKick={
+                  isHost
+                    ? (player) =>
+                        runAction('Could not kick the player', () =>
+                          kick.mutateAsync(player.userId),
+                        )
+                    : undefined
+                }
+              />
+            </View>
+          ))}
+        </Card>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>Rules</SectionTitle>
+        <View style={styles.heading}>
+          <AppText variant="eyebrow" tone="muted" accessibilityRole="header">
+            RULES
+          </AppText>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={12}
+            onPress={() => router.push('/rules')}
+          >
+            <AppText tone="primary">Full rules</AppText>
+          </Pressable>
+        </View>
         <MatchRules
           match={match}
           onChange={
             isHost
               ? (settings) =>
-                  runHostAction('Could not change the rules', () =>
+                  runAction('Could not change the rules', () =>
                     updateSettings.mutateAsync(settings),
                   )
               : undefined
@@ -211,5 +252,13 @@ export function LobbyScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
+  section: { gap: spacing.md },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  teams: { borderRadius: 28, gap: 0, paddingVertical: spacing.xs },
+  team: { paddingVertical: spacing.md },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth },
 });

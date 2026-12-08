@@ -18,6 +18,8 @@ interface Rule {
   key: SettingKey;
   icon: IconName;
   color: keyof ThemeColors;
+  /** For the icon, when the badge is too light for white (yellow). */
+  iconColor?: keyof ThemeColors;
   label: string;
   question: string;
   format: (value: number) => string;
@@ -27,7 +29,7 @@ const RULES: Rule[] = [
   {
     key: 'radiusMeters',
     icon: 'locate-outline',
-    color: 'primary',
+    color: 'area',
     label: 'Area radius',
     question: 'Play area radius',
     format: formatDistance,
@@ -43,7 +45,8 @@ const RULES: Rule[] = [
   {
     key: 'durationSeconds',
     icon: 'timer-outline',
-    color: 'hunter',
+    color: 'warning',
+    iconColor: 'background',
     label: 'Hunt',
     question: 'Hunt duration',
     format: formatDuration,
@@ -51,7 +54,7 @@ const RULES: Rule[] = [
   {
     key: 'pingIntervalSeconds',
     icon: 'radio-outline',
-    color: 'warning',
+    color: 'ping',
     label: 'Ping every',
     question: 'Ping the hunters every',
     format: formatDuration,
@@ -83,15 +86,21 @@ export function MatchRules({
         const value = rule.format(settings[rule.key]);
         const content = (
           <>
-            <IconBadge name={rule.icon} color={rule.color} size={36} />
+            <IconBadge
+              name={rule.icon}
+              color={rule.color}
+              iconColor={rule.iconColor}
+              size={44}
+              solid
+            />
             <View style={styles.text}>
               <View style={styles.value}>
-                <AppText variant="label">{value}</AppText>
+                <AppText style={styles.valueText}>{value}</AppText>
                 {onChange ? (
-                  <Icon name="chevron-down" size={14} color="textMuted" />
+                  <Icon name="chevron-down" size={16} color="textMuted" />
                 ) : null}
               </View>
-              <AppText variant="caption" tone="muted">
+              <AppText tone="muted" style={styles.label}>
                 {rule.label}
               </AppText>
             </View>
@@ -136,6 +145,7 @@ export function MatchRules({
 
 const styles = StyleSheet.create({
   grid: {
+    borderRadius: 28,
     flexDirection: 'row',
     flexWrap: 'wrap',
     rowGap: spacing.lg,
@@ -144,11 +154,13 @@ const styles = StyleSheet.create({
   rule: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     flexBasis: '45%',
     flexGrow: 1,
   },
   pressed: { opacity: 0.6 },
   text: { flexShrink: 1 },
   value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  valueText: { fontSize: 20, fontWeight: '700', lineHeight: 24 },
+  label: { fontSize: 15, lineHeight: 20 },
 });

@@ -141,14 +141,16 @@ export class LobbyService {
     return { at: position.at };
   }
 
+  /** Players pick their own team; only the host moves someone else. */
   async setTeam(
     matchId: string,
-    hostId: string,
+    userId: string,
     targetId: string,
     team: Team,
   ): Promise<MatchDto> {
     const match = await this.reader.getOrThrow(matchId);
-    assertHostInLobby(match, hostId);
+    if (targetId === userId) assertInLobby(match);
+    else assertHostInLobby(match, userId);
     if (!(await this.repo.setPlayerTeam(matchId, targetId, team))) {
       throw MatchErrors.playerNotFound();
     }

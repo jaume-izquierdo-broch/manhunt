@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { AppText, Button, radius, spacing, useThemeColors } from '@/ui';
+import { AppText, Button, spacing, useThemeColors } from '@/ui';
 import { Radar } from './radar';
 
 /** The top of the home screen without an open match: the pitch and the two ways in. */
@@ -34,6 +34,7 @@ export function HeroCard({
           icon="add"
           accessibilityHint="Creates a match and invites your friends"
           loading={creating}
+          large
           onPress={onCreate}
           style={styles.action}
         />
@@ -41,6 +42,7 @@ export function HeroCard({
           title="Join"
           icon="arrow-forward"
           variant="inverse"
+          large
           accessibilityHint="Joins a match with the host's code"
           onPress={onJoin}
           style={styles.action}
@@ -61,5 +63,5 @@ const styles = StyleSheet.create({
   // Its center sits near the top-right corner; the card cuts off the rest.
   radar: { position: 'absolute', top: -36, right: -32 },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  action: { flex: 1, minHeight: 52, borderRadius: radius.lg },
+  action: { flex: 1 },
 });

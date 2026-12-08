@@ -91,7 +91,7 @@ describe('lobby (LOBBY)', () => {
     expect(res.body.code).toBe('NOT_IN_MATCH');
   });
 
-  it('the host can change teams and kick players; others cannot', async () => {
+  it('the host can change teams and kick players; others only their own team', async () => {
     const host = await t.register('host');
     const guest = await t.register('guest');
     const match = await createMatch(host);
@@ -104,14 +104,26 @@ describe('lobby (LOBBY)', () => {
       .expect(403);
     expect(forbidden.body.code).toBe('NOT_HOST');
 
-    const changed = await host.api
+    // Anyone can switch their own team.
+    const self = await guest.api
       .patch(`/lobbies/${match.id}/players/${guest.user.id}`, {
         team: 'HUNTER',
       })
       .expect(200);
     expect(
-      (changed.body as MatchDto).players.every((p) => p.team === 'HUNTER'),
-    ).toBe(true);
+      (self.body as MatchDto).players.find((p) => p.userId === guest.user.id)
+        ?.team,
+    ).toBe('HUNTER');
+
+    const changed = await host.api
+      .patch(`/lobbies/${match.id}/players/${guest.user.id}`, {
+        team: 'RUNNER',
+      })
+      .expect(200);
+    expect(
+      (changed.body as MatchDto).players.find((p) => p.userId === guest.user.id)
+        ?.team,
+    ).toBe('RUNNER');
 
     const guestSocket = await guest.connect();
     const closed = waitFor(guestSocket, 'match:closed');
