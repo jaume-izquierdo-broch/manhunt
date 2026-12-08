@@ -14,12 +14,14 @@ import { Banner, type BannerTone, spacing, useThemeColors } from '@/ui';
 import { CatchCodeCard } from './components/catch-code-card';
 import { CatchPanel } from './components/catch-panel';
 import { EndMatchButton } from './components/end-match-button';
+import { MapCameraButton } from './components/map-camera-button';
 import { MatchHud } from './components/match-hud';
 import { MatchMap, type MapMarkerData } from './components/match-map';
 import { HidingOverlay } from './components/hiding-overlay';
 import { type MatchState, useMatch, useLoadedMatch } from './match.store';
 import { playerName } from './rules/players';
 import { formatCountdown, msUntil } from './rules/time';
+import { useMapFollow } from './use-map-follow';
 import { useServerNow } from './use-server-clock';
 
 /** How long one-off notices (a ping, a catch) stay on screen. */
@@ -48,6 +50,7 @@ export function PlayScreen() {
   const connected = useRealtime((s) => s.status === 'connected');
   const now = useServerNow(state.clockOffsetMs);
   const c = useThemeColors();
+  const camera = useMapFollow(match.playArea ?? null, state.myPosition);
 
   // Leaving this screen would stop sharing my position: Android's back does nothing here.
   useEffect(() => {
@@ -61,6 +64,7 @@ export function PlayScreen() {
 
   const isHunter = me.team === Team.HUNTER;
   const hiding = match.status === MatchStatus.HIDING;
+  const mapHidden = isHunter && hiding;
   const mine = match.players.find((p) => p.userId === me.userId);
   // A runner just caught joins the hunters, but has to wait to catch.
   const catchWaitMs = mine ? Math.max(0, canCatchFrom(mine) - now) : 0;
@@ -71,8 +75,10 @@ export function PlayScreen() {
         area={area}
         markers={buildMarkers(state, match)}
         accentColor={isHunter ? c.hunter : c.runner}
+        mapRef={camera.mapRef}
+        onPanDrag={camera.stopFollowing}
       />
-      {isHunter && hiding ? <HidingOverlay /> : null}
+      {mapHidden ? <HidingOverlay /> : null}
 
       <SafeAreaView
         edges={['top', 'bottom']}
@@ -103,17 +109,22 @@ export function PlayScreen() {
           />
         </View>
 
-        {isHunter && !hiding ? (
-          <View style={styles.bottomContent}>
+        <View style={styles.bottom} pointerEvents="box-none">
+          {mapHidden ? null : (
+            <View style={styles.cameraButton}>
+              <MapCameraButton
+                following={camera.following}
+                onPress={camera.toggle}
+              />
+            </View>
+          )}
+          {isHunter && !hiding ? (
             <CatchPanel onCatch={state.catchRunner} waitMs={catchWaitMs} />
-          </View>
-        ) : null}
-
-        {!isHunter && state.myCatchCode ? (
-          <View style={styles.bottomContent}>
+          ) : null}
+          {!isHunter && state.myCatchCode ? (
             <CatchCodeCard code={state.myCatchCode} />
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </SafeAreaView>
     </View>
   );
@@ -220,5 +231,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   layer: { justifyContent: 'space-between' },
   top: { padding: spacing.md, gap: spacing.sm },
-  bottomContent: { padding: spacing.md },
+  bottom: { padding: spacing.md, gap: spacing.sm },
+  cameraButton: { alignSelf: 'flex-end' },
 });

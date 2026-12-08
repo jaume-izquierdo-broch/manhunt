@@ -1,4 +1,5 @@
 import type { PlayArea } from '@manhunt/types';
+import type { Ref } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { useThemeColors } from '@/ui';
@@ -20,17 +21,30 @@ export interface MatchMapProps {
   markers: MapMarkerData[];
   /** Color of the play area's border (my team's). */
   accentColor: string;
+  /** To move the camera (see `useMapFollow`). */
+  mapRef?: Ref<MapView>;
+  /** The user dragged the map. */
+  onPanDrag?: () => void;
 }
 
 /** The match map: play area, teammates, the latest ping (hunters) and anyone outside the area. */
-export function MatchMap({ area, markers, accentColor }: MatchMapProps) {
+export function MatchMap({
+  area,
+  markers,
+  accentColor,
+  mapRef,
+  onPanDrag,
+}: MatchMapProps) {
   const c = useThemeColors();
   return (
     <MapView
+      ref={mapRef}
       style={StyleSheet.absoluteFill}
       initialRegion={regionForArea(area)}
+      onPanDrag={onPanDrag}
       showsUserLocation
-      showsMyLocationButton
+      // Our own button instead (MapCameraButton): this one is Android only.
+      showsMyLocationButton={false}
       showsCompass={false}
       toolbarEnabled={false}
       // Dark map: iOS has a built-in one; Android (Google Maps) needs a style.

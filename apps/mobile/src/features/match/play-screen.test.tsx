@@ -199,6 +199,58 @@ describe('PlayScreen', () => {
     ).toBeOnTheScreen();
   });
 
+  describe('the map camera', () => {
+    const { mapCamera } = jest.requireMock<{
+      mapCamera: { animateCamera: jest.Mock; animateToRegion: jest.Mock };
+    }>('react-native-maps');
+    const myPosition = { lat: 41.39, lng: 2.17, accuracy: 5, at: Date.now() };
+
+    beforeEach(() => {
+      mapCamera.animateCamera.mockClear();
+      mapCamera.animateToRegion.mockClear();
+    });
+
+    it('follows me, and shows the whole area on demand', async () => {
+      await renderAs('ana', liveMatch('ACTIVE'), { myPosition });
+      expect(mapCamera.animateCamera).toHaveBeenCalledWith(
+        { center: { latitude: 41.39, longitude: 2.17 } },
+        expect.anything(),
+      );
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Show the whole play area' }),
+      );
+      expect(mapCamera.animateToRegion).toHaveBeenCalledWith(
+        expect.objectContaining({ latitude: 41.387, longitude: 2.17 }),
+        expect.any(Number),
+      );
+      expect(
+        screen.getByRole('button', { name: 'Center on me' }),
+      ).toBeOnTheScreen();
+    });
+
+    it('stops following when I drag the map, until I center it again', async () => {
+      await renderAs('ana', liveMatch('ACTIVE'), { myPosition });
+      await fireEvent(screen.getByLabelText('Match map'), 'panDrag');
+      mapCamera.animateCamera.mockClear();
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Center on me' }),
+      );
+      expect(mapCamera.animateCamera).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole('button', { name: 'Show the whole play area' }),
+      ).toBeOnTheScreen();
+    });
+
+    it('has no camera button while the map is hidden', async () => {
+      await renderAs('host', liveMatch('HIDING'));
+      expect(
+        screen.queryByRole('button', { name: /Center on me|whole/ }),
+      ).toBeNull();
+    });
+  });
+
   it('warns when the connection drops', async () => {
     showMatch(liveMatch('ACTIVE'), 'ana');
     useRealtime.setState({ status: 'reconnecting' });

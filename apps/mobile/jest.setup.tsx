@@ -62,6 +62,20 @@ jest.mock(
 jest.mock('react-native-maps', () => {
   const { View } =
     jest.requireActual<typeof import('react-native')>('react-native');
+  const { useImperativeHandle } =
+    jest.requireActual<typeof import('react')>('react');
   const Stub = (props: object) => <View {...props} />;
-  return { __esModule: true, default: Stub, Marker: Stub, Circle: Stub };
+  /** The camera moves the tests can check: `mapCamera` from 'react-native-maps'. */
+  const mapCamera = { animateCamera: jest.fn(), animateToRegion: jest.fn() };
+  const MapView = ({ ref, ...props }: { ref?: React.Ref<unknown> }) => {
+    useImperativeHandle(ref, () => mapCamera);
+    return <View {...props} />;
+  };
+  return {
+    __esModule: true,
+    default: MapView,
+    Marker: Stub,
+    Circle: Stub,
+    mapCamera,
+  };
 });
