@@ -8,11 +8,15 @@ import {
   Button,
   ListRow,
   ListSection,
+  PageHeader,
   Screen,
+  radius,
   spacing,
+  useThemeColors,
 } from '@/ui';
 
-const APP_VERSION = Constants.expoConfig?.version ?? '—';
+const version = Constants.expoConfig?.version;
+const APP_VERSION = version ? `v${version}` : '—';
 
 const memberSince = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -21,31 +25,46 @@ export function SettingsScreen() {
   const { user } = useCurrentUser();
   const logOut = useSession((s) => s.logOut);
   const router = useRouter();
+  const c = useThemeColors();
 
   return (
     <Screen
       scroll
+      edges={['top', 'bottom']}
       footer={
         <Button
           title="Log out"
-          variant="danger"
+          icon="log-out-outline"
+          variant="dangerSoft"
           onPress={() => void logOut()}
+          style={styles.logOut}
         />
       }
     >
-      <View style={styles.profile}>
-        <Avatar name={user.username} size={72} />
-        <AppText variant="subtitle">{user.username}</AppText>
+      <PageHeader title="Settings" onBack={() => router.back()} />
+
+      <View
+        style={[
+          styles.profile,
+          { backgroundColor: c.surface, borderColor: c.border },
+        ]}
+      >
+        <View style={[styles.avatarRing, { borderColor: `${c.primary}80` }]}>
+          <Avatar name={user.username} size={64} />
+        </View>
+        <View style={styles.profileText}>
+          <AppText variant="subtitle" numberOfLines={1}>
+            {user.username}
+          </AppText>
+          <AppText tone="muted">
+            Hunter since {memberSince(user.createdAt)}
+          </AppText>
+        </View>
       </View>
 
       <ListSection title="Account">
         <ListRow label="Username" value={user.username} icon="person-outline" />
         <ListRow label="Email" value={user.email} icon="mail-outline" />
-        <ListRow
-          label="Member since"
-          value={memberSince(user.createdAt)}
-          icon="calendar-outline"
-        />
       </ListSection>
 
       <ListSection title="About">
@@ -57,8 +76,14 @@ export function SettingsScreen() {
         />
         <ListRow
           label="Version"
-          value={APP_VERSION}
           icon="information-circle-outline"
+          accessory={
+            <View style={[styles.pill, { backgroundColor: c.surfaceAlt }]}>
+              <AppText variant="label" tone="muted">
+                {APP_VERSION}
+              </AppText>
+            </View>
+          }
         />
       </ListSection>
     </Screen>
@@ -67,8 +92,19 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   profile: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.lg,
+    gap: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.lg + 4,
+    borderWidth: StyleSheet.hairlineWidth,
   },
+  avatarRing: { padding: 3, borderWidth: 2, borderRadius: radius.pill },
+  profileText: { flex: 1, gap: 2 },
+  pill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+  },
+  logOut: { minHeight: 52, borderRadius: radius.lg },
 });

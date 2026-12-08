@@ -6,11 +6,20 @@ import {
 } from 'react-native';
 import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
-import { radius, spacing } from './theme';
+import { radius, spacing, type ThemeColors } from './theme';
 import { useThemeColors } from './use-theme';
 
 export type ButtonVariant =
-  'primary' | 'secondary' | 'danger' | 'ghost' | 'hunter' | 'runner';
+  | 'primary'
+  | 'secondary'
+  | 'danger'
+  | 'ghost'
+  | 'hunter'
+  | 'runner'
+  /** Light, next to a primary button: the second main action. */
+  | 'inverse'
+  /** Outlined in red: a destructive action that isn't the main one (log out). */
+  | 'dangerSoft';
 
 export interface ButtonProps {
   title: string;
@@ -46,13 +55,32 @@ export function Button({
     ghost: 'transparent',
     hunter: c.hunter,
     runner: c.runner,
+    inverse: c.text,
+    // 8-digit hex: "1F" = 12% opacity.
+    dangerSoft: `${c.destructive}1F`,
   }[variant];
-  const filled = variant !== 'secondary' && variant !== 'ghost';
-  const tone = filled
-    ? 'onPrimary'
-    : variant === 'ghost'
-      ? 'primary'
-      : 'default';
+  const filled =
+    variant !== 'secondary' &&
+    variant !== 'ghost' &&
+    variant !== 'inverse' &&
+    variant !== 'dangerSoft';
+  const tone =
+    variant === 'inverse'
+      ? 'inverse'
+      : variant === 'dangerSoft'
+        ? 'danger'
+        : filled
+          ? 'onPrimary'
+          : variant === 'ghost'
+            ? 'primary'
+            : 'default';
+  const iconColor = {
+    inverse: 'background',
+    onPrimary: 'onPrimary',
+    primary: 'primary',
+    danger: 'danger',
+    default: 'text',
+  }[tone] as keyof ThemeColors;
 
   return (
     <Pressable
@@ -67,24 +95,20 @@ export function Button({
         compact && styles.compact,
         {
           backgroundColor: background,
+          ...(variant === 'dangerSoft' && {
+            borderWidth: 1,
+            borderColor: `${c.destructive}99`,
+          }),
           opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
         },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={filled ? c.onPrimary : c.text} />
+        <ActivityIndicator color={c[iconColor]} />
       ) : (
         <>
-          {icon ? (
-            <Icon
-              name={icon}
-              size={18}
-              color={
-                filled ? 'onPrimary' : tone === 'primary' ? 'primary' : 'text'
-              }
-            />
-          ) : null}
+          {icon ? <Icon name={icon} size={18} color={iconColor} /> : null}
           <AppText variant="label" tone={tone}>
             {title}
           </AppText>

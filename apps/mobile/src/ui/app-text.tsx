@@ -11,7 +11,9 @@ export type TextTone =
   | 'hunter'
   | 'runner'
   | 'primary'
-  | 'onPrimary';
+  | 'onPrimary'
+  /** Dark text on a light surface (`inverse` buttons). */
+  | 'inverse';
 
 export interface AppTextProps extends TextProps {
   variant?: TextVariant;
@@ -36,6 +38,7 @@ export function AppText({
     runner: c.runner,
     primary: c.primary,
     onPrimary: c.onPrimary,
+    inverse: c.background,
   }[tone];
 
   return (

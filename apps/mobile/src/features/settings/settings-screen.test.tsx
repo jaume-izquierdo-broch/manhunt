@@ -6,7 +6,11 @@ import { SettingsScreen } from './settings-screen';
 const mockPush = jest.fn();
 const mockLogOut = jest.fn().mockResolvedValue(undefined);
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockBack = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack }),
+}));
 describe('SettingsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -19,7 +23,7 @@ describe('SettingsScreen', () => {
 
     expect(screen.getAllByText('ana').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ana@mail.com').length).toBeGreaterThan(0);
-    expect(screen.getByText('November 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Hunter since November 2026')).toBeOnTheScreen();
   });
 
   it('logs out', async () => {
@@ -34,5 +38,11 @@ describe('SettingsScreen', () => {
       screen.getByRole('link', { name: 'Privacy policy and terms' }),
     );
     expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+
+  it('goes back from the header', async () => {
+    await render(<SettingsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

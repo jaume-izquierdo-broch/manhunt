@@ -1,3 +1,7 @@
+import {
+  BarlowCondensed_700Bold,
+  useFonts,
+} from '@expo-google-fonts/barlow-condensed';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -38,16 +42,19 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const status = useSession((s) => s.status);
+  // On error the text falls back to the system font: not worth blocking the app.
+  const [fontsLoaded, fontError] = useFonts({ BarlowCondensed_700Bold });
+  const ready = status !== 'loading' && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
     void useSession.getState().restore();
   }, []);
 
   useEffect(() => {
-    if (status !== 'loading') void SplashScreen.hideAsync();
-  }, [status]);
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (status === 'loading') return null;
+  if (!ready) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

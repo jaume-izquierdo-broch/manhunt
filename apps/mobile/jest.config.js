@@ -21,6 +21,8 @@ const transformPackages = [
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.tsx'],
+  // tsconfig's `@/assets/*` alias; jest-expo only maps `@/*` (to src).
+  moduleNameMapper: { '^@/assets/(.*)$': '<rootDir>/assets/$1' },
   testPathIgnorePatterns: ['/node_modules/', '/.expo/'],
   transformIgnorePatterns: [
     `node_modules/(?!(?:\\.pnpm/[^/]+/node_modules/)?(${transformPackages.join('|')}))`,

@@ -21,6 +21,8 @@ export const colors = {
 
   hunter: '#F76B15',
   runner: '#30A46C',
+  /** The ping step in the rules. */
+  ping: '#E93D82',
   warning: '#FFC53D',
   /** For text and borders; solid buttons use `destructive`. */
   danger: '#FF6369',
@@ -47,7 +49,22 @@ export const radius = {
   pill: 999,
 } as const;
 
+/** Custom fonts, loaded by the root layout before the splash screen hides. */
+export const fonts = {
+  /** Condensed and bold: the brand name, big headlines and numbers. */
+  display: 'BarlowCondensed_700Bold',
+} as const;
+
 export const typography = {
+  /** Big uppercase headlines. */
+  display: { fontSize: 56, lineHeight: 54, fontFamily: fonts.display },
+  /** Small uppercase text above a headline. */
+  eyebrow: {
+    fontSize: 13,
+    fontWeight: '600' as const,
+    lineHeight: 18,
+    letterSpacing: 2,
+  },
   title: { fontSize: 28, fontWeight: '800' as const, lineHeight: 34 },
   subtitle: { fontSize: 20, fontWeight: '700' as const, lineHeight: 26 },
   body: { fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },

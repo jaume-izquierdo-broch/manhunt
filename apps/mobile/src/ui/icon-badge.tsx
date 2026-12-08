@@ -3,15 +3,22 @@ import { Icon, type IconName } from './icon';
 import { radius, type ThemeColors } from './theme';
 import { useThemeColors } from './use-theme';
 
-/** An icon on a tinted rounded square, for list rows and cards. */
+/**
+ * An icon on a rounded square, for list rows and cards: tinted by default,
+ * or `solid` (filled with the color, the icon in `iconColor`).
+ */
 export function IconBadge({
   name,
   color = 'primary',
   size = 40,
+  solid = false,
+  iconColor = 'onPrimary',
 }: {
   name: IconName;
   color?: keyof ThemeColors;
   size?: number;
+  solid?: boolean;
+  iconColor?: keyof ThemeColors;
 }) {
   const c = useThemeColors();
   return (
@@ -21,12 +28,16 @@ export function IconBadge({
         {
           width: size,
           height: size,
-          // The same color at 15% opacity (8-digit hex: "26" = 0.15).
-          backgroundColor: `${c[color]}26`,
+          // Tinted: the same color at 15% opacity (8-digit hex: "26" = 0.15).
+          backgroundColor: solid ? c[color] : `${c[color]}26`,
         },
       ]}
     >
-      <Icon name={name} color={color} size={Math.round(size * 0.55)} />
+      <Icon
+        name={name}
+        color={solid ? iconColor : color}
+        size={Math.round(size * 0.55)}
+      />
     </View>
   );
 }

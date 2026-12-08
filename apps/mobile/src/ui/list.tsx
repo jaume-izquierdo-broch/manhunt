@@ -2,9 +2,7 @@ import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, type TextTone } from './app-text';
 import { Icon, type IconName } from './icon';
-import { IconBadge } from './icon-badge';
-import { SectionTitle } from './section-title';
-import { radius, spacing, type ThemeColors } from './theme';
+import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
 
 /** A titled group of rows on one rounded surface, like the system settings. */
@@ -19,7 +17,11 @@ export function ListSection({
   const rows = Children.toArray(children);
   return (
     <View style={styles.section}>
-      {title ? <SectionTitle>{title}</SectionTitle> : null}
+      {title ? (
+        <AppText variant="eyebrow" tone="muted" accessibilityRole="header">
+          {title.toUpperCase()}
+        </AppText>
+      ) : null}
       <View
         style={[
           styles.group,
@@ -41,11 +43,12 @@ export function ListSection({
 
 export interface ListRowProps {
   label: string;
-  /** Shown on the right, e.g. the user's email. */
+  /** Shown under the label, e.g. the user's email. */
   value?: string;
   icon?: IconName;
-  iconColor?: keyof ThemeColors;
   tone?: TextTone;
+  /** Shown on the right, e.g. a badge. */
+  accessory?: ReactNode;
   /** Makes the row tappable and shows a chevron. */
   onPress?: () => void;
   accessibilityRole?: 'button' | 'link';
@@ -55,22 +58,36 @@ export function ListRow({
   label,
   value,
   icon,
-  iconColor = 'primary',
   tone = 'default',
+  accessory,
   onPress,
   accessibilityRole = 'button',
 }: ListRowProps) {
+  const c = useThemeColors();
   const content = (
     <>
-      {icon ? <IconBadge name={icon} color={iconColor} size={32} /> : null}
-      <AppText tone={tone} style={styles.label}>
-        {label}
-      </AppText>
-      {value ? (
-        <AppText tone="muted" numberOfLines={1} style={styles.value}>
-          {value}
-        </AppText>
+      {icon ? (
+        <View style={[styles.icon, { backgroundColor: c.surfaceAlt }]}>
+          <Icon name={icon} size={20} />
+        </View>
       ) : null}
+      <View style={styles.text}>
+        {value ? (
+          <>
+            <AppText variant="caption" tone="muted">
+              {label}
+            </AppText>
+            <AppText tone={tone} numberOfLines={1} style={styles.value}>
+              {value}
+            </AppText>
+          </>
+        ) : (
+          <AppText tone={tone} style={styles.value}>
+            {label}
+          </AppText>
+        )}
+      </View>
+      {accessory}
       {onPress ? (
         <Icon name="chevron-forward" size={18} color="textMuted" />
       ) : null}
@@ -92,21 +109,31 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
+  section: { gap: spacing.md },
   group: {
-    borderRadius: radius.lg,
+    borderRadius: radius.lg + 4,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: spacing.lg },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: spacing.lg,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    minHeight: 52,
+    minHeight: 64,
   },
-  label: { flex: 1 },
-  value: { flexShrink: 1, maxWidth: '60%', textAlign: 'right' },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: { flex: 1, gap: 2 },
+  value: { fontSize: 17, fontWeight: '500', lineHeight: 22 },
 });

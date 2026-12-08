@@ -12,14 +12,22 @@ export default function AppLayout() {
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Screen name="index" options={{ title: 'Manhunt' }} />
+      {/* The home draws its own header, with the logo. */}
+      <Stack.Screen
+        name="index"
+        options={{ title: 'Manhunt', headerShown: false }}
+      />
       <Stack.Screen name="join" options={{ title: 'Join a match' }} />
       {/* The match brings its own exits (leave, close, back to home). */}
       <Stack.Screen
         name="match/[id]"
         options={{ headerShown: false, gestureEnabled: false }}
       />
-      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen
+        name="settings"
+        options={{ title: 'Settings', headerShown: false }}
+      />
+      <Stack.Screen name="rules" options={{ title: 'Rules' }} />
     </Stack>
   );
 }

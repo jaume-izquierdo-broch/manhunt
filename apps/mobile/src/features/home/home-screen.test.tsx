@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import type { ReactNode } from 'react';
 import { makeMatch, player } from '@/test-utils/fixtures';
 import { signInAs } from '@/test-utils/stores';
 import { useCreateLobby } from '@/features/lobby/lobby.queries';
@@ -15,11 +14,6 @@ jest.mock('expo-router', () => ({
     dismissTo: jest.fn(),
   }),
   useFocusEffect: jest.fn(),
-  // Renders the header button so it can be tested with the screen.
-  Stack: {
-    Screen: ({ options }: { options: { headerRight?: () => ReactNode } }) =>
-      options.headerRight?.() ?? null,
-  },
 }));
 jest.mock('@/features/match/match.queries');
 jest.mock('@/features/lobby/lobby.queries');
@@ -58,20 +52,20 @@ describe('HomeScreen', () => {
     await render(<HomeScreen />);
 
     createLobby.mockResolvedValue(makeMatch());
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Create a match' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
     expect(createLobby).toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/match/[id]',
       params: { id: 'm1' },
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Join a match' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
     expect(mockPush).toHaveBeenCalledWith('/join');
 
     for (const step of ['Hide', 'Ping', 'Catch', 'Win']) {
       expect(screen.getByText(step)).toBeOnTheScreen();
     }
+    await fireEvent.press(screen.getByRole('link', { name: 'Full rules' }));
+    expect(mockPush).toHaveBeenCalledWith('/rules');
   });
 
   it('does not create a match without the location', async () => {
@@ -80,9 +74,7 @@ describe('HomeScreen', () => {
     withCurrentMatch(null);
     await render(<HomeScreen />);
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Create a match' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
 
     expect(request).toHaveBeenCalled();
     expect(createLobby).not.toHaveBeenCalled();
@@ -131,14 +123,14 @@ describe('HomeScreen', () => {
     withCurrentMatch(makeMatch());
     await render(<HomeScreen />);
 
-    expect(screen.getByText('PLAY')).toBeOnTheScreen();
     expect(screen.getByText('You have an open match')).toBeOnTheScreen();
     expect(
-      screen.queryByRole('button', { name: 'Create a match' }),
+      screen.queryByRole('button', { name: 'Create' }),
     ).not.toBeOnTheScreen();
+    expect(screen.getByText('How it works')).toBeOnTheScreen();
   });
 
-  it('opens the settings from the header', async () => {
+  it('opens the settings from the header button', async () => {
     withCurrentMatch(null);
     await render(<HomeScreen />);
 
