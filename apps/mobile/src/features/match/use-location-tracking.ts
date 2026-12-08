@@ -11,6 +11,10 @@ import {
   getRecentPosition,
   watchPosition,
 } from '@/lib/location/device-location';
+import {
+  startBackgroundLocation,
+  stopBackgroundLocation,
+} from './background-location';
 import { useMatch } from './match.store';
 import { isLive } from './rules/players';
 import {
@@ -36,14 +40,16 @@ const LOBBY_REPORT_POLICY: ReportPolicy = {
  * 1. Watches the position and keeps it in the store (`myPosition`).
  * 2. Sends it to the server when `shouldReport` says so: when I move, and every
  *    few seconds even if I stand still, so catches can be validated.
+ * 3. During the match, keeps sending it with the phone locked or the app in
+ *    the background (`background-location.ts`), so the pings stay true.
  */
 export function useLocationTracking() {
   const inLobby = useMatch((s) => s.match?.status === MatchStatus.LOBBY);
-  const tracking = useMatch(
-    (s) =>
-      s.match?.status === MatchStatus.LOBBY ||
-      (isLive(s.match?.status) && s.me?.status === PlayerStatus.ALIVE),
+  const playing = useMatch(
+    (s) => isLive(s.match?.status) && s.me?.status === PlayerStatus.ALIVE,
   );
+  const tracking = inLobby || playing;
+  const matchId = useMatch((s) => s.match?.id ?? null);
   const access = useLocationAccess();
   const located = canLocate(access);
   const connected = useRealtime((s) => s.status === 'connected');
@@ -115,4 +121,14 @@ export function useLocationTracking() {
     const id = setInterval(tick, CHECK_EVERY_MS);
     return () => clearInterval(id);
   }, [tracking, connected, inLobby]);
+
+  // 3. In the background. If it can't start (Expo Go, or the app was already
+  // in the background), the match still works while the app is open.
+  useEffect(() => {
+    if (!playing || !located || !matchId) return;
+    startBackgroundLocation(matchId).catch(() => undefined);
+    return () => {
+      stopBackgroundLocation().catch(() => undefined);
+    };
+  }, [playing, located, matchId]);
 }

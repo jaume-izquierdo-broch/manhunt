@@ -4,6 +4,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useSession } from '@/features/auth/session.store';
+// Defines the background location task: it must exist before the OS runs it.
+import '@/features/match/background-location';
 import { queryClient } from '@/lib/query-client';
 import { colors } from '@/ui';
 

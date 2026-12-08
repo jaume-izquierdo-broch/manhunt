@@ -238,6 +238,23 @@ describe('live match', () => {
     expect(seen).toEqual({ hugo: 1, ana: 0, bob: 0 });
   });
 
+  it('takes the location over HTTP too, for a phone in the background', async () => {
+    const { match, seat } = await liveMatchWith(['hal', 'hugo'], ['ana']);
+    let seen = 0;
+    seat('hugo').socket.on('player:position', () => (seen += 1));
+
+    const sent = await seat('hal')
+      .player.api.post(`/matches/${match.id}/location`, metersNorth(10))
+      .expect(200);
+    expect(sent.body.at).toEqual(expect.any(String));
+    await seat('ana')
+      .player.api.post(`/matches/${match.id}/location`, { lat: 999, lng: 0 })
+      .expect(400);
+    await wait(300);
+
+    expect(seen).toBe(1);
+  });
+
   it('validates catch attempts', async () => {
     const { hunterSocket, runnerSocket, runnerCode } = await startedMatch();
     const attempt = (socket: ClientSocket, code: string) =>

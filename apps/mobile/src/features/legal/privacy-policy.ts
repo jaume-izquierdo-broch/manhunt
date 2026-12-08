@@ -31,7 +31,7 @@ export const PRIVACY_POLICY: PolicySection[] = [
     paragraphs: [
       'Account: username, email and password (stored as a one-way hash; nobody can read it).',
       'Matches: which matches you play, your team and the outcome (whether you were caught, and by whom).',
-      'Location: only while a match is being played and the app is open. It is used to show you on the map, share it with your team, send "pings" to the hunters and validate catches.',
+      'Location: only while you are in a lobby or playing a match. During the match it keeps being shared with the phone locked or the app in the background (with a notification on Android) until the match ends or you are caught. It is used to show you on the map, share it with your team, send "pings" to the hunters and validate catches.',
     ],
   },
   {

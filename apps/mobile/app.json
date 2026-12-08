@@ -49,7 +49,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Manhunt uses your location during a match to show you on the map and share it with your team."
+          "locationWhenInUsePermission": "Manhunt uses your location during a match to show you on the map and share it with your team.",
+          "locationAlwaysAndWhenInUsePermission": "Manhunt uses your location during a match, also with the phone locked, to share it with your team. It stops when the match ends.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ]
     ],

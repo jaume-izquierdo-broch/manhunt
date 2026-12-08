@@ -33,6 +33,10 @@ jest.mock('expo-location', () => {
   const granted = { status: 'granted', canAskAgain: true };
   return {
     Accuracy: { High: 4, Balanced: 3 },
+    ActivityType: { Fitness: 3 },
+    startLocationUpdatesAsync: jest.fn(async () => undefined),
+    stopLocationUpdatesAsync: jest.fn(async () => undefined),
+    hasStartedLocationUpdatesAsync: jest.fn(async () => false),
     requestForegroundPermissionsAsync: jest.fn(async () => granted),
     getForegroundPermissionsAsync: jest.fn(async () => granted),
     hasServicesEnabledAsync: jest.fn(async () => true),
@@ -45,6 +49,10 @@ jest.mock('expo-location', () => {
     watchPositionAsync: jest.fn(async () => ({ remove: jest.fn() })),
   };
 });
+
+jest.mock('expo-task-manager', () => ({
+  defineTask: jest.fn(),
+}));
 
 jest.mock(
   'react-native-safe-area-context',

@@ -1,4 +1,8 @@
-import type { MatchDto, StartMatchInput } from '@manhunt/types';
+import type {
+  LocationUpdatePayload,
+  MatchDto,
+  StartMatchInput,
+} from '@manhunt/types';
 import { api } from '@/lib/http/api-client';
 
 /** Reading a match, starting it and ending it. The lobby's endpoints are in `lobby.api.ts`. */
@@ -8,4 +12,7 @@ export const matchApi = {
   start: (id: string, host: StartMatchInput) =>
     api.post<MatchDto>(`/matches/${id}/start`, host),
   end: (id: string) => api.post<MatchDto>(`/matches/${id}/end`),
+  /** Only from the background: in the foreground it goes over the socket. */
+  reportLocation: (id: string, position: LocationUpdatePayload) =>
+    api.post<{ at: string }>(`/matches/${id}/location`, position),
 };
