@@ -4,7 +4,7 @@
 //
 // Source: assets/brand/manhunt-icon.svg (512x512, full-bleed). Its `layer:` comments
 // split it into a backdrop, the artwork (figure + crosshair) and an overlay
-// (scanlines + vignette), which lets us build Android's two-layer adaptive icon.
+// (scanlines), which lets us build Android's two-layer adaptive icon.
 //
 // Expo only needs these few large images: `expo prebuild` / EAS derive every
 // native size (Android mipmaps, iOS AppIcon set) from them.
@@ -21,7 +21,7 @@ const VIEWBOX = 512;
 const CORNER_RADIUS = 112;
 /**
  * Android crops the adaptive icon's foreground to a mask (circle, squircle...) that
- * only guarantees the central 66%. At 0.72 the crosshair (r = 214 + ticks) stays inside it.
+ * only guarantees the central 66%. At 0.72 the crosshair (r = 218) stays inside it.
  */
 const ADAPTIVE_SCALE = 0.72;
 
@@ -56,12 +56,13 @@ const rounded = (body) =>
 const full = backdrop + artwork + overlay;
 
 /**
- * Android 13+ themed icon: one white ink the system tints. The hood is solid
- * with the face cut out; eyes and crosshair are drawn on top.
+ * Android 13+ themed icon: one white ink the system tints. The hooded figure is
+ * solid, cut by the ring like in the color icon and with the face cut out;
+ * eyes and crosshair are drawn on top.
  */
 const monochrome = svg(
   scaled(
-    `<g filter="url(#ink)" mask="url(#face-cut)"><use href="#hood"/></g>
+    `<g clip-path="url(#a-ring)"><g filter="url(#ink)" mask="url(#face-cut)"><use href="#body"/><use href="#hood"/></g></g>
      <g filter="url(#ink)"><use href="#eyes"/><use href="#crosshair"/></g>`,
     ADAPTIVE_SCALE,
   ),
@@ -90,19 +91,8 @@ const outputs = [
     svg: svg(scaled(artwork, ADAPTIVE_SCALE)),
   },
   { file: 'images/android-icon-monochrome.png', size: 432, svg: monochrome },
-  // Splash: the artwork alone over the background color from app.json. The body
-  // fades out at the bottom so it doesn't end in a hard edge mid-screen.
-  {
-    file: 'images/splash-icon.png',
-    size: 512,
-    svg: svg(
-      `<g mask="url(#fade)">${artwork}</g>`,
-      `<linearGradient id="fade-ramp" x1="0" y1="0" x2="0" y2="1">
-         <stop offset="0.7" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
-       </linearGradient>
-       <mask id="fade"><rect width="${VIEWBOX}" height="${VIEWBOX}" fill="url(#fade-ramp)"/></mask>`,
-    ),
-  },
+  // Splash: the artwork alone over the background color from app.json.
+  { file: 'images/splash-icon.png', size: 512, svg: svg(artwork) },
   // In-app logo (login and sign-up screens): rounded corners.
   { file: 'images/logo.png', size: 512, svg: svg(rounded(full)) },
   // Google Play listing (uploaded by hand to the Play Console, not used by the app).
