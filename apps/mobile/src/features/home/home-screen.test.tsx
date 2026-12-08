@@ -113,7 +113,7 @@ describe('HomeScreen', () => {
     );
     await render(<HomeScreen />);
 
-    expect(screen.getByText("You're out, the match goes on")).toBeOnTheScreen();
+    expect(screen.getByText("You're out")).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'See your result' }),
     ).toBeOnTheScreen();
@@ -123,11 +123,63 @@ describe('HomeScreen', () => {
     withCurrentMatch(makeMatch());
     await render(<HomeScreen />);
 
-    expect(screen.getByText('You have an open match')).toBeOnTheScreen();
+    expect(screen.getByText('IN LOBBY')).toBeOnTheScreen();
+    expect(screen.getByText("You're the host")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Lobby code: ABC234')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Player: 1')).toBeOnTheScreen();
     expect(
       screen.queryByRole('button', { name: 'Create' }),
     ).not.toBeOnTheScreen();
     expect(screen.getByText('How it works')).toBeOnTheScreen();
+  });
+
+  it('shows the clock, the catches and the next ping during the hunt', async () => {
+    jest.useFakeTimers({ now: Date.parse('2026-01-01T10:10:00.000Z') });
+    withCurrentMatch(
+      makeMatch({
+        status: 'ACTIVE',
+        startedAt: '2026-01-01T10:00:00.000Z',
+        hidingEndsAt: '2026-01-01T10:02:00.000Z',
+        endsAt: '2026-01-01T10:32:00.000Z',
+        players: [
+          player('host', 'HUNTER'),
+          player('ana', 'HUNTER', { caughtBy: 'host' }),
+          player('bob', 'RUNNER'),
+        ],
+      }),
+    );
+    await render(<HomeScreen />);
+
+    expect(screen.getByText('LIVE')).toBeOnTheScreen();
+    expect(screen.getByText("You're a hunter")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Time left: 22:00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Caught: 1/2')).toBeOnTheScreen();
+    // Pings every 2 min from 10:02: the next one is at 10:12.
+    expect(screen.getByLabelText('Next ping: 02:00')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Back to the match' }),
+    ).toBeOnTheScreen();
+    jest.useRealTimers();
+  });
+
+  it('counts down to the hunt during the head start', async () => {
+    jest.useFakeTimers({ now: Date.parse('2026-01-01T10:01:00.000Z') });
+    signInAs('ana');
+    withCurrentMatch(
+      makeMatch({
+        status: 'HIDING',
+        startedAt: '2026-01-01T10:00:00.000Z',
+        hidingEndsAt: '2026-01-01T10:02:00.000Z',
+        endsAt: '2026-01-01T10:32:00.000Z',
+        players: [player('host', 'HUNTER'), player('ana', 'RUNNER')],
+      }),
+    );
+    await render(<HomeScreen />);
+
+    expect(screen.getByText('HIDING')).toBeOnTheScreen();
+    expect(screen.getByText("You're a runner")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Hunt starts: 01:00')).toBeOnTheScreen();
+    jest.useRealTimers();
   });
 
   it('opens the settings from the header button', async () => {
