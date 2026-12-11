@@ -51,8 +51,9 @@ const RADAR: Record<AuthMode, Omit<AuthRadarProps, 'centerY'> & { y: number }> =
       y: 150,
       ringStep: 57,
       runners: [
-        { x: -57, y: -44 },
-        { x: 56, y: 42 },
+        { x: -62, y: -72 },
+        { x: -174, y: 43 },
+        { x: 42, y: 36 },
       ],
     },
     register: {
@@ -60,8 +61,8 @@ const RADAR: Record<AuthMode, Omit<AuthRadarProps, 'centerY'> & { y: number }> =
       y: 50,
       ringStep: 47,
       runners: [
-        { x: -70, y: -30 },
-        { x: 52, y: 70 },
+        { x: -78, y: -26 },
+        { x: 26, y: 120 },
       ],
     },
   };

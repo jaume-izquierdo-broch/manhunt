@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { ApiError } from '@/lib/http/api-error';
 import { LoginForm } from './login-form';
 
@@ -57,6 +58,18 @@ describe('LoginForm', () => {
     expect(
       screen.getByRole('button', { name: 'Hide password' }),
     ).toBeOnTheScreen();
+  });
+
+  it('says password reset is not available yet', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(<LoginForm onSubmit={jest.fn()} />);
+    await fireEvent.press(
+      screen.getByRole('link', { name: 'Forgot password?' }),
+    );
+    expect(alert).toHaveBeenCalledWith(
+      'Forgot your password?',
+      expect.stringContaining("isn't available yet"),
+    );
   });
 
   it('shows the server message when login fails', async () => {

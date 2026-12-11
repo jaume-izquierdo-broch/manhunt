@@ -2,6 +2,7 @@ import { ErrorCode, type RegisterInput, registerSchema } from '@manhunt/types';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { openLegal } from '@/features/legal/legal-link';
+import { PasswordMeter } from './password-meter';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, Checkbox, spacing, TextField } from '@/ui';
 
@@ -59,14 +60,18 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
       <TextField
         label="Password"
         icon="lock-closed-outline"
-        placeholder="At least 8 characters"
         value={form.values.password}
         onChangeText={form.setField('password')}
-        error={form.errors.password}
+        // The meter below shows the error, in place of its hint.
+        invalid={!!form.errors.password}
         secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
+      />
+      <PasswordMeter
+        password={form.values.password}
+        error={form.errors.password}
       />
       <Checkbox
         label={
@@ -80,6 +85,7 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
             >
               Privacy policy and terms
             </AppText>
+            .
           </>
         }
         accessibilityLabel="I agree to the privacy policy and terms"

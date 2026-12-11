@@ -15,6 +15,8 @@ import { useThemeColors } from './use-theme';
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
+  /** Red like an error, for when the message is shown somewhere else. */
+  invalid?: boolean;
   /** Shown inside the field, on the left. */
   icon?: IconName;
   ref?: Ref<TextInputInstance>;
@@ -29,6 +31,7 @@ const GLOW = 4;
 export function TextField({
   label,
   error,
+  invalid,
   icon,
   secureTextEntry,
   onFocus,
@@ -38,7 +41,7 @@ export function TextField({
   const c = useThemeColors();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const accent = error ? 'danger' : focused ? 'primary' : null;
+  const accent = error || invalid ? 'danger' : focused ? 'primary' : null;
 
   return (
     <View style={styles.container}>

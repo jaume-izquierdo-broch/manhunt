@@ -100,6 +100,19 @@ describe('RegisterForm', () => {
     expect(await screen.findByText(message)).toBeOnTheScreen();
   });
 
+  it('rates the password as it is typed', async () => {
+    await render(<RegisterForm onSubmit={jest.fn()} />);
+    expect(screen.getByText('At least 8 characters')).toBeOnTheScreen();
+
+    await fill({ password: 'abc' });
+    expect(
+      screen.getByText('Too short · at least 8 characters'),
+    ).toBeOnTheScreen();
+
+    await fill({ password: 'abcdefghijk1' });
+    expect(screen.getByText('Good · at least 8 characters')).toBeOnTheScreen();
+  });
+
   it('links to the privacy policy', async () => {
     await render(<RegisterForm onSubmit={jest.fn()} />);
     await fireEvent.press(
