@@ -59,6 +59,10 @@ describe('ResultsScreen', () => {
     await renderWithQueryClient(<ResultsScreen />);
 
     expect(screen.getByText("You're out")).toBeOnTheScreen();
+    // Still in the match until it ends: no way home yet.
+    expect(
+      screen.queryByRole('button', { name: 'Back to home' }),
+    ).not.toBeOnTheScreen();
     expect(
       screen.getByText(
         'You left the play area and didn’t come back in time after 5 min of hunt.',

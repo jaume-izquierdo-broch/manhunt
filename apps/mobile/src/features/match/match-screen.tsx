@@ -1,10 +1,10 @@
 import { MatchStatus, PlayerStatus } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
-import { Alert } from 'react-native';
+import { Alert, BackHandler } from 'react-native';
 import { LobbyScreen } from '@/features/lobby/lobby-screen';
 import { goHome } from '@/features/match/match-navigation';
-import { useInvalidateCurrentMatch } from '@/features/match/match.queries';
+import { useSetCurrentMatch } from '@/features/match/match.queries';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { Banner, Button, LoadingView, Screen } from '@/ui';
 import { useMatch } from './match.store';
@@ -20,6 +20,9 @@ const isLive = (status: MatchStatus) =>
  * The screen of one match. While it's open it stays connected to the match and
  * tracks the GPS; it shows the lobby, the match or the results based on the
  * status. A player who is out sees their own result straight away.
+ *
+ * There's no way back home while the match is open: you leave the lobby, or
+ * wait for the match to end.
  */
 export function MatchScreen({ matchId }: { matchId: string }) {
   useMatchConnection(matchId);
@@ -32,10 +35,17 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const out = useMatch((s) => !!s.me && s.me.status !== PlayerStatus.ALIVE);
   const connected = useRealtime((s) => s.status === 'connected');
   const router = useRouter();
-  const invalidateCurrentMatch = useInvalidateCurrentMatch();
+  const setCurrentMatch = useSetCurrentMatch();
+
+  // Android's back button doesn't leave the match: home would send you back.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, []);
 
   const onClosed = useEffectEvent(() => {
-    void invalidateCurrentMatch();
+    // Cleared first, or the home would send you back to the closed match.
+    setCurrentMatch(null);
     goHome(router);
     Alert.alert(
       'Match closed',

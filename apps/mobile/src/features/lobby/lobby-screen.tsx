@@ -165,8 +165,8 @@ export function LobbyScreen() {
 
   return (
     <Screen scroll edges={['top', 'bottom']} footer={footer}>
-      {/* Back home keeps you in the lobby: the home links back to it. */}
-      <PageHeader title="Lobby" onBack={() => goHome(router)} trailing={exit} />
+      {/* No back arrow: the only way out is leaving (or closing) the lobby. */}
+      <PageHeader title="Lobby" trailing={exit} />
 
       <InviteCodeCard code={match.joinCode} />
 

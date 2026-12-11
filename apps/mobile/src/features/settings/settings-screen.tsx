@@ -35,7 +35,7 @@ export function SettingsScreen() {
         <Button
           title="Log out"
           icon="log-out-outline"
-          variant="dangerSoft"
+          variant="danger"
           onPress={() => void logOut()}
           style={styles.logOut}
         />

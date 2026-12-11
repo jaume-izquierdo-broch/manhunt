@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useCurrentUser } from '@/features/auth/session.store';
 import { goHome } from '@/features/match/match-navigation';
-import { useInvalidateCurrentMatch } from '@/features/match/match.queries';
+import { useSetCurrentMatch } from '@/features/match/match.queries';
 import { countOf, formatDuration } from '@/lib/format';
 import {
   AppText,
@@ -52,10 +52,11 @@ export function ResultsScreen() {
   const userId = useCurrentUser().user.id;
   const match = useLoadedMatch();
   const router = useRouter();
-  const invalidateCurrentMatch = useInvalidateCurrentMatch();
+  const setCurrentMatch = useSetCurrentMatch();
 
   const backHome = () => {
-    void invalidateCurrentMatch();
+    // The match is over: no longer the one the home sends you back to.
+    setCurrentMatch(null);
     goHome(router);
   };
   const footer = <Button title="Back to home" onPress={backHome} />;
@@ -63,7 +64,8 @@ export function ResultsScreen() {
   if (match.status !== MatchStatus.FINISHED) {
     const me = match.players.find((p) => p.userId === userId);
     return (
-      <Screen scroll edges={['top', 'bottom']} footer={footer}>
+      // No way home yet: you're still in the match until it ends.
+      <Screen scroll edges={['top', 'bottom']}>
         <Card>
           <AppText variant="title" tone="danger" center>
             {"You're out"}

@@ -22,12 +22,6 @@ export function useSetCurrentMatch() {
     queryClient.setQueryData(matchKeys.current, { match });
 }
 
-/** Makes the home screen fetch the current match again (e.g. after leaving one). */
-export function useInvalidateCurrentMatch() {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: matchKeys.current });
-}
-
 /** Returns the started match. The lobby shows it right away instead of waiting for the socket. */
 export function useStartMatch(matchId: string) {
   return useMutation({

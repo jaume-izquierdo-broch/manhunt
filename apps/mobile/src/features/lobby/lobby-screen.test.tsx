@@ -53,6 +53,10 @@ describe('LobbyScreen', () => {
     expect(screen.getByText('Hunters')).toBeOnTheScreen();
     expect(screen.getByText('Runners')).toBeOnTheScreen();
     expect(screen.getByText('PLAYERS · 2')).toBeOnTheScreen();
+    // The only way out is leaving or closing the lobby.
+    expect(
+      screen.queryByRole('button', { name: 'Back' }),
+    ).not.toBeOnTheScreen();
   });
 
   it('copies the code', async () => {
