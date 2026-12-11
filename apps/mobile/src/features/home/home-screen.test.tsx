@@ -3,7 +3,10 @@ import * as Location from 'expo-location';
 import { makeMatch, player } from '@/test-utils/fixtures';
 import { signInAs } from '@/test-utils/stores';
 import { useCreateLobby } from '@/features/lobby/lobby.queries';
-import { useCurrentMatch } from '@/features/match/match.queries';
+import {
+  useCurrentMatch,
+  useReadCurrentMatchId,
+} from '@/features/match/match.queries';
 import { HomeScreen } from './home-screen';
 
 const mockPush = jest.fn();
@@ -23,7 +26,10 @@ jest.mocked(useCreateLobby).mockReturnValue({
   isPending: false,
 } as unknown as ReturnType<typeof useCreateLobby>);
 
+const readCurrentMatchId = jest.mocked(useReadCurrentMatchId);
+
 function withCurrentMatch(data: ReturnType<typeof makeMatch> | null) {
+  readCurrentMatchId.mockReturnValue(() => data?.id);
   currentMatch.mockReturnValue({
     data,
     isError: false,
@@ -93,6 +99,15 @@ describe('HomeScreen', () => {
     expect(
       screen.queryByRole('button', { name: 'Create' }),
     ).not.toBeOnTheScreen();
+  });
+
+  it('does not send you back to a match you just left', async () => {
+    // The screen still has the match; the cache was already cleared.
+    withCurrentMatch(makeMatch());
+    readCurrentMatchId.mockReturnValue(() => undefined);
+    await render(<HomeScreen />);
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('opens the settings from the header button', async () => {

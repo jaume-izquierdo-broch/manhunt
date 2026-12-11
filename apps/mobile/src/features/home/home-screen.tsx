@@ -13,7 +13,10 @@ import {
 } from '@/features/match/match-navigation';
 import { useCreateLobby } from '@/features/lobby/lobby.queries';
 import { ensurePreciseLocation } from '@/features/location/location-access.store';
-import { useCurrentMatch } from '@/features/match/match.queries';
+import {
+  useCurrentMatch,
+  useReadCurrentMatchId,
+} from '@/features/match/match.queries';
 
 /**
  * Home: the ways to start a match, plus the rules. A user with an open match
@@ -39,11 +42,15 @@ export function HomeScreen() {
   };
 
   const { refetch } = current;
+  const readOpenMatchId = useReadCurrentMatchId();
   useFocusEffect(
     useCallback(() => {
-      if (openMatchId) goToMatch(router, openMatchId);
+      // Checked against the cache too: right after leaving a match this runs
+      // before the screen re-renders, with the old `openMatchId`.
+      const id = openMatchId && readOpenMatchId();
+      if (id) goToMatch(router, id);
       else void refetch();
-    }, [openMatchId, refetch, router]),
+    }, [openMatchId, readOpenMatchId, refetch, router]),
   );
 
   // Still finding out, or on the way to the open match.

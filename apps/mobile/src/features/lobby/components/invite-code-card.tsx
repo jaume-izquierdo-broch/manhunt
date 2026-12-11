@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { AppText, Button, Card, spacing } from '@/ui';
+import { AppText, Button, Card, radius, spacing } from '@/ui';
 import { CodeCells } from './code-cells';
 
 const COPIED_FOR_MS = 2_000;
@@ -44,7 +44,6 @@ export function InviteCodeCard({ code }: { code: string }) {
           icon={copied ? 'checkmark' : 'copy-outline'}
           variant="secondary"
           compact
-          pill
           onPress={() => void copy()}
           style={styles.action}
         />
@@ -53,7 +52,6 @@ export function InviteCodeCard({ code }: { code: string }) {
           icon="share-outline"
           variant="secondary"
           compact
-          pill
           onPress={() => void share()}
           style={styles.action}
         />
@@ -65,5 +63,6 @@ export function InviteCodeCard({ code }: { code: string }) {
 const styles = StyleSheet.create({
   card: { gap: spacing.md, borderRadius: 28 },
   actions: { flexDirection: 'row', gap: spacing.sm },
-  action: { flex: 1 },
+  // Same corners as the code cells above.
+  action: { flex: 1, minHeight: 44, borderRadius: radius.md },
 });

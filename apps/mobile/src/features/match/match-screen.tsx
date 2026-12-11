@@ -60,7 +60,16 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     return error ? (
       <Screen
         edges={['top', 'bottom']}
-        footer={<Button title="Back to home" onPress={() => goHome(router)} />}
+        footer={
+          <Button
+            title="Back to home"
+            onPress={() => {
+              // The match is gone (or not mine): don't let the home send me back.
+              setCurrentMatch(null);
+              goHome(router);
+            }}
+          />
+        }
       >
         <Banner tone="danger" message={error} />
       </Screen>
