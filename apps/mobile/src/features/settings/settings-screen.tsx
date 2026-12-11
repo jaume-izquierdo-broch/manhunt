@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
+import { openLegal } from '@/features/legal/legal-link';
 import { StyleSheet, View } from 'react-native';
 import { useCurrentUser, useSession } from '@/features/auth/session.store';
 import {
@@ -72,7 +73,7 @@ export function SettingsScreen() {
           label="Privacy policy and terms"
           icon="shield-checkmark-outline"
           accessibilityRole="link"
-          onPress={() => router.push('/privacy')}
+          onPress={openLegal}
         />
         <ListRow
           label="Version"

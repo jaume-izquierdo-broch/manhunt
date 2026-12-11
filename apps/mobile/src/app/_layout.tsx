@@ -64,14 +64,6 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Screen
-        name="privacy"
-        options={{
-          headerShown: true,
-          title: 'Privacy and terms',
-          presentation: 'modal',
-        }}
-      />
     </Stack>
   );
 }

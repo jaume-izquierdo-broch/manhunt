@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { useSession } from '@/features/auth/session.store';
 import { signInAs } from '@/test-utils/stores';
 import { SettingsScreen } from './settings-screen';
 
 const mockPush = jest.fn();
+const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 const mockLogOut = jest.fn().mockResolvedValue(undefined);
 
 const mockBack = jest.fn();
@@ -32,12 +34,12 @@ describe('SettingsScreen', () => {
     expect(mockLogOut).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the privacy policy', async () => {
+  it('opens the privacy policy on the website', async () => {
     await render(<SettingsScreen />);
     await fireEvent.press(
       screen.getByRole('link', { name: 'Privacy policy and terms' }),
     );
-    expect(mockPush).toHaveBeenCalledWith('/privacy');
+    expect(openURL).toHaveBeenCalledWith('https://manhunt.run/legal');
   });
 
   it('goes back from the header', async () => {

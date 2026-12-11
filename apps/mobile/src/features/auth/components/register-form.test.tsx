@@ -4,11 +4,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { ApiError } from '@/lib/http/api-error';
 import { RegisterForm } from './register-form';
 
-const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
 const PASSWORD = 'correct-horse-battery';
 
@@ -112,7 +112,7 @@ describe('RegisterForm', () => {
         name: 'privacy policy and terms of use',
       }),
     );
-    expect(mockPush).toHaveBeenCalledWith('/privacy');
+    expect(openURL).toHaveBeenCalledWith('https://manhunt.run/legal');
     // Opening the policy doesn't accept it.
     expect(termsCheckbox()).not.toBeChecked();
   });
@@ -123,6 +123,6 @@ describe('RegisterForm', () => {
       screen.getByText('I accept the privacy policy and terms of use'),
     );
     expect(termsCheckbox()).toBeChecked();
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(openURL).not.toHaveBeenCalled();
   });
 });

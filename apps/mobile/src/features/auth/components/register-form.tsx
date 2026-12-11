@@ -1,5 +1,5 @@
 import { ErrorCode, type RegisterInput, registerSchema } from '@manhunt/types';
-import { useRouter } from 'expo-router';
+import { openLegal } from '@/features/legal/legal-link';
 import { View } from 'react-native';
 import { z } from 'zod';
 import { useForm } from '@/lib/use-form';
@@ -28,7 +28,6 @@ export interface RegisterFormProps {
 
 /** Sign-up: username, email, password twice, and privacy policy acceptance. */
 export function RegisterForm({ onSubmit }: RegisterFormProps) {
-  const router = useRouter();
   const form = useForm({
     schema: registerFormSchema,
     initialValues: {
@@ -102,7 +101,7 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
               variant="caption"
               tone="primary"
               accessibilityRole="link"
-              onPress={() => router.push('/privacy')}
+              onPress={openLegal}
             >
               privacy policy and terms of use
             </AppText>
