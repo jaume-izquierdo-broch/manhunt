@@ -20,7 +20,7 @@ export const HOW_TO_PLAY: HowToPlayStep[] = [
     iconColor: 'onPrimary',
     title: 'Hide',
     summary: 'Runners get a head start',
-    text: 'Runners get a head start to hide inside the play area. Hunters wait without seeing the map.',
+    text: 'Runners get a head start to hide anywhere inside the play area.',
   },
   {
     icon: 'radio-outline',
@@ -28,7 +28,7 @@ export const HOW_TO_PLAY: HowToPlayStep[] = [
     iconColor: 'onPrimary',
     title: 'Ping',
     summary: 'Hunters see runners every few min',
-    text: 'When the hunt starts and every few minutes after, the hunters see where the runners are.',
+    text: 'Every few minutes the runners’ locations are revealed to the hunters. Everyone sees the countdown.',
   },
   {
     icon: 'hand-left-outline',
@@ -36,7 +36,7 @@ export const HOW_TO_PLAY: HowToPlayStep[] = [
     iconColor: 'onPrimary',
     title: 'Catch',
     summary: 'Tag them, type their code',
-    text: 'Tag a runner and type the code their phone shows. Caught runners join the hunters.',
+    text: 'Get close to a runner and enter their code to catch them. They join the hunters.',
   },
   {
     icon: 'trophy-outline',
@@ -44,6 +44,6 @@ export const HOW_TO_PLAY: HowToPlayStep[] = [
     iconColor: 'background',
     title: 'Win',
     summary: 'Catch all, or survive the clock',
-    text: 'Hunters win by catching everyone; runners win if time runs out.',
+    text: 'Runners win if one is still free when time runs out. Hunters win by catching everyone.',
   },
 ];

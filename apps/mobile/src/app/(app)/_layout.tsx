@@ -30,7 +30,10 @@ export default function AppLayout() {
         name="settings"
         options={{ title: 'Settings', headerShown: false }}
       />
-      <Stack.Screen name="rules" options={{ title: 'Rules' }} />
+      <Stack.Screen
+        name="rules"
+        options={{ title: 'Rules', headerShown: false }}
+      />
     </Stack>
   );
 }
