@@ -16,13 +16,11 @@ async function fill(values: {
   username?: string;
   email?: string;
   password?: string;
-  confirm?: string;
 }) {
   const fields: [string, string | undefined][] = [
     ['Username', values.username],
     ['Email', values.email],
     ['Password', values.password],
-    ['Confirm password', values.confirm],
   ];
   for (const [label, value] of fields) {
     if (value !== undefined) {
@@ -33,7 +31,7 @@ async function fill(values: {
 
 const termsCheckbox = () =>
   screen.getByRole('checkbox', {
-    name: 'I accept the privacy policy and terms of use',
+    name: 'I agree to the privacy policy and terms',
   });
 const submit = () =>
   fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -49,20 +47,19 @@ describe('RegisterForm', () => {
       username: 'a',
       email: 'not-an-email',
       password: '123',
-      confirm: '456',
     });
     await submit();
 
     expect(screen.getByText('At least 3 characters')).toBeOnTheScreen();
     expect(screen.getByText('Invalid email')).toBeOnTheScreen();
-    expect(screen.getByText('Passwords do not match')).toBeOnTheScreen();
+    expect(screen.getByText(/at least 8/i)).toBeOnTheScreen();
     expect(
       screen.getByText('You must accept the privacy policy and terms of use'),
     ).toBeOnTheScreen();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('submits the API body, without the password confirmation', async () => {
+  it('submits the API body', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     await render(<RegisterForm onSubmit={onSubmit} />);
 
@@ -70,7 +67,6 @@ describe('RegisterForm', () => {
       username: 'ana',
       email: ' Ana@Mail.com ',
       password: PASSWORD,
-      confirm: PASSWORD,
     });
     await fireEvent.press(termsCheckbox());
     expect(termsCheckbox()).toBeChecked();
@@ -97,7 +93,6 @@ describe('RegisterForm', () => {
       username: 'ana',
       email: 'ana@mail.com',
       password: PASSWORD,
-      confirm: PASSWORD,
     });
     await fireEvent.press(termsCheckbox());
     await submit();
@@ -109,7 +104,7 @@ describe('RegisterForm', () => {
     await render(<RegisterForm onSubmit={jest.fn()} />);
     await fireEvent.press(
       screen.getByRole('link', {
-        name: 'privacy policy and terms of use',
+        name: 'Privacy policy and terms',
       }),
     );
     expect(openURL).toHaveBeenCalledWith('https://manhunt.run/legal');
@@ -119,9 +114,7 @@ describe('RegisterForm', () => {
 
   it('tapping the sentence also ticks the box', async () => {
     await render(<RegisterForm onSubmit={jest.fn()} />);
-    await fireEvent.press(
-      screen.getByText('I accept the privacy policy and terms of use'),
-    );
+    await fireEvent.press(screen.getByText(/I agree to the/));
     expect(termsCheckbox()).toBeChecked();
     expect(openURL).not.toHaveBeenCalled();
   });

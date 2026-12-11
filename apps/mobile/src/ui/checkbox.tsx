@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './app-text';
-import { radius, spacing } from './theme';
+import { Icon } from './icon';
+import { spacing } from './theme';
 import { useThemeColors } from './use-theme';
 
 /**
  * The label is usually plain text. It may also contain inline links (a nested
- * `<AppText variant="caption" onPress>`), and then screen readers need
+ * `<AppText onPress>`), and then screen readers need
  * `accessibilityLabel`.
  */
 type LabelProps =
@@ -50,14 +51,11 @@ export function Checkbox({
           ]}
         >
           {checked ? (
-            <AppText variant="label" tone="onPrimary" style={styles.tick}>
-              ✓
-            </AppText>
+            <Icon name="checkmark" size={18} color="onPrimary" />
           ) : null}
         </Pressable>
-        {/* Tapping the text toggles too; a link nested inside handles its own tap.
-            Caption size: these labels are usually consent sentences. */}
-        <AppText variant="caption" style={styles.label} onPress={toggle}>
+        {/* Tapping the text toggles too; a link nested inside handles its own tap. */}
+        <AppText tone="muted" style={styles.label} onPress={toggle}>
           {label}
         </AppText>
       </View>
@@ -72,15 +70,15 @@ export function Checkbox({
 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // Long labels wrap; the box stays by their first line.
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   box: {
     width: 24,
     height: 24,
     borderWidth: 2,
-    borderRadius: radius.sm / 2,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tick: { lineHeight: 18 },
   label: { flex: 1 },
 });

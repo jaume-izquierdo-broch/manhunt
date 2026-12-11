@@ -1,43 +1,27 @@
 import { ErrorCode, type RegisterInput, registerSchema } from '@manhunt/types';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { openLegal } from '@/features/legal/legal-link';
-import { View } from 'react-native';
-import { z } from 'zod';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, Checkbox, spacing, TextField } from '@/ui';
 
-/** The API body plus the password typed twice, which never leaves the app. */
-const registerFormSchema = registerSchema
-  .extend({ confirmPassword: z.string() })
-  .refine((v) => v.password === v.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-    // Checked as soon as both are typed, even while another field is wrong,
-    // so every error shows at once.
-    when: ({ value }) => {
-      const v = value as { password?: unknown; confirmPassword?: unknown };
-      return (
-        typeof v.password === 'string' && typeof v.confirmPassword === 'string'
-      );
-    },
-  });
-
 export interface RegisterFormProps {
-  /** Receives the API body (without the password confirmation). */
   onSubmit: (values: RegisterInput) => Promise<void>;
+  /** Under the button, e.g. the link to log in. */
+  footer?: ReactNode;
 }
 
-/** Sign-up: username, email, password twice, and privacy policy acceptance. */
-export function RegisterForm({ onSubmit }: RegisterFormProps) {
+/** Sign-up: username, email, password and privacy policy acceptance. */
+export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
   const form = useForm({
-    schema: registerFormSchema,
+    schema: registerSchema,
     initialValues: {
       username: '',
       email: '',
       password: '',
-      confirmPassword: '',
       acceptTerms: false,
     },
-    onSubmit: ({ confirmPassword: _confirm, ...input }) => onSubmit(input),
+    onSubmit,
     // A taken username or email is shown under its own field.
     fieldErrorsFromServer: (error) =>
       error.code === ErrorCode.USERNAME_TAKEN
@@ -48,13 +32,13 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
   });
 
   return (
-    <View style={{ gap: spacing.lg }}>
+    <View style={styles.form}>
       <TextField
         label="Username"
+        icon="person-outline"
         value={form.values.username}
         onChangeText={form.setField('username')}
         error={form.errors.username}
-        placeholder="What other players will see"
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username-new"
@@ -62,6 +46,7 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
       />
       <TextField
         label="Email"
+        icon="mail-outline"
         value={form.values.email}
         onChangeText={form.setField('email')}
         error={form.errors.email}
@@ -73,54 +58,54 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
       />
       <TextField
         label="Password"
+        icon="lock-closed-outline"
+        placeholder="At least 8 characters"
         value={form.values.password}
         onChangeText={form.setField('password')}
         error={form.errors.password}
-        placeholder="At least 8 characters"
         secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
       />
-      <TextField
-        label="Confirm password"
-        value={form.values.confirmPassword}
-        onChangeText={form.setField('confirmPassword')}
-        error={form.errors.confirmPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
-
       <Checkbox
         label={
           <>
-            I accept the{' '}
+            I agree to the{' '}
             <AppText
-              variant="caption"
               tone="primary"
               accessibilityRole="link"
               onPress={openLegal}
+              style={styles.link}
             >
-              privacy policy and terms of use
+              Privacy policy and terms
             </AppText>
           </>
         }
-        accessibilityLabel="I accept the privacy policy and terms of use"
+        accessibilityLabel="I agree to the privacy policy and terms"
         checked={form.values.acceptTerms}
         onChange={form.setField('acceptTerms')}
         error={form.errors.acceptTerms}
       />
-
       {form.formError ? (
         <Banner tone="danger" message={form.formError} />
       ) : null}
+
+      <View style={styles.spacer} />
       <Button
         title="Create account"
+        large
         onPress={form.submit}
         loading={form.submitting}
       />
+      {footer}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { flexGrow: 1, gap: spacing.lg },
+  // Pushes the button to the bottom when there's room.
+  spacer: { flexGrow: 1, minHeight: spacing.lg },
+  link: { fontWeight: '600' },
+});

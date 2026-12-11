@@ -9,7 +9,7 @@ import { LoginForm } from './login-form';
 
 async function fill(identifier: string, password: string) {
   await fireEvent.changeText(
-    screen.getByLabelText('Username or email'),
+    screen.getByLabelText('Email or username'),
     identifier,
   );
   await fireEvent.changeText(screen.getByLabelText('Password'), password);
@@ -43,6 +43,20 @@ describe('LoginForm', () => {
         password: 'correct-horse-battery',
       }),
     );
+  });
+
+  it('shows and hides the password', async () => {
+    await render(<LoginForm onSubmit={jest.fn()} />);
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveProp('secureTextEntry', true);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Show password' }),
+    );
+    expect(password).toHaveProp('secureTextEntry', false);
+    expect(
+      screen.getByRole('button', { name: 'Hide password' }),
+    ).toBeOnTheScreen();
   });
 
   it('shows the server message when login fails', async () => {

@@ -1,5 +1,6 @@
-import type { Ref } from 'react';
+import { type Ref, useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   TextInput,
   type TextInputInstance,
@@ -7,33 +8,98 @@ import {
   View,
 } from 'react-native';
 import { AppText } from './app-text';
+import { Icon, type IconName } from './icon';
 import { radius, spacing, typography } from './theme';
 import { useThemeColors } from './use-theme';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
+  /** Shown inside the field, on the left. */
+  icon?: IconName;
   ref?: Ref<TextInputInstance>;
 }
 
-export function TextField({ label, error, ...inputProps }: TextFieldProps) {
+const GLOW = 4;
+
+/**
+ * A labelled input. While focused it gets a red border and a soft ring around
+ * it. A password field (`secureTextEntry`) has an eye to show what was typed.
+ */
+export function TextField({
+  label,
+  error,
+  icon,
+  secureTextEntry,
+  onFocus,
+  onBlur,
+  ...inputProps
+}: TextFieldProps) {
   const c = useThemeColors();
+  const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const accent = error ? 'danger' : focused ? 'primary' : null;
+
   return (
     <View style={styles.container}>
-      <AppText variant="label">{label}</AppText>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={c.textMuted}
+      <AppText variant="eyebrow" tone="muted">
+        {label.toUpperCase()}
+      </AppText>
+      <View
         style={[
-          styles.input,
+          styles.glow,
           {
-            color: c.text,
-            backgroundColor: c.surface,
-            borderColor: error ? c.danger : c.border,
+            borderColor: focused
+              ? `${c[accent ?? 'primary']}33`
+              : 'transparent',
           },
         ]}
-        {...inputProps}
-      />
+      >
+        <View
+          style={[
+            styles.field,
+            {
+              backgroundColor: c.surface,
+              borderColor: accent ? c[accent] : c.border,
+            },
+          ]}
+        >
+          {icon ? (
+            <Icon name={icon} size={22} color={accent ?? 'textMuted'} />
+          ) : null}
+          <TextInput
+            accessibilityLabel={label}
+            placeholderTextColor={c.textMuted}
+            selectionColor={c.primary}
+            cursorColor={c.primary}
+            secureTextEntry={secureTextEntry && !revealed}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              onBlur?.(e);
+            }}
+            style={[styles.input, { color: c.text }]}
+            {...inputProps}
+          />
+          {secureTextEntry ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
+              hitSlop={10}
+              onPress={() => setRevealed((r) => !r)}
+            >
+              <Icon
+                name={revealed ? 'eye-off-outline' : 'eye-outline'}
+                size={22}
+                color="textMuted"
+              />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
       {error ? (
         <AppText variant="caption" tone="danger">
           {error}
@@ -44,12 +110,26 @@ export function TextField({ label, error, ...inputProps }: TextFieldProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
+  container: { gap: spacing.sm },
+  // The focus ring sits outside the field without moving it.
+  glow: {
+    margin: -GLOW,
+    borderWidth: GLOW,
+    borderRadius: radius.lg + GLOW,
+  },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+  },
   input: {
     ...typography.body,
-    minHeight: 50,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    flex: 1,
+    alignSelf: 'stretch',
+    paddingVertical: 0,
   },
 });
