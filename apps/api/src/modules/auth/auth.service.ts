@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
   type AuthResponse,
+  checkPassword,
+  type ForgotPasswordInput,
+  PASSWORD_MIN_SCORE,
+  type ResetCodeVerified,
+  type ResetPasswordInput,
+  type VerifyResetCodeInput,
+  weakPasswordMessage,
   type LoginInput,
   type RegisterInput,
   type ResendCodeInput,
@@ -16,9 +23,11 @@ import { UsersRepository } from '../users/users.repository.js';
 import { AuthErrors } from './auth.errors.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password.js';
 import type { AuthUser } from './auth.types.js';
+import { ResetTokenStore } from './reset-token.store.js';
 import { SessionStore } from './session.store.js';
 import { VerificationCodeSender } from './verification-code.sender.js';
 import {
+  type CodePurpose,
   RESEND_COOLDOWN_SECONDS,
   VerificationCodeStore,
 } from './verification-code.store.js';
@@ -31,6 +40,7 @@ export class AuthService {
     private readonly realtime: RealtimePublisher,
     private readonly codes: VerificationCodeStore,
     private readonly sender: VerificationCodeSender,
+    private readonly resetTokens: ResetTokenStore,
   ) {}
 
   /** Creates the account and sends the code: no session until the email is verified. */
@@ -70,7 +80,7 @@ export class AuthService {
     if (!user || user.emailVerifiedAt) {
       throw AuthErrors.verificationCodeExpired();
     }
-    const result = await this.codes.check(user.id, input.code);
+    const result = await this.codes.check(user.id, input.code, 'verify');
     if (!result.ok) {
       throw result.reason === 'wrong'
         ? AuthErrors.wrongVerificationCode(result)
@@ -106,10 +116,71 @@ export class AuthService {
     this.realtime.disconnectSession(user.sessionId);
   }
 
+  /**
+   * Sends a code to reset the password. Answers the same whether or not the
+   * account exists, so it can't be used to find out.
+   */
+  async forgotPassword(
+    input: ForgotPasswordInput,
+  ): Promise<VerificationPending> {
+    const user = await this.users.findByIdentifier(input.email);
+    if (!user) {
+      return {
+        email: input.email,
+        resendAfterSeconds: RESEND_COOLDOWN_SECONDS,
+      };
+    }
+    return this.sendCode(user, 'reset');
+  }
+
+  /** The right reset code gives a one-time token to set the new password. */
+  async verifyResetCode(
+    input: VerifyResetCodeInput,
+  ): Promise<ResetCodeVerified> {
+    const user = await this.users.findByIdentifier(input.email);
+    if (!user) throw AuthErrors.verificationCodeExpired();
+    const result = await this.codes.check(user.id, input.code, 'reset');
+    if (!result.ok) {
+      throw result.reason === 'wrong'
+        ? AuthErrors.wrongVerificationCode(result)
+        : AuthErrors.verificationCodeExpired();
+    }
+    return { resetToken: await this.resetTokens.create(user.id) };
+  }
+
+  /**
+   * Sets the new password and logs out the device that was logged in, if any:
+   * whoever knew the old password is out. The user then logs in again.
+   */
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    const userId = await this.resetTokens.peek(input.resetToken);
+    const user = userId ? await this.users.findById(userId) : undefined;
+    if (!user) throw AuthErrors.resetTokenExpired();
+
+    // Checked before using up the token, so a weak password can be retried.
+    const check = checkPassword(input.password, [user.username, user.email]);
+    if (check.score < PASSWORD_MIN_SCORE) {
+      throw AuthErrors.weakPassword(weakPasswordMessage(check));
+    }
+    // Used once, even if two requests race.
+    if ((await this.resetTokens.consume(input.resetToken)) !== user.id) {
+      throw AuthErrors.resetTokenExpired();
+    }
+
+    await this.users.setPassword(user.id, await hashPassword(input.password));
+    const sessionId = await this.sessions.revokeAllFor(user.id);
+    if (sessionId) this.realtime.disconnectSession(sessionId);
+  }
+
   /** A new code to the user's email, unless one went out under a minute ago. */
-  private async sendCode(user: UserRow): Promise<VerificationPending> {
-    const issued = await this.codes.issue(user.id);
-    if (issued.sent) await this.sender.send(user.email, issued.code);
+  private async sendCode(
+    user: UserRow,
+    purpose: CodePurpose = 'verify',
+  ): Promise<VerificationPending> {
+    const issued = await this.codes.issue(user.id, purpose);
+    if (issued.sent) {
+      await this.sender.send(user.email, issued.code, purpose);
+    }
     return { email: user.email, resendAfterSeconds: issued.resendAfterSeconds };
   }
 

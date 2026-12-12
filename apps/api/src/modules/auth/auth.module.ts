@@ -4,6 +4,7 @@ import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionAuthGuard } from './guards/session-auth.guard.js';
+import { ResetTokenStore } from './reset-token.store.js';
 import { SessionStore } from './session.store.js';
 import {
   ConsoleCodeSender,
@@ -19,6 +20,7 @@ import { VerificationCodeStore } from './verification-code.store.js';
     AuthService,
     SessionStore,
     VerificationCodeStore,
+    ResetTokenStore,
     { provide: VerificationCodeSender, useClass: ConsoleCodeSender },
     { provide: APP_GUARD, useClass: SessionAuthGuard },
   ],

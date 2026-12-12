@@ -6,6 +6,8 @@ export default function AuthLayout() {
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="verify-email" options={{ animation: 'default' }} />
+      <Stack.Screen name="forgot-password" options={{ animation: 'default' }} />
+      <Stack.Screen name="new-password" options={{ animation: 'default' }} />
     </Stack>
   );
 }

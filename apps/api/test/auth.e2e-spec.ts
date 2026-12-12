@@ -175,6 +175,146 @@ describe('auth', () => {
     });
   });
 
+  describe('password reset', () => {
+    const NEW_PASSWORD = 'purple-tiger-moon';
+
+    const forgot = (email: string) =>
+      t.anonymous().post('/auth/forgot-password', { email }).expect(200);
+
+    /** Asks for a code and types it: returns the reset token. */
+    async function resetToken(email: string): Promise<string> {
+      await forgot(email);
+      const res = await t
+        .anonymous()
+        .post('/auth/verify-reset-code', {
+          email,
+          code: t.codes.lastCode(email, 'reset'),
+        })
+        .expect(200);
+      return res.body.resetToken as string;
+    }
+
+    const login = (identifier: string, password: string) =>
+      t.anonymous().post('/auth/login', { identifier, password });
+
+    it('code, then new password: the old one stops working and the session ends', async () => {
+      const player = await t.register('forgetful');
+      const { email, username } = player.user;
+      const socket = await player.connect();
+      const closed = serverDisconnect(socket);
+
+      const sent = await forgot(email);
+      expect(sent.body).toEqual({ email, resendAfterSeconds: 60 });
+      expect(t.codes.count(email, 'reset')).toBe(1);
+
+      const res = await t
+        .anonymous()
+        .post('/auth/verify-reset-code', {
+          email,
+          code: t.codes.lastCode(email, 'reset'),
+        })
+        .expect(200);
+      const token = res.body.resetToken as string;
+      await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: token,
+          password: NEW_PASSWORD,
+        })
+        .expect(204);
+
+      await expect(closed).resolves.toBe('io server disconnect');
+      await t
+        .anonymous()
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${player.accessToken}`)
+        .expect(401);
+      await login(username, PASSWORD).expect(401);
+      await login(username, NEW_PASSWORD).expect(200);
+
+      // The token works once.
+      const again = await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: token,
+          password: NEW_PASSWORD,
+        })
+        .expect(400);
+      expect(again.body.code).toBe('RESET_TOKEN_EXPIRED');
+    });
+
+    it('answers the same for unknown emails, and sends nothing', async () => {
+      const email = `${uniqueName('nobody')}@test.manhunt`;
+      const res = await forgot(email);
+      expect(res.body).toEqual({ email, resendAfterSeconds: 60 });
+      expect(t.codes.count(email, 'reset')).toBe(0);
+    });
+
+    it('a sign-up code does not work as a reset code', async () => {
+      const { email } = await signUp(uniqueName('mixup'));
+      await forgot(email);
+      const res = await t
+        .anonymous()
+        .post('/auth/verify-reset-code', {
+          email,
+          code: otherCode(t.codes.lastCode(email, 'reset')!),
+        })
+        .expect(400);
+      expect(res.body.code).toBe('WRONG_VERIFICATION_CODE');
+      expect(t.codes.lastCode(email, 'verify')).toBeDefined();
+    });
+
+    it('resetting verifies the email: an account that never verified can log in', async () => {
+      const username = uniqueName('lateverify');
+      const { email } = await signUp(username);
+      const token = await resetToken(email);
+      await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: token,
+          password: NEW_PASSWORD,
+        })
+        .expect(204);
+      await login(username, NEW_PASSWORD).expect(200);
+    });
+
+    it('refuses a weak new password, counting the username, and the token can be retried', async () => {
+      const player = await t.register('weaknew');
+      const token = await resetToken(player.user.email);
+      const res = await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: token,
+          password: `${player.user.username}1`,
+        })
+        .expect(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+      expect(res.body.details).toEqual([
+        expect.objectContaining({ path: 'password' }),
+      ]);
+      await login(player.user.username, PASSWORD).expect(200);
+
+      await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: token,
+          password: NEW_PASSWORD,
+        })
+        .expect(204);
+    });
+
+    it('a made-up token is refused', async () => {
+      const res = await t
+        .anonymous()
+        .post('/auth/reset-password', {
+          resetToken: 'not-a-token',
+          password: NEW_PASSWORD,
+        })
+        .expect(400);
+      expect(res.body.code).toBe('RESET_TOKEN_EXPIRED');
+    });
+  });
+
   it('rejects a taken username or email with its own error code', async () => {
     const username = uniqueName('Bea');
     await t

@@ -158,6 +158,15 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                     goToVerify(router, pending);
                   }
                 }}
+                onForgotPassword={(identifier) =>
+                  router.push({
+                    pathname: '/forgot-password',
+                    // An email typed to log in is the one to reset.
+                    params: identifier.includes('@')
+                      ? { email: identifier.trim() }
+                      : {},
+                  })
+                }
                 footer={switchLine}
               />
             ) : (

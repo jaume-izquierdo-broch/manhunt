@@ -8,18 +8,10 @@ import {
   View,
 } from 'react-native';
 import { ApiError, errorMessage } from '@/lib/http/api-error';
-import {
-  AppText,
-  Button,
-  HeaderButton,
-  Icon,
-  Screen,
-  radius,
-  spacing,
-  useThemeColors,
-} from '@/ui';
+import { AppText, Button, Screen, spacing } from '@/ui';
 import { CodeCells } from '@/features/lobby/components/code-cells';
 import { authApi } from './auth.api';
+import { AuthStepHeader } from './components/auth-step-header';
 import { useSession } from './session.store';
 
 /** `jaume@mail.com` → `j•••@mail.com`: enough to recognize it on a shared screen. */
@@ -56,17 +48,22 @@ function useCountdown(initialSeconds: number) {
 }
 
 /**
- * After signing up: the user types the 6-digit code sent to their email. The
- * right code starts the session (and the app opens on its own).
+ * What the code is for: `verify` after signing up (the right code starts the
+ * session, and the app opens on its own), `reset` for a forgotten password
+ * (the right code leads to choosing the new one).
  */
+export type CodePurpose = 'verify' | 'reset';
+
+/** The user types the 6-digit code sent to their email. */
 export function VerifyEmailScreen({
   email,
   resendAfterSeconds,
+  purpose = 'verify',
 }: {
   email: string;
   resendAfterSeconds: number;
+  purpose?: CodePurpose;
 }) {
-  const c = useThemeColors();
   const router = useRouter();
   const verifyEmail = useSession((s) => s.verifyEmail);
   const input = useRef<TextInputInstance>(null);
@@ -90,8 +87,20 @@ export function VerifyEmailScreen({
     setError(null);
     setNotice(null);
     try {
-      // Signed in from here: the app's screens replace this one.
-      await verifyEmail({ email, code: value });
+      if (purpose === 'verify') {
+        // Signed in from here: the app's screens replace this one.
+        await verifyEmail({ email, code: value });
+      } else {
+        const { resetToken } = await authApi.verifyResetCode({
+          email,
+          code: value,
+        });
+        // Replaced: going back from the new password skips the used code.
+        router.replace({
+          pathname: '/new-password',
+          params: { email, resetToken },
+        });
+      }
     } catch (e) {
       setVerifying(false);
       setError(errorMessage(e));
@@ -119,7 +128,10 @@ export function VerifyEmailScreen({
     setResending(true);
     setError(null);
     try {
-      const pending = await authApi.resendCode({ email });
+      const pending =
+        purpose === 'verify'
+          ? await authApi.resendCode({ email })
+          : await authApi.forgotPassword({ email });
       countdown.restart(pending.resendAfterSeconds);
       setCode('');
       setNotice('We sent you a new code.');
@@ -150,32 +162,18 @@ export function VerifyEmailScreen({
         />
       }
     >
-      <View style={styles.back}>
-        <HeaderButton icon="arrow-back" label="Back" onPress={back} />
-      </View>
-
-      <View
-        style={[
-          styles.badge,
-          { backgroundColor: `${c.primary}1A`, borderColor: `${c.primary}40` },
-        ]}
-      >
-        <Icon name="mail-outline" size={30} color="primary" />
-      </View>
-
-      <View style={styles.intro}>
-        <View accessible accessibilityRole="header">
-          <AppText variant="display">CHECK YOUR</AppText>
-          <AppText variant="display" tone="primary">
-            EMAIL
-          </AppText>
-        </View>
-        <AppText tone="muted" style={styles.subtitle}>
-          We sent a {VERIFICATION_CODE_LENGTH}-digit code to{' '}
-          <AppText style={styles.strong}>{maskEmail(email)}</AppText>. It
-          expires in 10 minutes.
-        </AppText>
-      </View>
+      <AuthStepHeader
+        icon="mail-outline"
+        title={['Check your', 'email']}
+        onBack={back}
+        subtitle={
+          <>
+            We sent a {VERIFICATION_CODE_LENGTH}-digit code to{' '}
+            <AppText style={styles.strong}>{maskEmail(email)}</AppText>. It
+            expires in 10 minutes.
+          </>
+        }
+      />
 
       <View>
         <CodeCells
@@ -239,18 +237,6 @@ export function VerifyEmailScreen({
 }
 
 const styles = StyleSheet.create({
-  back: { flexDirection: 'row', marginTop: spacing.lg },
-  badge: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xxl + spacing.md,
-  },
-  intro: { gap: spacing.md, marginTop: spacing.xl, marginBottom: spacing.sm },
-  subtitle: { fontSize: 17, lineHeight: 24 },
   strong: { fontWeight: '700' },
   input: { ...StyleSheet.absoluteFill, opacity: 0, color: 'transparent' },
   status: { gap: spacing.sm, paddingHorizontal: spacing.xs },

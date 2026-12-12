@@ -1,6 +1,13 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import {
   type AuthResponse,
+  type ForgotPasswordInput,
+  forgotPasswordSchema,
+  type ResetCodeVerified,
+  type ResetPasswordInput,
+  resetPasswordSchema,
+  type VerifyResetCodeInput,
+  verifyResetCodeSchema,
   type LoginInput,
   loginSchema,
   type RegisterInput,
@@ -55,6 +62,35 @@ export class AuthController {
     @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
   ): Promise<AuthResponse> {
     return this.auth.login(body);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(200)
+  forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema))
+    body: ForgotPasswordInput,
+  ): Promise<VerificationPending> {
+    return this.auth.forgotPassword(body);
+  }
+
+  @Public()
+  @Post('verify-reset-code')
+  @HttpCode(200)
+  verifyResetCode(
+    @Body(new ZodValidationPipe(verifyResetCodeSchema))
+    body: VerifyResetCodeInput,
+  ): Promise<ResetCodeVerified> {
+    return this.auth.verifyResetCode(body);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput,
+  ): Promise<void> {
+    return this.auth.resetPassword(body);
   }
 
   @Get('me')

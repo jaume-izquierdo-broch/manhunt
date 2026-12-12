@@ -11,9 +11,16 @@ export const MAX_ATTEMPTS = 5;
 /** Between two codes sent to the same user. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
+/**
+ * What a code is for. Each has its own code and cooldown, so asking to reset
+ * the password doesn't cancel a sign-up code, and one can't be used as the other.
+ */
+export type CodePurpose = 'verify' | 'reset';
+
 const keys = {
-  code: (userId: string) => `mh:verify:${userId}`,
-  cooldown: (userId: string) => `mh:verify:${userId}:cooldown`,
+  code: (purpose: CodePurpose, userId: string) => `mh:${purpose}:${userId}`,
+  cooldown: (purpose: CodePurpose, userId: string) =>
+    `mh:${purpose}:${userId}:cooldown`,
 };
 
 export type IssueResult =
@@ -26,7 +33,8 @@ export type CheckResult =
   | { ok: false; reason: 'wrong'; attemptsLeft: number };
 
 /**
- * The 6-digit codes that verify a user's email, in Redis.
+ * The 6-digit codes sent by email, in Redis: to verify the email after
+ * signing up, and to reset a forgotten password.
  *
  * - Only a hash of the code is stored, salted with the user id.
  * - A code works for 10 minutes and 5 tries; after that a new one is needed,
@@ -38,16 +46,16 @@ export class VerificationCodeStore {
   constructor(@InjectRedis() private readonly redis: Redis) {}
 
   /** A new code for the user, unless one was sent less than a minute ago. */
-  async issue(userId: string): Promise<IssueResult> {
+  async issue(userId: string, purpose: CodePurpose): Promise<IssueResult> {
     const started = await this.redis.set(
-      keys.cooldown(userId),
+      keys.cooldown(purpose, userId),
       '1',
       'EX',
       RESEND_COOLDOWN_SECONDS,
       'NX',
     );
     if (!started) {
-      const ttl = await this.redis.ttl(keys.cooldown(userId));
+      const ttl = await this.redis.ttl(keys.cooldown(purpose, userId));
       return { sent: false, resendAfterSeconds: Math.max(ttl, 1) };
     }
 
@@ -56,16 +64,23 @@ export class VerificationCodeStore {
       .padStart(VERIFICATION_CODE_LENGTH, '0');
     await this.redis
       .multi()
-      .del(keys.code(userId))
-      .hset(keys.code(userId), { hash: hashOf(userId, code), attempts: 0 })
-      .expire(keys.code(userId), CODE_TTL_SECONDS)
+      .del(keys.code(purpose, userId))
+      .hset(keys.code(purpose, userId), {
+        hash: hashOf(userId, code),
+        attempts: 0,
+      })
+      .expire(keys.code(purpose, userId), CODE_TTL_SECONDS)
       .exec();
     return { sent: true, code, resendAfterSeconds: RESEND_COOLDOWN_SECONDS };
   }
 
   /** Checks a code; the right one is used up. */
-  async check(userId: string, code: string): Promise<CheckResult> {
-    const key = keys.code(userId);
+  async check(
+    userId: string,
+    code: string,
+    purpose: CodePurpose,
+  ): Promise<CheckResult> {
+    const key = keys.code(purpose, userId);
     const stored = await this.redis.hget(key, 'hash');
     if (!stored) return { ok: false, reason: 'expired' };
 
@@ -77,7 +92,7 @@ export class VerificationCodeStore {
     }
 
     if (sameHash(stored, hashOf(userId, code))) {
-      await this.redis.del(key, keys.cooldown(userId));
+      await this.redis.del(key, keys.cooldown(purpose, userId));
       return { ok: true };
     }
     if (attempts === MAX_ATTEMPTS) {

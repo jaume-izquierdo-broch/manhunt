@@ -1,5 +1,9 @@
 import type {
   AuthResponse,
+  ForgotPasswordInput,
+  ResetCodeVerified,
+  ResetPasswordInput,
+  VerifyResetCodeInput,
   LoginInput,
   RegisterInput,
   ResendCodeInput,
@@ -21,6 +25,19 @@ export const authApi = {
 
   login: (input: LoginInput) =>
     api.post<AuthResponse>('/auth/login', input, { auth: false }),
+
+  forgotPassword: (input: ForgotPasswordInput) =>
+    api.post<VerificationPending>('/auth/forgot-password', input, {
+      auth: false,
+    }),
+
+  verifyResetCode: (input: VerifyResetCodeInput) =>
+    api.post<ResetCodeVerified>('/auth/verify-reset-code', input, {
+      auth: false,
+    }),
+
+  resetPassword: (input: ResetPasswordInput) =>
+    api.post<void>('/auth/reset-password', input, { auth: false }),
 
   me: () => api.get<UserDto>('/auth/me'),
 

@@ -4,7 +4,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 import { ApiError } from '@/lib/http/api-error';
 import { LoginForm } from './login-form';
 
@@ -22,7 +21,9 @@ const submit = () =>
 describe('LoginForm', () => {
   it('requires a username/email and a password', async () => {
     const onSubmit = jest.fn();
-    await render(<LoginForm onSubmit={onSubmit} />);
+    await render(
+      <LoginForm onSubmit={onSubmit} onForgotPassword={jest.fn()} />,
+    );
 
     await submit();
 
@@ -33,7 +34,9 @@ describe('LoginForm', () => {
 
   it('accepts an email as the identifier, trimmed', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
-    await render(<LoginForm onSubmit={onSubmit} />);
+    await render(
+      <LoginForm onSubmit={onSubmit} onForgotPassword={jest.fn()} />,
+    );
 
     await fill('  ana@mail.com ', 'correct-horse-battery');
     await submit();
@@ -47,7 +50,9 @@ describe('LoginForm', () => {
   });
 
   it('shows and hides the password', async () => {
-    await render(<LoginForm onSubmit={jest.fn()} />);
+    await render(
+      <LoginForm onSubmit={jest.fn()} onForgotPassword={jest.fn()} />,
+    );
     const password = screen.getByLabelText('Password');
     expect(password).toHaveProp('secureTextEntry', true);
 
@@ -60,16 +65,16 @@ describe('LoginForm', () => {
     ).toBeOnTheScreen();
   });
 
-  it('says password reset is not available yet', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await render(<LoginForm onSubmit={jest.fn()} />);
+  it('forgot password passes on what was typed', async () => {
+    const onForgotPassword = jest.fn();
+    await render(
+      <LoginForm onSubmit={jest.fn()} onForgotPassword={onForgotPassword} />,
+    );
+    await fill('ana@mail.com', '');
     await fireEvent.press(
       screen.getByRole('link', { name: 'Forgot password?' }),
     );
-    expect(alert).toHaveBeenCalledWith(
-      'Forgot your password?',
-      expect.stringContaining("isn't available yet"),
-    );
+    expect(onForgotPassword).toHaveBeenCalledWith('ana@mail.com');
   });
 
   it('shows the server message when login fails', async () => {
@@ -77,7 +82,9 @@ describe('LoginForm', () => {
     const onSubmit = jest
       .fn()
       .mockRejectedValue(new ApiError('INVALID_CREDENTIALS', message, 401));
-    await render(<LoginForm onSubmit={onSubmit} />);
+    await render(
+      <LoginForm onSubmit={onSubmit} onForgotPassword={jest.fn()} />,
+    );
 
     await fill('ana', 'wrong-password');
     await submit();

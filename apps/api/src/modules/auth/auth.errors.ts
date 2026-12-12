@@ -52,6 +52,22 @@ export const AuthErrors = {
       HttpStatus.BAD_REQUEST,
     ),
 
+  resetTokenExpired: () =>
+    new AppError(
+      ErrorCode.RESET_TOKEN_EXPIRED,
+      'This reset has expired. Ask for a new code.',
+      HttpStatus.BAD_REQUEST,
+    ),
+
+  /** Same shape as a validation error, so the form shows it under the field. */
+  weakPassword: (message: string) =>
+    new AppError(
+      ErrorCode.VALIDATION_ERROR,
+      'Invalid data',
+      HttpStatus.BAD_REQUEST,
+      [{ path: 'password', message }],
+    ),
+
   unauthorized: (message = 'Missing or invalid token') =>
     new AppError(ErrorCode.UNAUTHORIZED, message, HttpStatus.UNAUTHORIZED),
 };

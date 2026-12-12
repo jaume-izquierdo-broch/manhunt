@@ -91,6 +91,29 @@ export const verifyEmailSchema = z.object({
 });
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
+/** Body of `POST /auth/forgot-password`: where to send the reset code. */
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/** Body of `POST /auth/verify-reset-code`: the code sent to reset the password. */
+export const verifyResetCodeSchema = verifyEmailSchema;
+export type VerifyResetCodeInput = VerifyEmailInput;
+
+/** The right reset code: a one-time token to set the new password with. */
+export interface ResetCodeVerified {
+  resetToken: string;
+}
+
+/**
+ * Body of `POST /auth/reset-password`. The password follows the sign-up rules;
+ * the server also checks it against the account's username and email.
+ */
+export const resetPasswordSchema = z.object({
+  resetToken: z.string().min(1).max(200),
+  password: registerPasswordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 /** Body of `POST /auth/resend-code`. */
 export const resendCodeSchema = z.object({ email: emailSchema });
 export type ResendCodeInput = z.infer<typeof resendCodeSchema>;

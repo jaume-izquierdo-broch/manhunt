@@ -11,6 +11,7 @@ import { setupApp } from '../../src/app.setup.js';
 import { PG_POOL } from '../../src/infrastructure/database/database.tokens.js';
 import { REDIS } from '../../src/infrastructure/redis/redis.tokens.js';
 import { VerificationCodeSender } from '../../src/modules/auth/verification-code.sender.js';
+import type { CodePurpose } from '../../src/modules/auth/verification-code.store.js';
 import { type ClientSocket, connectSocket } from './socket.js';
 
 export const PASSWORD = 'correct-horse-battery';
@@ -37,21 +38,26 @@ export const registration = (username: string) => ({
 
 /** Keeps the codes the API sends instead of logging them, so tests can type them. */
 class CapturingCodeSender extends VerificationCodeSender {
-  readonly sent: { email: string; code: string }[] = [];
+  readonly sent: { email: string; code: string; purpose: CodePurpose }[] = [];
 
-  send(email: string, code: string): Promise<void> {
-    this.sent.push({ email, code });
+  send(email: string, code: string, purpose: CodePurpose): Promise<void> {
+    this.sent.push({ email, code, purpose });
     return Promise.resolve();
   }
 
-  /** The last code sent to that email. */
-  lastCode(email: string): string | undefined {
-    return this.sent.filter((s) => s.email === email.toLowerCase()).at(-1)
-      ?.code;
+  private to(email: string, purpose: CodePurpose) {
+    return this.sent.filter(
+      (s) => s.email === email.toLowerCase() && s.purpose === purpose,
+    );
   }
 
-  count(email: string): number {
-    return this.sent.filter((s) => s.email === email.toLowerCase()).length;
+  /** The last code of that kind sent to that email (sign-up by default). */
+  lastCode(email: string, purpose: CodePurpose = 'verify'): string | undefined {
+    return this.to(email, purpose).at(-1)?.code;
+  }
+
+  count(email: string, purpose: CodePurpose = 'verify'): number {
+    return this.to(email, purpose).length;
   }
 }
 

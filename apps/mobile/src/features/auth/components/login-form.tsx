@@ -1,25 +1,23 @@
 import { type LoginInput, loginSchema } from '@manhunt/types';
 import type { ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, spacing, TextField } from '@/ui';
 
 export interface LoginFormProps {
   onSubmit: (values: LoginInput) => Promise<void>;
+  /** "Forgot password?", with what's typed as the username or email. */
+  onForgotPassword: (identifier: string) => void;
   /** Under the button, e.g. the link to sign up. */
   footer?: ReactNode;
 }
 
-/** There's no way to reset a password yet: say so instead of a dead end. */
-function forgotPassword() {
-  Alert.alert(
-    'Forgot your password?',
-    "Resetting a password from the app isn't available yet.",
-  );
-}
-
 /** Log in with a username or an email. The button sits at the bottom. */
-export function LoginForm({ onSubmit, footer }: LoginFormProps) {
+export function LoginForm({
+  onSubmit,
+  onForgotPassword,
+  footer,
+}: LoginFormProps) {
   const form = useForm({
     schema: loginSchema,
     initialValues: { identifier: '', password: '' },
@@ -57,7 +55,7 @@ export function LoginForm({ onSubmit, footer }: LoginFormProps) {
       <Pressable
         accessibilityRole="link"
         hitSlop={8}
-        onPress={forgotPassword}
+        onPress={() => onForgotPassword(form.values.identifier)}
         style={styles.forgot}
       >
         <AppText tone="primary" style={styles.forgotText}>

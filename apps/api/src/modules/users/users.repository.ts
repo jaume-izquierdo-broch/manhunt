@@ -49,6 +49,20 @@ export class UsersRepository {
     return user;
   }
 
+  /**
+   * Sets a new password. Resetting it proves the user owns the email, so it
+   * counts as verified too.
+   */
+  async setPassword(id: string, passwordHash: string): Promise<void> {
+    await this.db
+      .update(users)
+      .set({
+        passwordHash,
+        emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+      })
+      .where(eq(users.id, id));
+  }
+
   /** Creates the user, or reports which unique field (username or email) is taken. */
   async create(input: NewUser): Promise<CreateUserResult> {
     try {

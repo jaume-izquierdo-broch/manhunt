@@ -87,6 +87,18 @@ export class SessionStore {
     return { userId: session.userId, username: session.username, sessionId };
   }
 
+  /**
+   * Ends the user's session, whatever device it's on (after a password
+   * reset). Returns its id, or `null` if they had none.
+   */
+  async revokeAllFor(userId: string): Promise<string | null> {
+    const sessionId = await this.redis.get(keys.userSession(userId));
+    if (sessionId) {
+      await this.redis.del(keys.session(sessionId), keys.userSession(userId));
+    }
+    return sessionId;
+  }
+
   /** Ends a session (logout). */
   async revoke(user: AuthUser): Promise<void> {
     await this.redis.del(keys.session(user.sessionId));
