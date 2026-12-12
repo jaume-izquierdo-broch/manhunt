@@ -1,9 +1,15 @@
 import { z } from 'zod';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MIN_SCORE,
+  checkPassword,
+  weakPasswordMessage,
+} from './password.js';
 
 /** Bump it when the privacy policy or terms change: each user's accepted version is stored. */
 export const TERMS_VERSION = '2026-11';
 
-const PASSWORD_MAX_LENGTH = 128;
 const EMAIL_MAX_LENGTH = 254;
 
 const usernameSchema = z
@@ -22,18 +28,32 @@ const emailSchema = z
 
 const registerPasswordSchema = z
   .string()
-  .min(8, 'At least 8 characters')
+  .min(PASSWORD_MIN_LENGTH, `At least ${PASSWORD_MIN_LENGTH} characters`)
   .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`);
 
-/** Body of `POST /auth/register` */
-export const registerSchema = z.object({
-  username: usernameSchema,
-  email: emailSchema,
-  password: registerPasswordSchema,
-  acceptTerms: z.literal(true, {
-    error: 'You must accept the privacy policy and terms of use',
-  }),
-});
+/**
+ * Body of `POST /auth/register`. Besides its length, the password must not be
+ * too easy to guess (see `checkPassword`), counting the username and email.
+ */
+export const registerSchema = z
+  .object({
+    username: usernameSchema,
+    email: emailSchema,
+    password: registerPasswordSchema,
+    acceptTerms: z.literal(true, {
+      error: 'You must accept the privacy policy and terms of use',
+    }),
+  })
+  .superRefine((v, ctx) => {
+    const check = checkPassword(v.password, [v.username, v.email]);
+    if (check.score < PASSWORD_MIN_SCORE) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['password'],
+        message: weakPasswordMessage(check),
+      });
+    }
+  });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 // Login doesn't apply the sign-up rules (they may change)

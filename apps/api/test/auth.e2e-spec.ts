@@ -135,6 +135,22 @@ describe('auth', () => {
     );
   });
 
+  it('refuses a password that is too easy to guess', async () => {
+    const res = await t
+      .anonymous()
+      .post('/auth/register', {
+        username: 'weakling',
+        email: 'weakling@mail.com',
+        password: 'password123',
+        acceptTerms: true,
+      })
+      .expect(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+    expect(res.body.details).toEqual([
+      expect.objectContaining({ path: 'password' }),
+    ]);
+  });
+
   it('protected routes require a token', async () => {
     const res = await t.anonymous().get('/matches/current').expect(401);
     expect(res.body.code).toBe('UNAUTHORIZED');

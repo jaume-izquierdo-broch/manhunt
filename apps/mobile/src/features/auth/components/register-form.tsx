@@ -71,6 +71,7 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
       />
       <PasswordMeter
         password={form.values.password}
+        userInputs={[form.values.username, form.values.email]}
         error={form.errors.password}
       />
       <Checkbox

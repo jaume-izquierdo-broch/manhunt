@@ -3,3 +3,4 @@ export * from './enums.js';
 export * from './errors.js';
 export * from './events.js';
 export * from './match.js';
+export * from './password.js';

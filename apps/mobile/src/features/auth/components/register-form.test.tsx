@@ -109,8 +109,30 @@ describe('RegisterForm', () => {
       screen.getByText('Too short · at least 8 characters'),
     ).toBeOnTheScreen();
 
-    await fill({ password: 'abcdefghijk1' });
-    expect(screen.getByText('Good · at least 8 characters')).toBeOnTheScreen();
+    await fill({ password: 'password123' });
+    expect(screen.getByText(/^Very weak · /)).toBeOnTheScreen();
+
+    await fill({ password: 'correct-horse-battery' });
+    expect(
+      screen.getByText('Strong · at least 8 characters'),
+    ).toBeOnTheScreen();
+  });
+
+  it('refuses a password that is too easy to guess', async () => {
+    const onSubmit = jest.fn();
+    await render(<RegisterForm onSubmit={onSubmit} />);
+    await fill({
+      username: 'ana',
+      email: 'ana@mail.com',
+      password: 'password',
+    });
+    await fireEvent.press(termsCheckbox());
+    await submit();
+
+    expect(
+      screen.getByText('This is a heavily used password.'),
+    ).toBeOnTheScreen();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('links to the privacy policy', async () => {

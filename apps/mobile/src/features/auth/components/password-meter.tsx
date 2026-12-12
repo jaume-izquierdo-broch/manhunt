@@ -1,33 +1,74 @@
+import {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MIN_SCORE,
+  checkPassword,
+  weakPasswordMessage,
+} from '@manhunt/types';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, type ThemeColors, spacing, useThemeColors } from '@/ui';
-import { passwordStrength, type StrengthLevel } from '../password-strength';
 
 const BARS = [1, 2, 3, 4] as const;
+const LABELS = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'] as const;
+const RULE = `at least ${PASSWORD_MIN_LENGTH} characters`;
 
-const COLOR: Record<StrengthLevel, keyof ThemeColors> = {
-  0: 'border',
-  1: 'danger',
-  2: 'warning',
-  3: 'runner',
-  4: 'runner',
-};
+interface Reading {
+  /** Bars lit, 0 to 4. */
+  bars: number;
+  color: keyof ThemeColors;
+  text: string;
+}
+
+/** What the meter shows for a password, scored like sign-up scores it. */
+function read(password: string, userInputs: string[]): Reading {
+  if (!password) {
+    return {
+      bars: 0,
+      color: 'border',
+      text: `At least ${PASSWORD_MIN_LENGTH} characters`,
+    };
+  }
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return { bars: 1, color: 'danger', text: `Too short · ${RULE}` };
+  }
+  const check = checkPassword(password, userInputs);
+  const label = LABELS[check.score];
+  if (check.score < PASSWORD_MIN_SCORE) {
+    // Sign-up will refuse it: say why now.
+    return {
+      bars: 1,
+      color: 'danger',
+      text: `${label} · ${weakPasswordMessage(check)}`,
+    };
+  }
+  return {
+    bars: check.score,
+    color: check.score === PASSWORD_MIN_SCORE ? 'warning' : 'runner',
+    text: `${label} · ${RULE}`,
+  };
+}
 
 /**
  * Four bars under the sign-up password and a line saying how strong it is,
- * always with the one real rule (8 characters). A validation error takes the
- * line's place, so the rule isn't said twice.
+ * with the same check sign-up uses (zxcvbn, counting the username and email).
+ * A validation error takes the line's place, so it isn't said twice.
  */
 export function PasswordMeter({
   password,
+  userInputs,
   error,
 }: {
   password: string;
+  /** The username and email typed so far: a password built on them is weak. */
+  userInputs: string[];
   error?: string;
 }) {
   const c = useThemeColors();
-  const { level, label } = passwordStrength(password);
-  const rule = label ? 'at least 8 characters' : 'At least 8 characters';
-  const text = error ?? (label ? `${label} · ${rule}` : rule);
+  const [username, email] = userInputs;
+  const { bars, color, text } = useMemo(
+    () => read(password, [username ?? '', email ?? '']),
+    [password, username, email],
+  );
 
   return (
     <View style={styles.meter}>
@@ -41,9 +82,7 @@ export function PasswordMeter({
             key={bar}
             style={[
               styles.bar,
-              {
-                backgroundColor: bar <= level ? c[COLOR[level]] : c.border,
-              },
+              { backgroundColor: bar <= bars ? c[color] : c.border },
             ]}
           />
         ))}
@@ -53,7 +92,7 @@ export function PasswordMeter({
         tone={error ? 'danger' : 'muted'}
         accessibilityLiveRegion="polite"
       >
-        {text}
+        {error ?? text}
       </AppText>
     </View>
   );
