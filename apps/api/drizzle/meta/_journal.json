@@ -64,6 +64,13 @@
       "when": 1797038379881,
       "tag": "0008_ping_zone",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797039093257,
+      "tag": "0009_leave_match",
+      "breakpoints": true
     }
   ]
 }

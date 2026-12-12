@@ -4,8 +4,8 @@ import { Button, radius } from '@/ui';
 import { useMatch } from '../match.store';
 import { useEndMatch } from '../match.queries';
 
-/** For the host, on the match HUD: calls the match off. Nobody wins. */
-export function EndMatchButton({ matchId }: { matchId: string }) {
+/** Asks the host to confirm, then calls the match off: nobody wins. */
+export function useConfirmEndMatch(matchId: string) {
   const end = useEndMatch(matchId);
 
   const confirm = () =>
@@ -28,12 +28,19 @@ export function EndMatchButton({ matchId }: { matchId: string }) {
       ],
     );
 
+  return { confirm, isPending: end.isPending };
+}
+
+/** For the host, when they're out of the game but can still call it off. */
+export function EndMatchButton({ matchId }: { matchId: string }) {
+  const { confirm, isPending } = useConfirmEndMatch(matchId);
+
   return (
     <Button
       title="End match"
       variant="danger"
       compact
-      loading={end.isPending}
+      loading={isPending}
       onPress={confirm}
       style={styles.pill}
     />

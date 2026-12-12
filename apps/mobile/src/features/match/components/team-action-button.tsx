@@ -11,7 +11,7 @@ export interface TeamActionButtonProps {
   accessibilityHint?: string;
 }
 
-/** The main action of the match, floating over the map in my team's color. */
+/** The main action of the match, across the bottom of the map in my team's color. */
 export function TeamActionButton({ team, ...props }: TeamActionButtonProps) {
   return (
     <Button
@@ -24,10 +24,9 @@ export function TeamActionButton({ team, ...props }: TeamActionButtonProps) {
 
 const styles = StyleSheet.create({
   button: {
-    alignSelf: 'center',
-    minWidth: '70%',
+    alignSelf: 'stretch',
     minHeight: 56,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     elevation: 6,
     shadowColor: '#000',
     shadowOpacity: 0.35,

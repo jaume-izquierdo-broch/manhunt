@@ -49,3 +49,8 @@ export function useStartMatch(matchId: string) {
 export function useEndMatch(matchId: string) {
   return useMutation({ mutationFn: () => matchApi.end(matchId) });
 }
+
+/** A player (not the host) leaves a match in progress. */
+export function useLeaveMatch(matchId: string) {
+  return useMutation({ mutationFn: () => matchApi.leave(matchId) });
+}

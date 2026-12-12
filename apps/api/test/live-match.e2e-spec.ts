@@ -444,6 +444,49 @@ describe('live match', () => {
     expect(await finished).toMatchObject({ winnerTeam: 'HUNTER' });
   });
 
+  it('a player can leave the match: they are out, free to join another, and the rest play on', async () => {
+    const { match, seat } = await liveMatchWith(['hal'], ['ana', 'bob']);
+    const ana = seat('ana');
+
+    const eliminated = waitFor(seat('hal').socket, 'player:eliminated');
+    await ana.player.api.post(`/matches/${match.id}/leave`).expect(204);
+    expect(await eliminated).toMatchObject({
+      userId: ana.player.user.id,
+      reason: 'LEFT_MATCH',
+    });
+
+    // She no longer has an open match; the others do.
+    const current = await ana.player.api.get('/matches/current').expect(200);
+    expect(current.body.match).toBeNull();
+    await seat('bob')
+      .player.api.get('/matches/current')
+      .expect(200)
+      .expect((res) => expect(res.body.match?.id).toBe(match.id));
+
+    // Leaving twice changes nothing.
+    await ana.player.api.post(`/matches/${match.id}/leave`).expect(204);
+  });
+
+  it('the host cannot leave (they end the match), and an outsider cannot either', async () => {
+    const { match, seat } = await liveMatchWith(['hal'], ['ana']);
+
+    const res = await seat('hal')
+      .player.api.post(`/matches/${match.id}/leave`)
+      .expect(409);
+    expect(res.body.code).toBe('HOST_CANNOT_LEAVE');
+
+    const stranger = await t.register('stranger');
+    await stranger.api.post(`/matches/${match.id}/leave`).expect(403);
+  });
+
+  it('the last runner leaving hands the win to the hunters', async () => {
+    const { match, seat } = await liveMatchWith(['hal'], ['ana']);
+
+    const finished = waitFor(seat('hal').socket, 'match:finished');
+    await seat('ana').player.api.post(`/matches/${match.id}/leave`).expect(204);
+    expect(await finished).toMatchObject({ winnerTeam: 'HUNTER' });
+  });
+
   it('leaving the area: a warning, the other team sees you, and coming back clears it', async () => {
     const { match, runner, hunterSocket, runnerSocket } = await startedMatch();
     const away = metersNorth(700); // the area is 500 m

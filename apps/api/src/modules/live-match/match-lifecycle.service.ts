@@ -169,6 +169,26 @@ export class MatchLifecycleService
   }
 
   /**
+   * A player leaves the match in progress: they are out, and free to join
+   * another. The host can't (they end it). With nobody left on their team,
+   * the other team wins.
+   */
+  async leave(matchId: string, userId: string): Promise<void> {
+    const { match, player } = await this.reader.getMembershipOrThrow(
+      matchId,
+      userId,
+    );
+    if (
+      !(LIVE_MATCH_STATUSES as readonly MatchStatus[]).includes(match.status)
+    ) {
+      throw MatchErrors.invalidStatus('The match is not being played');
+    }
+    if (match.hostId === userId) throw LobbyErrors.hostCannotLeave();
+    if (player.status !== PlayerStatus.ALIVE) return;
+    await this.eliminatePlayer(matchId, userId, EliminationReason.LEFT_MATCH);
+  }
+
+  /**
    * A runner is caught and joins the hunters: from now on they get the pings
    * and the other hunters' positions, and their own goes to the hunters.
    * Catching the last free runner wins the match. Returns how many runners

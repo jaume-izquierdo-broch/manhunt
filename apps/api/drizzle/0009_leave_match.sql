@@ -1,0 +1,2 @@
+ALTER TABLE "match_players" DROP CONSTRAINT "match_players_eliminated_reason_ck";--> statement-breakpoint
+ALTER TABLE "match_players" ADD CONSTRAINT "match_players_eliminated_reason_ck" CHECK ("match_players"."eliminated_reason" is null or "match_players"."eliminated_reason" in ('WRONG_CODES','LEFT_AREA','LEFT_MATCH'));

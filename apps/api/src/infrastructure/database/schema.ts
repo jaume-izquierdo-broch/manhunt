@@ -132,7 +132,7 @@ export const matchPlayers = pgTable(
     ),
     check(
       'match_players_eliminated_reason_ck',
-      sql`${t.eliminatedReason} is null or ${t.eliminatedReason} in ('WRONG_CODES','LEFT_AREA')`,
+      sql`${t.eliminatedReason} is null or ${t.eliminatedReason} in ('WRONG_CODES','LEFT_AREA','LEFT_MATCH')`,
     ),
   ],
 );

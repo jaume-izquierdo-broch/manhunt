@@ -41,6 +41,7 @@ const TEAM: Record<Team, { name: string; title: string; tone: TextTone }> = {
 const ELIMINATED_FOR: Record<EliminationReason, string> = {
   WRONG_CODES: 'too many wrong codes',
   LEFT_AREA: 'left the play area',
+  LEFT_MATCH: 'left the match',
 };
 
 /**
@@ -235,10 +236,12 @@ function myStory(match: MatchDto, me: PlayerDto): string {
 
 /** Why I'm out, and how long I lasted in the hunt. */
 function myOutcome(match: MatchDto, me: PlayerDto): string {
-  const why =
-    me.eliminatedReason === EliminationReason.WRONG_CODES
-      ? 'Too many wrong codes'
-      : 'You left the play area and didn’t come back in time';
+  const why = {
+    [EliminationReason.WRONG_CODES]: 'Too many wrong codes',
+    [EliminationReason.LEFT_AREA]:
+      'You left the play area and didn’t come back in time',
+    [EliminationReason.LEFT_MATCH]: 'You left the match',
+  }[me.eliminatedReason ?? EliminationReason.LEFT_AREA];
   const hunt = huntTime(match, me.eliminatedAt);
   return hunt ? `${why} after ${hunt} of hunt.` : `${why}.`;
 }

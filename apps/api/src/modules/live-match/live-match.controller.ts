@@ -51,6 +51,16 @@ export class LiveMatchController {
     return this.lifecycle.end(id, user.userId);
   }
 
+  /** Leaves a match in progress. Not the host: they end it. */
+  @Post(':id/leave')
+  @HttpCode(204)
+  leave(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    return this.lifecycle.leave(id, user.userId);
+  }
+
   /**
    * Same as the `location:update` event, for a phone in the background: the
    * OS wakes the app for each reading only for a moment, too short for a socket.

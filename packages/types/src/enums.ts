@@ -37,6 +37,8 @@ export type PlayerStatus = (typeof PlayerStatus)[keyof typeof PlayerStatus];
 export const EliminationReason = {
   WRONG_CODES: 'WRONG_CODES',
   LEFT_AREA: 'LEFT_AREA',
+  /** The player left the match on their own. */
+  LEFT_MATCH: 'LEFT_MATCH',
 } as const;
 export type EliminationReason =
   (typeof EliminationReason)[keyof typeof EliminationReason];

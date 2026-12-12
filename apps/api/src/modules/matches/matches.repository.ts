@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type EliminationReason,
+  EliminationReason,
   LIVE_MATCH_STATUSES,
   type MatchSettings,
   MatchStatus,
@@ -9,7 +9,7 @@ import {
   Team,
 } from '@manhunt/types';
 import type { LatLng } from '../../common/geo/geo.js';
-import { and, asc, count, eq, inArray, lte } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import {
   type Database,
   InjectDb,
@@ -82,6 +82,11 @@ export class MatchesRepository {
         and(
           eq(matchPlayers.userId, userId),
           inArray(matches.status, [...OPEN_MATCH_STATUSES]),
+          // Whoever left on their own is free to join another match.
+          or(
+            isNull(matchPlayers.eliminatedReason),
+            ne(matchPlayers.eliminatedReason, EliminationReason.LEFT_MATCH),
+          ),
         ),
       )
       .limit(1);

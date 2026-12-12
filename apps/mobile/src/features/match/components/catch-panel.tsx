@@ -17,7 +17,11 @@ export function CatchPanel({ onCatch, waitMs = 0 }: CatchPanelProps) {
     <>
       <TeamActionButton
         team={Team.HUNTER}
-        title={waitMs > 0 ? `Catch in ${Math.ceil(waitMs / 1000)} s` : 'Catch'}
+        title={
+          waitMs > 0
+            ? `Catch in ${Math.ceil(waitMs / 1000)} s`
+            : 'Catch a runner'
+        }
         icon="hand-left-outline"
         disabled={waitMs > 0}
         onPress={() => setCatching(true)}

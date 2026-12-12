@@ -12,6 +12,8 @@ export const matchApi = {
   start: (id: string, host: StartMatchInput) =>
     api.post<MatchDto>(`/matches/${id}/start`, host),
   end: (id: string) => api.post<MatchDto>(`/matches/${id}/end`),
+  /** Out of the match in progress, free to join another. Not the host. */
+  leave: (id: string) => api.post<void>(`/matches/${id}/leave`),
   /** Only from the background: in the foreground it goes over the socket. */
   reportLocation: (id: string, position: LocationUpdatePayload) =>
     api.post<{ at: string }>(`/matches/${id}/location`, position),

@@ -10,14 +10,22 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
 import { useRealtime } from '@/features/realtime/realtime.store';
-import { Banner, type BannerTone, spacing, useThemeColors } from '@/ui';
+import {
+  Banner,
+  type BannerTone,
+  type IconName,
+  spacing,
+  type ThemeColors,
+  useThemeColors,
+} from '@/ui';
 import { CatchCodeCard } from './components/catch-code-card';
 import { CatchPanel } from './components/catch-panel';
-import { EndMatchButton } from './components/end-match-button';
 import { MapCameraButton } from './components/map-camera-button';
 import { MatchHud } from './components/match-hud';
 import { MatchMap, type MapMarkerData } from './components/match-map';
-import { HidingOverlay } from './components/hiding-overlay';
+import { HidingScreen } from './components/hiding-screen';
+import { MatchMenu } from './components/match-menu';
+import { NoticeCard } from './components/notice-card';
 import { type MatchState, useMatch, useLoadedMatch } from './match.store';
 import { playerName } from './rules/players';
 import { formatCountdown, msUntil } from './rules/time';
@@ -30,13 +38,21 @@ const NOTICE_DURATION_MS = 8_000;
 const ELIMINATED_FOR: Record<EliminationReason, string> = {
   WRONG_CODES: 'too many wrong codes',
   LEFT_AREA: 'left the play area',
+  LEFT_MATCH: 'left the match',
 };
 
-interface Notice {
-  key: string;
-  tone: BannerTone;
-  message: string;
-}
+/** A line under the HUD: a banner, or a card for a one-off event with an icon. */
+type Notice =
+  | { key: string; tone: BannerTone; message: string }
+  | {
+      key: string;
+      card: {
+        icon: IconName;
+        color: keyof ThemeColors;
+        title: string;
+        detail: string;
+      };
+    };
 
 /**
  * The match being played (HIDING / ACTIVE), for players still in it: map,
@@ -64,10 +80,50 @@ export function PlayScreen() {
 
   const isHunter = me.team === Team.HUNTER;
   const hiding = match.status === MatchStatus.HIDING;
-  const mapHidden = isHunter && hiding;
   const mine = match.players.find((p) => p.userId === me.userId);
   // A runner just caught joins the hunters, but has to wait to catch.
   const catchWaitMs = mine ? Math.max(0, canCatchFrom(mine) - now) : 0;
+
+  const menu = <MatchMenu match={match} isHost={match.hostId === me.userId} />;
+  const notices = (
+    <>
+      {buildNotices(state, match, now, connected).map((notice) =>
+        'card' in notice ? (
+          <NoticeCard key={notice.key} {...notice.card} />
+        ) : (
+          <Banner
+            key={notice.key}
+            tone={notice.tone}
+            message={notice.message}
+          />
+        ),
+      )}
+      <LocationAccessNotice
+        tone="danger"
+        askMessage="You can't play without location access."
+      />
+    </>
+  );
+
+  // The head start: no map for anyone, just the countdown.
+  if (hiding) {
+    return (
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={[styles.fill, { backgroundColor: c.background }]}
+      >
+        <HidingScreen
+          match={match}
+          myTeam={me.team}
+          now={now}
+          myPosition={state.myPosition}
+          action={menu}
+        >
+          {notices}
+        </HidingScreen>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <View style={[styles.fill, { backgroundColor: c.background }]}>
@@ -79,7 +135,6 @@ export function PlayScreen() {
         mapRef={camera.mapRef}
         onPanDrag={camera.stopFollowing}
       />
-      {mapHidden ? <HidingOverlay /> : null}
 
       <SafeAreaView
         edges={['top', 'bottom']}
@@ -87,39 +142,18 @@ export function PlayScreen() {
         pointerEvents="box-none"
       >
         <View style={styles.top} pointerEvents="box-none">
-          <MatchHud
-            match={match}
-            myTeam={me.team}
-            now={now}
-            action={
-              match.hostId === me.userId ? (
-                <EndMatchButton matchId={match.id} />
-              ) : null
-            }
-          />
-          {buildNotices(state, match, now, connected).map((notice) => (
-            <Banner
-              key={notice.key}
-              tone={notice.tone}
-              message={notice.message}
-            />
-          ))}
-          <LocationAccessNotice
-            tone="danger"
-            askMessage="You can't play without location access."
-          />
+          <MatchHud match={match} myTeam={me.team} now={now} action={menu} />
+          {notices}
         </View>
 
         <View style={styles.bottom} pointerEvents="box-none">
-          {mapHidden ? null : (
-            <View style={styles.cameraButton}>
-              <MapCameraButton
-                following={camera.following}
-                onPress={camera.toggle}
-              />
-            </View>
-          )}
-          {isHunter && !hiding ? (
+          <View style={styles.cameraButton}>
+            <MapCameraButton
+              following={camera.following}
+              onPress={camera.toggle}
+            />
+          </View>
+          {isHunter ? (
             <CatchPanel onCatch={state.catchRunner} waitMs={catchWaitMs} />
           ) : null}
           {!isHunter && state.myCatchCode ? (
@@ -195,11 +229,31 @@ function buildNotices(
           : ''),
     });
   }
+  const zone = match.pingRadiusMeters > 0;
+  if (me.team === Team.HUNTER && isRecent(state.lastPing?.at)) {
+    notices.push({
+      key: 'ping',
+      card: {
+        icon: 'radio-outline',
+        color: 'ping',
+        title: 'New ping',
+        detail: zone
+          ? 'Runners’ areas were updated'
+          : 'Runners’ positions were updated',
+      },
+    });
+  }
   if (me.team === Team.RUNNER && isRecent(state.lastSpottedAt)) {
     notices.push({
       key: 'ping',
-      tone: 'ping',
-      message: '📡 The hunters just saw your position!',
+      card: {
+        icon: 'radio-outline',
+        color: 'ping',
+        title: 'Ping sent',
+        detail: zone
+          ? 'Hunters can see your area now'
+          : 'Hunters can see your position now',
+      },
     });
   }
   const elimination = state.lastElimination;
