@@ -57,14 +57,13 @@ export function CatchCodeDialog({
     >
       {(close) => (
         <>
-          <View>
+          <View style={styles.code}>
             <CodeCells
               code={code}
               length={CATCH_CODE_LENGTH}
               active={active}
               invalid={!!error}
               tint={c.hunter}
-              large
             />
             {/* Invisible, on top of the boxes: tapping them types here. */}
             <TextInput
@@ -106,5 +105,7 @@ export function CatchCodeDialog({
 }
 
 const styles = StyleSheet.create({
+  // The same size as the runner's code.
+  code: { alignSelf: 'center', width: '100%', maxWidth: 240 },
   input: { ...StyleSheet.absoluteFill, opacity: 0, color: 'transparent' },
 });

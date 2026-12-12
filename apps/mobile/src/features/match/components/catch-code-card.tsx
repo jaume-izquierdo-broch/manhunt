@@ -52,13 +52,9 @@ export function CatchCodeCard({ code }: { code: string }) {
       <View
         accessible
         accessibilityLabel={`Your catch code: ${code.split('').join(' ')}`}
+        style={styles.code}
       >
-        <CodeCells
-          code={code}
-          length={CATCH_CODE_LENGTH}
-          tint={c.runner}
-          large
-        />
+        <CodeCells code={code} length={CATCH_CODE_LENGTH} tint={c.runner} />
       </View>
       <Button
         title="Hide"
@@ -71,7 +67,9 @@ export function CatchCodeCard({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.lg, padding: spacing.lg, borderRadius: 28 },
+  card: { gap: spacing.md, padding: spacing.lg, borderRadius: 28 },
+  // Not the full width: the digits are big enough to read at arm's length.
+  code: { alignSelf: 'center', width: '100%', maxWidth: 240 },
   handle: {
     alignSelf: 'center',
     width: 36,
