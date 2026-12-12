@@ -1,39 +1,23 @@
 import { type MatchDto, Team } from '@manhunt/types';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { formatDistance } from '@/lib/format';
-import type { DevicePosition } from '@/lib/location/device-location';
-import { AppText, Card, fonts, spacing, useThemeColors } from '@/ui';
-import { distanceMeters } from '../rules/geo';
-import { aliveRunners } from '../rules/players';
+import { AppText, fonts, spacing, useThemeColors } from '@/ui';
 import { formatCountdown, msUntil } from '../rules/time';
-import { PhaseChip, RoleChip } from './match-chips';
+import { MatchHud } from './match-hud';
 import { ProgressRing } from './progress-ring';
-import { Stat, Stats } from './stats';
 
 const COPY = {
-  [Team.HUNTER]: {
-    countdown: 'Hunt starts in',
-    title: ['Hold your', 'position.'],
-    exact:
-      "Runners get a head start. You'll see them all the moment the hunt begins.",
-    zone: "Runners get a head start. You'll see where each one is the moment the hunt begins.",
-  },
-  [Team.RUNNER]: {
-    countdown: 'Hunters released in',
-    title: ['Run.', 'Put distance.'],
-    exact:
-      'At 0:00 the hunters see where you are. Get as far from them as you can.',
-    zone: 'At 0:00 the hunters see the area you are in. Get as far from them as you can.',
-  },
-} as const;
+  countdown: 'Hunt starts in',
+  title: ['Hold your', 'position.'],
+  exact:
+    "Runners get a head start. You'll see them all the moment the hunt begins.",
+  zone: "Runners get a head start. You'll see where each one is the moment the hunt begins.",
+};
 
 export interface HidingScreenProps {
   match: MatchDto;
-  myTeam: Team;
   /** "Now" by the server's clock. */
   now: number;
-  myPosition: DevicePosition | null;
   /** Top right: the match menu. */
   action?: ReactNode;
   /** Notices and warnings, under the header. */
@@ -41,22 +25,18 @@ export interface HidingScreenProps {
 }
 
 /**
- * The head start, for both roles: a countdown ring, what to do meanwhile and
- * a few figures. No map: the hunters mustn't peek, and the runners have no
- * time to look at one.
+ * The head start, for hunters: a countdown ring, what to do meanwhile and a
+ * few figures. No map, so they can't peek. (Runners see the map right away:
+ * they need the limits of the area to hide.)
  */
 export function HidingScreen({
   match,
-  myTeam,
   now,
-  myPosition,
   action,
   children,
 }: HidingScreenProps) {
   const c = useThemeColors();
   const { width } = useWindowDimensions();
-  const copy = COPY[myTeam];
-  const roleColor = myTeam === Team.HUNTER ? c.hunter : c.runner;
 
   const remaining = msUntil(match.hidingEndsAt, now);
   const total =
@@ -67,20 +47,9 @@ export function HidingScreen({
   const left = total > 0 && remaining !== null ? remaining / total : 0;
   const size = Math.min(260, Math.round(width * 0.66));
 
-  const fromStart =
-    myPosition && match.playArea
-      ? formatDistance(distanceMeters(myPosition, match.playArea))
-      : '—';
-
   return (
     <View style={styles.fill}>
-      <View style={styles.header}>
-        <View style={styles.chips}>
-          <RoleChip team={myTeam} />
-          <PhaseChip phase="HIDING" />
-        </View>
-        {action}
-      </View>
+      <MatchHud match={match} myTeam={Team.HUNTER} now={now} action={action} />
       {children ? <View style={styles.notices}>{children}</View> : null}
 
       <View style={styles.middle}>
@@ -94,7 +63,7 @@ export function HidingScreen({
           />
           <View style={styles.ringText} pointerEvents="none">
             <AppText variant="caption" tone="muted" style={styles.ringLabel}>
-              {copy.countdown}
+              {COPY.countdown}
             </AppText>
             <AppText
               accessibilityLabel="Countdown"
@@ -107,44 +76,22 @@ export function HidingScreen({
 
         <View style={styles.message}>
           <AppText style={[styles.title, { color: c.text }]}>
-            {copy.title[0]}
+            {COPY.title[0]}
           </AppText>
-          <AppText style={[styles.title, { color: roleColor }]}>
-            {copy.title[1]}
+          <AppText style={[styles.title, { color: c.hunter }]}>
+            {COPY.title[1]}
           </AppText>
           <AppText tone="muted" center style={styles.subtitle}>
-            {match.pingRadiusMeters > 0 ? copy.zone : copy.exact}
+            {match.pingRadiusMeters > 0 ? COPY.zone : COPY.exact}
           </AppText>
         </View>
       </View>
-
-      <Card style={styles.stats}>
-        <Stats>
-          {myTeam === Team.HUNTER ? (
-            <Stat
-              label="Runners hiding"
-              value={String(aliveRunners(match).length)}
-            />
-          ) : (
-            <Stat label="From start" value={fromStart} />
-          )}
-          <Stat label="Play area" value={formatDistance(match.radiusMeters)} />
-          <Stat label="First ping" value="At start" valueColor={c.ping} />
-        </Stats>
-      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, padding: spacing.lg, gap: spacing.md },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  chips: { flexDirection: 'row', gap: spacing.sm, flexShrink: 1 },
   notices: { gap: spacing.sm },
   middle: {
     flex: 1,
@@ -177,5 +124,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: { fontSize: 16, lineHeight: 22, marginTop: spacing.sm },
-  stats: { paddingHorizontal: 0, paddingVertical: spacing.md },
 });

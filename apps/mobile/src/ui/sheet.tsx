@@ -10,11 +10,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './app-text';
+import { CodeHeading } from './code-heading';
 import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
 
 export interface SheetProps {
   title: string;
+  /** A colored label above the title, centered: for the code sheets. */
+  eyebrow?: { label: string; color: string };
   /** Called once the sheet has finished closing, however it was closed. */
   onClose: () => void;
   /** The content. `close` slides the sheet away, like tapping outside. */
@@ -29,7 +32,7 @@ const HIDDEN_OFFSET = 600;
  * backdrop fades in and the sheet slides up; tapping outside, the back button
  * or `close` take it away the same way.
  */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, eyebrow, onClose, children }: SheetProps) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   // 0 = hidden, 1 = shown. Drives both the backdrop and the sheet.
@@ -100,9 +103,17 @@ export function Sheet({ title, onClose, children }: SheetProps) {
           ]}
         >
           <View style={[styles.handle, { backgroundColor: c.border }]} />
-          <AppText variant="subtitle" accessibilityRole="header">
-            {title}
-          </AppText>
+          {eyebrow ? (
+            <CodeHeading
+              eyebrow={eyebrow.label}
+              color={eyebrow.color}
+              title={title}
+            />
+          ) : (
+            <AppText variant="subtitle" accessibilityRole="header">
+              {title}
+            </AppText>
+          )}
           {children(close)}
         </Animated.View>
       </KeyboardAvoidingView>

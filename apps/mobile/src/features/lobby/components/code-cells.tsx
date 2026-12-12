@@ -11,6 +11,8 @@ export function CodeCells({
   active,
   invalid = false,
   small = false,
+  large = false,
+  tint,
   length = JOIN_CODE_LENGTH,
 }: {
   code: string;
@@ -20,6 +22,10 @@ export function CodeCells({
   invalid?: boolean;
   /** Squarer and lighter, for showing a code rather than typing it. */
   small?: boolean;
+  /** Taller boxes with bigger digits: a code shown or typed on its own in a sheet. */
+  large?: boolean;
+  /** The color of the box being typed into and of the filled ones (a team's), instead of the brand red. */
+  tint?: string;
 }) {
   const c = useThemeColors();
   return (
@@ -32,7 +38,7 @@ export function CodeCells({
       {Array.from({ length }, (_, i) => {
         const char = code[i];
         const isActive = i === active;
-        const accent = invalid ? c.danger : c.primary;
+        const accent = invalid ? c.danger : (tint ?? c.primary);
         return (
           <View key={i} style={styles.slot}>
             {isActive ? (
@@ -48,13 +54,23 @@ export function CodeCells({
                 {
                   backgroundColor: char ? c.surfaceAlt : 'transparent',
                   borderColor:
-                    isActive || (invalid && char) ? accent : c.border,
+                    isActive || (invalid && char)
+                      ? accent
+                      : char && tint
+                        ? `${tint}59`
+                        : c.border,
                   borderWidth: isActive ? 2 : 1,
                 },
               ]}
             >
               {char ? (
-                <AppText style={[styles.char, small && styles.smallChar]}>
+                <AppText
+                  style={[
+                    styles.char,
+                    small && styles.smallChar,
+                    large && styles.largeChar,
+                  ]}
+                >
                   {char}
                 </AppText>
               ) : isActive ? (
@@ -89,6 +105,7 @@ const styles = StyleSheet.create({
   },
   smallCell: { aspectRatio: 1, borderRadius: radius.md },
   smallChar: { fontSize: 26, lineHeight: 30 },
+  largeChar: { fontSize: 56, lineHeight: 64 },
   char: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40 },
   caret: { width: 2, height: 26, borderRadius: 1 },
 });

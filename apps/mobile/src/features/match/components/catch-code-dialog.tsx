@@ -1,13 +1,20 @@
 import { CATCH_CODE_LENGTH } from '@manhunt/types';
 import { useRef, useState } from 'react';
-import type { TextInputInstance } from 'react-native';
+import {
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native';
+import { CodeCells } from '@/features/lobby/components/code-cells';
 import { errorMessage } from '@/lib/http/api-error';
-import { Button, Sheet, TextField } from '@/ui';
+import { AppText, Button, Sheet, useThemeColors } from '@/ui';
 
 /**
  * The hunter types the code the tagged runner shows them; the code says who
  * it is. A wrong code keeps the sheet open and the keyboard comes back to try
- * again; the right one catches the runner and closes it.
+ * again; the right one catches the runner and closes it. It looks like the
+ * runner's code card, with the digits to fill in.
  */
 export function CatchCodeDialog({
   onCatch,
@@ -16,11 +23,15 @@ export function CatchCodeDialog({
   onCatch: (code: string) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const c = useThemeColors();
   const input = useRef<TextInputInstance>(null);
   const [code, setCode] = useState('');
+  const [focused, setFocused] = useState(true);
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
   const complete = code.length === CATCH_CODE_LENGTH;
+  // The box being typed into; none once the code is complete.
+  const active = focused && !complete ? code.length : undefined;
 
   const submit = async (close: () => void) => {
     if (!complete || sending) return;
@@ -39,25 +50,48 @@ export function CatchCodeDialog({
   };
 
   return (
-    <Sheet title="Catch a runner" onClose={onClose}>
+    <Sheet
+      title="Type the number on their screen"
+      eyebrow={{ label: 'CATCH A RUNNER', color: c.hunter }}
+      onClose={onClose}
+    >
       {(close) => (
         <>
-          <TextField
-            ref={input}
-            label={`The ${CATCH_CODE_LENGTH} digits on their screen`}
-            value={code}
-            onChangeText={(text) => {
-              const digits = text.replace(/\D/g, '');
-              setCode(digits);
-              setError(undefined);
-            }}
-            error={error}
-            keyboardType="number-pad"
-            maxLength={CATCH_CODE_LENGTH}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={() => void submit(close)}
-          />
+          <View>
+            <CodeCells
+              code={code}
+              length={CATCH_CODE_LENGTH}
+              active={active}
+              invalid={!!error}
+              tint={c.hunter}
+              large
+            />
+            {/* Invisible, on top of the boxes: tapping them types here. */}
+            <TextInput
+              ref={input}
+              value={code}
+              onChangeText={(text) => {
+                setCode(text.replace(/\D/g, '').slice(0, CATCH_CODE_LENGTH));
+                setError(undefined);
+              }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              accessibilityLabel={`The ${CATCH_CODE_LENGTH} digits on their screen`}
+              keyboardType="number-pad"
+              maxLength={CATCH_CODE_LENGTH}
+              autoFocus
+              caretHidden
+              contextMenuHidden
+              returnKeyType="done"
+              onSubmitEditing={() => void submit(close)}
+              style={styles.input}
+            />
+          </View>
+          {error ? (
+            <AppText variant="caption" tone="danger" center>
+              {error}
+            </AppText>
+          ) : null}
           <Button
             title="Catch"
             variant="hunter"
@@ -70,3 +104,7 @@ export function CatchCodeDialog({
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  input: { ...StyleSheet.absoluteFill, opacity: 0, color: 'transparent' },
+});

@@ -43,7 +43,14 @@ export function Stat({
         {dotColor ? (
           <View style={[styles.dot, { backgroundColor: dotColor }]} />
         ) : null}
-        <AppText variant="caption" tone="muted" style={styles.labelText}>
+        <AppText
+          variant="caption"
+          tone="muted"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          style={styles.labelText}
+        >
           {label}
         </AppText>
       </View>
@@ -65,8 +72,11 @@ const styles = StyleSheet.create({
   label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   labelText: {
+    flexShrink: 1,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   value: {

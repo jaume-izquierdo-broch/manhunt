@@ -105,20 +105,15 @@ export function PlayScreen() {
     </>
   );
 
-  // The head start: no map for anyone, just the countdown.
-  if (hiding) {
+  // The head start of the hunters: no map, just the countdown. The runners
+  // see the map right away, to know the limits of the area.
+  if (hiding && isHunter) {
     return (
       <SafeAreaView
         edges={['top', 'bottom']}
         style={[styles.fill, { backgroundColor: c.background }]}
       >
-        <HidingScreen
-          match={match}
-          myTeam={me.team}
-          now={now}
-          myPosition={state.myPosition}
-          action={menu}
-        >
+        <HidingScreen match={match} now={now} action={menu}>
           {notices}
         </HidingScreen>
       </SafeAreaView>

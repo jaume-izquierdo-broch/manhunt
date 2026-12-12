@@ -1,7 +1,15 @@
-import { Team } from '@manhunt/types';
+import { CATCH_CODE_LENGTH, Team } from '@manhunt/types';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
-import { AppText, Button, Card, spacing } from '@/ui';
+import { StyleSheet, View } from 'react-native';
+import { CodeCells } from '@/features/lobby/components/code-cells';
+import {
+  Button,
+  Card,
+  CodeHeading,
+  radius,
+  spacing,
+  useThemeColors,
+} from '@/ui';
 import { TeamActionButton } from './team-action-button';
 
 /** How long the code stays on screen once shown. */
@@ -12,6 +20,7 @@ const SHOWN_FOR_MS = 60_000;
  * to the hunter, who types it. It hides again after a minute.
  */
 export function CatchCodeCard({ code }: { code: string }) {
+  const c = useThemeColors();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -34,28 +43,40 @@ export function CatchCodeCard({ code }: { code: string }) {
 
   return (
     <Card style={styles.card}>
-      <AppText variant="label" center>
-        Show this number to the hunter
-      </AppText>
-      <AppText
-        variant="mono"
-        center
+      <View style={[styles.handle, { backgroundColor: c.border }]} />
+      <CodeHeading
+        eyebrow="YOUR CODE"
+        color={c.runner}
+        title="Show this number to the hunter"
+      />
+      <View
+        accessible
         accessibilityLabel={`Your catch code: ${code.split('').join(' ')}`}
-        style={styles.code}
       >
-        {code}
-      </AppText>
+        <CodeCells
+          code={code}
+          length={CATCH_CODE_LENGTH}
+          tint={c.runner}
+          large
+        />
+      </View>
       <Button
         title="Hide"
-        variant="ghost"
-        compact
+        variant="secondary"
         onPress={() => setShown(false)}
+        style={styles.hide}
       />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.xs },
-  code: { letterSpacing: 8 },
+  card: { gap: spacing.lg, padding: spacing.lg, borderRadius: 28 },
+  handle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: radius.pill,
+  },
+  hide: { borderRadius: radius.lg },
 });

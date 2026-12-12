@@ -128,7 +128,7 @@ describe('PlayScreen', () => {
     });
   });
 
-  it('hides the map from everyone during the hiding phase', async () => {
+  it('hunters wait with no map while the runners hide', async () => {
     await renderAs('host', liveMatch('HIDING'));
 
     expect(screen.getByText('Hold your')).toBeOnTheScreen();
@@ -137,13 +137,15 @@ describe('PlayScreen', () => {
     expect(screen.queryByRole('button', { name: 'Catch a runner' })).toBeNull();
   });
 
-  it('shows runners the countdown while they put distance', async () => {
+  it('runners see the map right away, with the countdown to the hunters', async () => {
     await renderAs('ana', liveMatch('HIDING'));
 
-    expect(screen.getByText('Hunters released in')).toBeOnTheScreen();
-    expect(screen.getByText('Run.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Match map')).toBeOnTheScreen();
     expect(screen.getByText('Runner')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Match map')).toBeNull();
+    expect(screen.getByText('Hiding')).toBeOnTheScreen();
+    expect(screen.getByText('Hunters in')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Countdown')).toHaveTextContent(/01:[23]\d/);
+    expect(screen.queryByText('Hold your')).toBeNull();
   });
 
   it('lets hunters catch whoever they tagged, by their code', async () => {
@@ -214,18 +216,19 @@ describe('PlayScreen', () => {
 
   it('runners show their code only once they have been tagged', async () => {
     await renderAs('ana', liveMatch('ACTIVE'), { myCatchCode: '0427' });
-    expect(screen.queryByText('0427')).toBeNull();
+    expect(screen.queryByLabelText('Your catch code: 0 4 2 7')).toBeNull();
 
     await fireEvent.press(
       screen.getByRole('button', { name: "I've been tagged" }),
     );
+    expect(screen.getByText('YOUR CODE')).toBeOnTheScreen();
     expect(
       screen.getByText('Show this number to the hunter'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('0427')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Your catch code: 0 4 2 7')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));
-    expect(screen.queryByText('0427')).toBeNull();
+    expect(screen.queryByLabelText('Your catch code: 0 4 2 7')).toBeNull();
   });
 
   it('warns a player outside the area, with the time left to come back', async () => {
