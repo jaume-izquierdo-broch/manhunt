@@ -1,6 +1,7 @@
 import {
   EliminationReason,
   type MatchDto,
+  pingsDuringHunt,
   MatchStatus,
   type PlayerDto,
   PlayerStatus,
@@ -14,15 +15,18 @@ import { useSetCurrentMatch } from '@/features/match/match.queries';
 import { countOf, formatDuration } from '@/lib/format';
 import {
   AppText,
-  Badge,
   Button,
   Card,
+  fonts,
+  Icon,
   Screen,
   spacing,
   type TextTone,
+  useThemeColors,
 } from '@/ui';
 import { EndMatchButton } from './components/end-match-button';
 import { PlayerRow } from './components/player-row';
+import { Stat, Stats } from './components/stats';
 import { useLoadedMatch } from './match.store';
 import {
   aliveRunners,
@@ -88,71 +92,146 @@ export function ResultsScreen() {
     );
   }
 
-  const result = headline(match);
   const me = match.players.find((p) => p.userId === userId);
   const teams = [
     { team: Team.HUNTER, players: huntersByCatches(match) },
     { team: Team.RUNNER, players: runnersInOrder(match) },
   ];
+  const runners = startedAsRunners(match);
   return (
     <Screen scroll edges={['top', 'bottom']} footer={footer}>
-      <Card>
-        <AppText variant="title" tone={result.tone} center>
-          {result.title}
-        </AppText>
-        <AppText center tone="muted">
-          {result.why}
-        </AppText>
-        {me ? <AppText center>{myStory(match, me)}</AppText> : null}
+      <Verdict match={match} me={me} />
+
+      <Card style={styles.stats}>
+        <Stats>
+          <Stat
+            center
+            label="Played"
+            accessibilityLabel="Time played"
+            value={clock(huntSeconds(match, match.endedAt) ?? 0)}
+          />
+          <Stat
+            center
+            label="Caught"
+            accessibilityLabel="Runners caught"
+            value={
+              <>
+                {runners.filter((p) => p.caughtBy).length}
+                <AppText tone="muted" style={styles.of}>
+                  /{runners.length}
+                </AppText>
+              </>
+            }
+          />
+          <Stat
+            center
+            label="Pings"
+            accessibilityLabel="Pings sent"
+            value={String(pingsSent(match))}
+          />
+        </Stats>
       </Card>
 
-      {teams.map(({ team, players }) => (
-        <Card key={team}>
-          <View style={styles.teamHeader}>
-            <AppText variant="label" tone={TEAM[team].tone}>
+      <Card style={styles.players}>
+        {teams.map(({ team, players }) => (
+          <View key={team} style={styles.team}>
+            <AppText
+              variant="label"
+              tone={TEAM[team].tone}
+              style={styles.eyebrow}
+            >
               {TEAM[team].title}
             </AppText>
-            {match.winnerTeam === team ? (
-              <Badge
-                label="Winners"
-                tone={team === Team.HUNTER ? 'hunter' : 'runner'}
-              />
-            ) : null}
+            {players.map((player) => {
+              const line = story(match, player);
+              return (
+                <PlayerRow
+                  key={player.userId}
+                  player={player}
+                  isMe={player.userId === userId}
+                  isHost={player.userId === match.hostId}
+                  size={46}
+                  caught={!!player.caughtBy && !player.eliminatedReason}
+                  detail={
+                    <AppText variant="caption" tone={line.tone}>
+                      {line.text}
+                    </AppText>
+                  }
+                />
+              );
+            })}
           </View>
-          {players.map((player) => (
-            <PlayerRow
-              key={player.userId}
-              player={player}
-              isMe={player.userId === userId}
-              isHost={player.userId === match.hostId}
-              detail={story(match, player)}
-            />
-          ))}
-        </Card>
-      ))}
+        ))}
+      </Card>
     </Screen>
   );
 }
 
+/** The top card: the trophy (or a flag if nobody won), who won and why, and my own match in a line. */
+function Verdict({ match, me }: { match: MatchDto; me?: PlayerDto }) {
+  const c = useThemeColors();
+  const result = headline(match);
+  const winner = match.winnerTeam;
+  const myLine = me ? myStory(match, me) : null;
+  const caughtSomeone = !!me && catchesBy(match, me.userId) > 0;
+  return (
+    <Card style={styles.verdict}>
+      <View
+        style={[
+          styles.medal,
+          { backgroundColor: winner ? c.warning : c.surfaceAlt },
+        ]}
+      >
+        <Icon
+          name={winner ? 'trophy' : 'flag-outline'}
+          size={40}
+          color={winner ? 'background' : 'textMuted'}
+        />
+      </View>
+      <AppText accessibilityRole="header" center style={styles.headline}>
+        {winner ? (
+          <>
+            <AppText
+              style={[
+                styles.headline,
+                { color: winner === Team.HUNTER ? c.hunter : c.runner },
+              ]}
+            >
+              {TEAM[winner].title}
+            </AppText>
+            {' win'}
+          </>
+        ) : (
+          result.title
+        )}
+      </AppText>
+      <AppText center tone="muted" style={styles.why}>
+        {result.why}
+      </AppText>
+      {myLine ? (
+        <View style={[styles.divider, { borderTopColor: c.border }]}>
+          {caughtSomeone ? (
+            <Icon name="hand-left-outline" color="hunter" />
+          ) : null}
+          <AppText center style={styles.mine}>
+            {myLine}
+          </AppText>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
 /** Which team won, and why the match ended. */
-function headline(match: MatchDto): {
-  title: string;
-  tone: TextTone;
-  why: string;
-} {
+function headline(match: MatchDto): { title: string; why: string } {
   const winner = match.winnerTeam;
   if (!winner) {
     return {
       title: 'Match ended',
-      tone: 'default',
-      why: 'The host ended it early: nobody wins.',
+      why: 'The host ended it early. Nobody wins.',
     };
   }
-  return {
-    title: `The ${TEAM[winner].name} win`,
-    tone: 'warning',
-    why: whyItEnded(match, winner),
-  };
+  return { title: `${TEAM[winner].title} win`, why: whyItEnded(match, winner) };
 }
 
 function whyItEnded(match: MatchDto, winner: Team): string {
@@ -191,23 +270,37 @@ function runnersInOrder(match: MatchDto): PlayerDto[] {
 
 const catchesText = (n: number) => `${n} ${n === 1 ? 'catch' : 'catches'}`;
 
-/** Under each player: "Survived", "Caught by hal after 12 min · 1 catch", "Left the play area"… */
-function story(match: MatchDto, player: PlayerDto): string {
+/** Under each player: "Survived the hunt", "Caught at 12:30 by hal · 1 catch", "Left the match"… */
+function story(
+  match: MatchDto,
+  player: PlayerDto,
+): { text: string; tone: TextTone } {
   if (player.eliminatedReason) {
     // The "Out" badge is already next to the name.
     const reason = ELIMINATED_FOR[player.eliminatedReason];
-    return reason.charAt(0).toUpperCase() + reason.slice(1);
+    return {
+      text: reason.charAt(0).toUpperCase() + reason.slice(1),
+      tone: 'muted',
+    };
   }
   const catches = catchesBy(match, player.userId);
   if (player.caughtBy) {
-    const hunt = huntTime(match, player.caughtAt);
-    const caught = `Caught by ${playerName(match, player.caughtBy)}${hunt ? ` after ${hunt}` : ''}`;
-    return catches > 0 ? `${caught} · ${catchesText(catches)}` : caught;
+    const seconds = huntSeconds(match, player.caughtAt);
+    const caught = `Caught${seconds === null ? '' : ` at ${clock(seconds)}`} by ${playerName(match, player.caughtBy)}`;
+    return {
+      text: catches > 0 ? `${caught} · ${catchesText(catches)}` : caught,
+      tone: 'muted',
+    };
   }
   if (player.team === Team.RUNNER) {
-    return match.winnerTeam ? 'Survived' : 'Still free';
+    return match.winnerTeam
+      ? { text: 'Survived the hunt', tone: 'runner' }
+      : { text: 'Still free', tone: 'muted' };
   }
-  return catches > 0 ? catchesText(catches) : 'No catches';
+  return {
+    text: catches > 0 ? catchesText(catches) : 'No catches',
+    tone: 'muted',
+  };
 }
 
 /** My own match in one line, whatever the team result. */
@@ -246,17 +339,75 @@ function myOutcome(match: MatchDto, me: PlayerDto): string {
   return hunt ? `${why} after ${hunt} of hunt.` : `${why}.`;
 }
 
-/** How long the hunt had lasted at `at` ("23 min"), or null before it began. */
-function huntTime(match: MatchDto, at: string | null): string | null {
+/** Seconds of hunt at `at`, or null before it began. */
+function huntSeconds(match: MatchDto, at: string | null): number | null {
   if (!at || !match.hidingEndsAt) return null;
   const seconds = (Date.parse(at) - Date.parse(match.hidingEndsAt)) / 1000;
-  if (seconds < 0) return null;
+  return seconds < 0 ? null : Math.round(seconds);
+}
+
+/** How long the hunt had lasted at `at` ("23 min"), or null before it began. */
+function huntTime(match: MatchDto, at: string | null): string | null {
+  const seconds = huntSeconds(match, at);
+  if (seconds === null) return null;
   return formatDuration(
-    seconds >= 60 ? Math.round(seconds / 60) * 60 : Math.round(seconds),
+    seconds >= 60 ? Math.round(seconds / 60) * 60 : seconds,
+  );
+}
+
+/** 522 -> "8:42", 3600 -> "60:00". */
+function clock(seconds: number): string {
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${Math.floor(seconds / 60)}:${s}`;
+}
+
+/** The pings that went off: one as the hunt begins, then one every interval. */
+function pingsSent(match: MatchDto): number {
+  const seconds = huntSeconds(match, match.endedAt);
+  if (seconds === null || !match.hidingEndsAt || !match.endsAt) return 0;
+  const huntLength =
+    (Date.parse(match.endsAt) - Date.parse(match.hidingEndsAt)) / 1000;
+  return Math.min(
+    pingsDuringHunt(huntLength, match.pingIntervalSeconds),
+    Math.floor(seconds / match.pingIntervalSeconds) + 1,
   );
 }
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
-  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  verdict: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingTop: spacing.xl,
+    borderRadius: 28,
+  },
+  medal: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headline: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 60,
+    textTransform: 'uppercase',
+  },
+  why: { fontSize: 16, lineHeight: 22 },
+  divider: {
+    alignSelf: 'stretch',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  mine: { fontSize: 18, fontWeight: '700', lineHeight: 24, flexShrink: 1 },
+  stats: { paddingHorizontal: 0, borderRadius: 28 },
+  of: { fontSize: 36, lineHeight: 42, fontFamily: undefined, opacity: 0.7 },
+  players: { gap: spacing.lg, borderRadius: 28 },
+  team: { gap: spacing.md },
+  eyebrow: { letterSpacing: 2, textTransform: 'uppercase' },
 });

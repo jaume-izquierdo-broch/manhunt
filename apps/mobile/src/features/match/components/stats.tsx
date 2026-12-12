@@ -28,6 +28,7 @@ export function Stat({
   valueColor,
   dotColor,
   accessibilityLabel,
+  center,
 }: {
   label: string;
   /** A string, or a node when part of it is muted ("1/2"). */
@@ -35,11 +36,13 @@ export function Stat({
   valueColor?: string;
   dotColor?: string;
   accessibilityLabel?: string;
+  /** Centered in its column (the results). */
+  center?: boolean;
 }) {
   const c = useThemeColors();
   return (
     <View>
-      <View style={styles.label}>
+      <View style={[styles.label, center && styles.centered]}>
         {dotColor ? (
           <View style={[styles.dot, { backgroundColor: dotColor }]} />
         ) : null}
@@ -58,7 +61,11 @@ export function Stat({
         accessibilityLabel={accessibilityLabel}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[styles.value, { color: valueColor ?? c.text }]}
+        style={[
+          styles.value,
+          center && styles.centeredText,
+          { color: valueColor ?? c.text },
+        ]}
       >
         {value}
       </AppText>
@@ -70,6 +77,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { flex: 1, paddingHorizontal: spacing.md, justifyContent: 'center' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  centered: { justifyContent: 'center' },
+  centeredText: { textAlign: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4 },
   labelText: {
     flexShrink: 1,

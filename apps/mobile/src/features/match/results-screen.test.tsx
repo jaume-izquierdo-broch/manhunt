@@ -89,7 +89,7 @@ describe('ResultsScreen', () => {
     showMatch(ended, 'bob');
     await renderWithQueryClient(<ResultsScreen />);
 
-    expect(screen.getByText('The runners win')).toBeOnTheScreen();
+    expect(screen.getByText('Runners win')).toBeOnTheScreen();
     expect(
       screen.getByText('Time ran out with 1 runner still free.'),
     ).toBeOnTheScreen();
@@ -100,9 +100,8 @@ describe('ResultsScreen', () => {
     // By the team they started on: the free runner first, then the caught one
     expect(rowOrder()).toEqual(['Player host', 'Player bob', 'Player ana']);
     expect(screen.getByText('1 catch')).toBeOnTheScreen();
-    expect(screen.getByText('Survived')).toBeOnTheScreen();
-    expect(screen.getByText('Caught by host after 23 min')).toBeOnTheScreen();
-    expect(screen.getByText('Winners')).toBeOnTheScreen();
+    expect(screen.getByText('Survived the hunt')).toBeOnTheScreen();
+    expect(screen.getByText('Caught at 23:00 by host')).toBeOnTheScreen();
 
     // Ana was caught: no "you win" or "you lose", just what happened to her
     showMatch(ended, 'ana');
@@ -131,15 +130,18 @@ describe('ResultsScreen', () => {
     showMatch(ended, 'bob');
     await renderWithQueryClient(<ResultsScreen />);
 
-    expect(screen.getByText('The hunters win')).toBeOnTheScreen();
+    expect(screen.getByText('Hunters win')).toBeOnTheScreen();
     expect(
       screen.getByText('Every runner was caught after 40 min of hunt.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('ana caught you after 40 min.')).toBeOnTheScreen();
+    // The figures: the hunt lasted 40 min, both runners were caught
+    expect(screen.getByLabelText('Time played')).toHaveTextContent('40:00');
+    expect(screen.getByLabelText('Runners caught')).toHaveTextContent('2/2');
     // Both still listed as runners, caught in order
     expect(rowOrder()).toEqual(['Player host', 'Player ana', 'Player bob']);
     expect(
-      screen.getByText('Caught by host after 23 min · 1 catch'),
+      screen.getByText('Caught at 23:00 by host · 1 catch'),
     ).toBeOnTheScreen();
 
     showMatch(ended, 'ana');
@@ -157,10 +159,9 @@ describe('ResultsScreen', () => {
 
     expect(screen.getByText('Match ended')).toBeOnTheScreen();
     expect(
-      screen.getByText('The host ended it early: nobody wins.'),
+      screen.getByText('The host ended it early. Nobody wins.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('You caught 1 runner.')).toBeOnTheScreen();
     expect(screen.getByText('Still free')).toBeOnTheScreen();
-    expect(screen.queryByText('Winners')).toBeNull();
   });
 });

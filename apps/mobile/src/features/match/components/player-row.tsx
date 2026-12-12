@@ -9,6 +9,10 @@ export interface PlayerRowProps {
   isHost: boolean;
   /** Buttons on the right (host actions, catch...). */
   actions?: ReactNode;
+  /** Avatar size. */
+  size?: number;
+  /** Caught: a gray ring, the name dimmed. */
+  caught?: boolean;
   /** A line under the name: text, or a component such as the lobby location. */
   detail?: ReactNode;
 }
@@ -19,6 +23,8 @@ export function PlayerRow({
   isHost,
   actions,
   detail,
+  size = 38,
+  caught = false,
 }: PlayerRowProps) {
   const out = player.status === 'ELIMINATED';
   // One pill for both: "HOST · YOU".
@@ -28,15 +34,22 @@ export function PlayerRow({
       <View style={out && styles.faded}>
         <Avatar
           name={player.username}
-          size={38}
+          size={size}
           outline
-          color={player.team === Team.HUNTER ? 'hunter' : 'runner'}
+          color={
+            caught
+              ? 'border'
+              : player.team === Team.HUNTER
+                ? 'hunter'
+                : 'runner'
+          }
         />
       </View>
       <View style={styles.info}>
         <View style={styles.name}>
           <AppText
             numberOfLines={1}
+            tone={caught ? 'muted' : 'default'}
             style={[styles.username, out && styles.out]}
           >
             {player.username}
