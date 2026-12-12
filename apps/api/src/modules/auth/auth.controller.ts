@@ -5,7 +5,12 @@ import {
   loginSchema,
   type RegisterInput,
   registerSchema,
+  type ResendCodeInput,
+  resendCodeSchema,
   type UserDto,
+  type VerificationPending,
+  type VerifyEmailInput,
+  verifyEmailSchema,
 } from '@manhunt/types';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { AuthService } from './auth.service.js';
@@ -21,8 +26,26 @@ export class AuthController {
   @Post('register')
   register(
     @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
-  ): Promise<AuthResponse> {
+  ): Promise<VerificationPending> {
     return this.auth.register(body);
+  }
+
+  @Public()
+  @Post('verify-email')
+  @HttpCode(200)
+  verifyEmail(
+    @Body(new ZodValidationPipe(verifyEmailSchema)) body: VerifyEmailInput,
+  ): Promise<AuthResponse> {
+    return this.auth.verifyEmail(body);
+  }
+
+  @Public()
+  @Post('resend-code')
+  @HttpCode(200)
+  resendCode(
+    @Body(new ZodValidationPipe(resendCodeSchema)) body: ResendCodeInput,
+  ): Promise<VerificationPending> {
+    return this.auth.resendCode(body);
   }
 
   @Public()

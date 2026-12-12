@@ -13,16 +13,35 @@ const serverDisconnect = (socket: ClientSocket) =>
 describe('auth', () => {
   const t = useTestApp();
 
-  it('register and /auth/me return the user with their email, never the password', async () => {
-    const username = uniqueName('ana');
+  /** Signs a user up (no session yet) and returns what the API answered. */
+  async function signUp(username: string) {
     const res = await t
       .anonymous()
       .post('/auth/register', registration(username))
       .expect(201);
+    return { email: `${username}@test.manhunt`.toLowerCase(), body: res.body };
+  }
+
+  const verify = (email: string, code: string | undefined) =>
+    t.anonymous().post('/auth/verify-email', { email, code });
+
+  /** A 6-digit code that isn't the one that was sent. */
+  const otherCode = (code: string) =>
+    String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+
+  it('register sends a code and gives no session until the email is verified', async () => {
+    const username = uniqueName('ana');
+    const { email, body } = await signUp(username);
+    // No token: only where the code went.
+    expect(body).toEqual({ email, resendAfterSeconds: 60 });
+    const code = t.codes.lastCode(email);
+    expect(code).toMatch(/^\d{6}$/);
+
+    const res = await verify(email, code).expect(200);
     expect(res.body.user).toEqual({
       id: expect.any(String),
       username,
-      email: `${username}@test.manhunt`,
+      email,
       createdAt: expect.any(String),
     });
 
@@ -43,26 +62,117 @@ describe('auth', () => {
         email: `  ${username.toUpperCase()}@Test.Manhunt `,
       })
       .expect(201);
-    expect(res.body.user.email).toBe(`${username}@test.manhunt`);
+    expect(res.body.email).toBe(`${username}@test.manhunt`);
   });
 
   it('logs in with the username or the email, case-insensitively', async () => {
     const username = uniqueName('Leo');
-    await t
-      .anonymous()
-      .post('/auth/register', registration(username))
-      .expect(201);
+    const { email } = await signUp(username);
+    await verify(email, t.codes.lastCode(email)).expect(200);
 
     for (const identifier of [
       username,
       username.toLowerCase(),
-      `${username}@test.manhunt`.toUpperCase(),
+      email.toUpperCase(),
     ]) {
       await t
         .anonymous()
         .post('/auth/login', { identifier, password: PASSWORD })
         .expect(200);
     }
+  });
+
+  describe('email verification', () => {
+    it('a wrong code says how many tries are left, and the right one still works', async () => {
+      const { email } = await signUp(uniqueName('typo'));
+      const code = t.codes.lastCode(email)!;
+
+      const wrong = await verify(email, otherCode(code)).expect(400);
+      expect(wrong.body.code).toBe('WRONG_VERIFICATION_CODE');
+      expect(wrong.body.details).toEqual({ attemptsLeft: 4 });
+
+      await verify(email, code).expect(200);
+      // Used up: it doesn't work twice.
+      const again = await verify(email, code).expect(400);
+      expect(again.body.code).toBe('VERIFICATION_CODE_EXPIRED');
+    });
+
+    it('after 5 wrong tries the code stops working, even the right one', async () => {
+      const { email } = await signUp(uniqueName('guess'));
+      const code = t.codes.lastCode(email)!;
+      for (let left = 4; left >= 1; left--) {
+        const res = await verify(email, otherCode(code)).expect(400);
+        expect(res.body.details).toEqual({ attemptsLeft: left });
+      }
+      const last = await verify(email, otherCode(code)).expect(400);
+      expect(last.body.code).toBe('VERIFICATION_CODE_EXPIRED');
+      const right = await verify(email, code).expect(400);
+      expect(right.body.code).toBe('VERIFICATION_CODE_EXPIRED');
+    });
+
+    it('logging in before verifying is refused with a new code, only after the right password', async () => {
+      const username = uniqueName('early');
+      const { email } = await signUp(username);
+      // A code just went out at sign-up: no new one within the minute.
+      const res = await t
+        .anonymous()
+        .post('/auth/login', { identifier: username, password: PASSWORD })
+        .expect(403);
+      expect(res.body.code).toBe('EMAIL_NOT_VERIFIED');
+      expect(res.body.details).toEqual({
+        email,
+        resendAfterSeconds: expect.any(Number),
+      });
+      expect(t.codes.count(email)).toBe(1);
+
+      const wrongPassword = await t
+        .anonymous()
+        .post('/auth/login', { identifier: username, password: 'nope-nope' })
+        .expect(401);
+      expect(wrongPassword.body.code).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('resending waits a minute between codes, and a new code replaces the old one', async () => {
+      const { email } = await signUp(uniqueName('again'));
+      const first = t.codes.lastCode(email)!;
+
+      const soon = await t
+        .anonymous()
+        .post('/auth/resend-code', { email })
+        .expect(200);
+      expect(soon.body.resendAfterSeconds).toBeGreaterThan(0);
+      expect(t.codes.count(email)).toBe(1);
+
+      // As if the minute had passed.
+      const user = await t.query('select id from users where email = $1', [
+        email,
+      ]);
+      await t.redis.del(`mh:verify:${user.rows[0].id}:cooldown`);
+      await t.anonymous().post('/auth/resend-code', { email }).expect(200);
+      const second = t.codes.lastCode(email)!;
+      expect(t.codes.count(email)).toBe(2);
+
+      if (second !== first) {
+        const old = await verify(email, first).expect(400);
+        expect(old.body.code).toBe('WRONG_VERIFICATION_CODE');
+      }
+      await verify(email, second).expect(200);
+    });
+
+    it('resending answers the same for unknown emails, and sends nothing', async () => {
+      const email = `${uniqueName('ghost')}@test.manhunt`;
+      const res = await t
+        .anonymous()
+        .post('/auth/resend-code', { email })
+        .expect(200);
+      expect(res.body).toEqual({ email, resendAfterSeconds: 60 });
+      expect(t.codes.count(email)).toBe(0);
+    });
+
+    it('validates the code: 6 digits', async () => {
+      const res = await verify('a@test.manhunt', '12a4').expect(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    });
   });
 
   it('rejects a taken username or email with its own error code', async () => {

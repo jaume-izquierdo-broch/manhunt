@@ -23,7 +23,11 @@ const session = () => useSession.getState();
 beforeEach(async () => {
   jest.clearAllMocks();
   api.login.mockResolvedValue(auth);
-  api.register.mockResolvedValue(auth);
+  api.register.mockResolvedValue({
+    email: 'ana@mail.com',
+    resendAfterSeconds: 60,
+  });
+  api.verifyEmail.mockResolvedValue(auth);
   api.logout.mockResolvedValue(undefined);
   await sessionStorage.clear();
   useSession.setState({ status: 'loading', token: null, user: null });
@@ -49,16 +53,25 @@ describe('session store', () => {
     expect(session().user?.username).toBe('ana_renamed');
   });
 
-  it('register signs in with the new account', async () => {
+  it('register creates the account but only signs in once the email is verified', async () => {
+    useSession.setState({ status: 'signedOut' });
     const values = {
       username: 'ana',
       email: 'ana@mail.com',
       password: 'secret123',
       acceptTerms: true as const,
     };
-    await session().register(values);
-
+    await expect(session().register(values)).resolves.toEqual({
+      email: 'ana@mail.com',
+      resendAfterSeconds: 60,
+    });
     expect(api.register).toHaveBeenCalledWith(values);
+    expect(session().status).toBe('signedOut');
+    expect(await sessionStorage.load()).toBeNull();
+
+    const code = { email: 'ana@mail.com', code: '123456' };
+    await session().verifyEmail(code);
+    expect(api.verifyEmail).toHaveBeenCalledWith(code);
     expect(session().status).toBe('signedIn');
     expect(await sessionStorage.load()).toEqual(auth);
   });

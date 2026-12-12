@@ -2,13 +2,22 @@ import type {
   AuthResponse,
   LoginInput,
   RegisterInput,
+  ResendCodeInput,
   UserDto,
+  VerificationPending,
+  VerifyEmailInput,
 } from '@manhunt/types';
 import { api } from '@/lib/http/api-client';
 
 export const authApi = {
   register: (input: RegisterInput) =>
-    api.post<AuthResponse>('/auth/register', input, { auth: false }),
+    api.post<VerificationPending>('/auth/register', input, { auth: false }),
+
+  verifyEmail: (input: VerifyEmailInput) =>
+    api.post<AuthResponse>('/auth/verify-email', input, { auth: false }),
+
+  resendCode: (input: ResendCodeInput) =>
+    api.post<VerificationPending>('/auth/resend-code', input, { auth: false }),
 
   login: (input: LoginInput) =>
     api.post<AuthResponse>('/auth/login', input, { auth: false }),

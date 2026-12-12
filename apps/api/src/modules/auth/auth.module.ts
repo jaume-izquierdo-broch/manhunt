@@ -5,6 +5,11 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionAuthGuard } from './guards/session-auth.guard.js';
 import { SessionStore } from './session.store.js';
+import {
+  ConsoleCodeSender,
+  VerificationCodeSender,
+} from './verification-code.sender.js';
+import { VerificationCodeStore } from './verification-code.store.js';
 
 @Global()
 @Module({
@@ -13,6 +18,8 @@ import { SessionStore } from './session.store.js';
   providers: [
     AuthService,
     SessionStore,
+    VerificationCodeStore,
+    { provide: VerificationCodeSender, useClass: ConsoleCodeSender },
     { provide: APP_GUARD, useClass: SessionAuthGuard },
   ],
   exports: [SessionStore],

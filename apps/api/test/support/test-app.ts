@@ -3,11 +3,14 @@ import { Test } from '@nestjs/testing';
 import type { AuthResponse } from '@manhunt/types';
 import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
+import type { Redis } from 'ioredis';
 import type pg from 'pg';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { setupApp } from '../../src/app.setup.js';
 import { PG_POOL } from '../../src/infrastructure/database/database.tokens.js';
+import { REDIS } from '../../src/infrastructure/redis/redis.tokens.js';
+import { VerificationCodeSender } from '../../src/modules/auth/verification-code.sender.js';
 import { type ClientSocket, connectSocket } from './socket.js';
 
 export const PASSWORD = 'correct-horse-battery';
@@ -31,6 +34,26 @@ export const registration = (username: string) => ({
   password: PASSWORD,
   acceptTerms: true,
 });
+
+/** Keeps the codes the API sends instead of logging them, so tests can type them. */
+class CapturingCodeSender extends VerificationCodeSender {
+  readonly sent: { email: string; code: string }[] = [];
+
+  send(email: string, code: string): Promise<void> {
+    this.sent.push({ email, code });
+    return Promise.resolve();
+  }
+
+  /** The last code sent to that email. */
+  lastCode(email: string): string | undefined {
+    return this.sent.filter((s) => s.email === email.toLowerCase()).at(-1)
+      ?.code;
+  }
+
+  count(email: string): number {
+    return this.sent.filter((s) => s.email === email.toLowerCase()).length;
+  }
+}
 
 export type ApiClient = ReturnType<typeof apiClient>;
 
@@ -61,11 +84,15 @@ export function useTestApp() {
   let app: INestApplication;
   let baseUrl = '';
   const sockets: ClientSocket[] = [];
+  const codes = new CapturingCodeSender();
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(VerificationCodeSender)
+      .useValue(codes)
+      .compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
     await app.listen(0);
@@ -96,11 +123,27 @@ export function useTestApp() {
     query: (text: string, params: unknown[] = []) =>
       app.get<pg.Pool>(PG_POOL).query(text, params),
 
-    /** Registers a new user and returns their token, an HTTP client and a socket connector. */
+    /** Raw Redis, for the same reason. */
+    get redis() {
+      return app.get<Redis>(REDIS);
+    },
+
+    /** The verification codes the API has sent. */
+    codes,
+
+    /**
+     * Registers a new user, verifies their email and returns their token, an
+     * HTTP client and a socket connector.
+     */
     async register(prefix = 'user'): Promise<TestPlayer> {
+      const body = registration(uniqueName(prefix));
+      await apiClient(app).post('/auth/register', body).expect(201);
       const res = await apiClient(app)
-        .post('/auth/register', registration(uniqueName(prefix)))
-        .expect(201);
+        .post('/auth/verify-email', {
+          email: body.email,
+          code: codes.lastCode(body.email),
+        })
+        .expect(200);
       const auth = res.body as AuthResponse;
       return {
         ...auth,

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, fonts, radius, spacing, useThemeColors } from '@/ui';
 
 /**
- * A lobby code as one box per character. `active` marks the box being typed
+ * A code as one box per character (a lobby code by default). `active` marks the box being typed
  * into (with a caret when it's empty), for the join screen.
  */
 export function CodeCells({
@@ -11,8 +11,11 @@ export function CodeCells({
   active,
   invalid = false,
   small = false,
+  length = JOIN_CODE_LENGTH,
 }: {
   code: string;
+  /** Number of boxes. */
+  length?: number;
   active?: number;
   invalid?: boolean;
   /** Squarer and lighter, for showing a code rather than typing it. */
@@ -26,7 +29,7 @@ export function CodeCells({
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
-      {Array.from({ length: JOIN_CODE_LENGTH }, (_, i) => {
+      {Array.from({ length }, (_, i) => {
         const char = code[i];
         const isActive = i === active;
         const accent = invalid ? c.danger : c.primary;

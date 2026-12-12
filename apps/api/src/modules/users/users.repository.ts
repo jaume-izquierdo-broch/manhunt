@@ -39,6 +39,16 @@ export class UsersRepository {
     });
   }
 
+  /** Marks the email as verified (keeps the first date if it already was). */
+  async markEmailVerified(id: string): Promise<UserRow | undefined> {
+    const [user] = await this.db
+      .update(users)
+      .set({ emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
   /** Creates the user, or reports which unique field (username or email) is taken. */
   async create(input: NewUser): Promise<CreateUserResult> {
     try {

@@ -1,4 +1,8 @@
-import { type ApiErrorBody, ErrorCode } from '@manhunt/types';
+import {
+  type ApiErrorBody,
+  ErrorCode,
+  type VerificationPending,
+} from '@manhunt/types';
 
 /** Codes produced by the client itself (they never come from the server). */
 export const ClientErrorCode = {
@@ -56,6 +60,18 @@ export class ApiError extends Error {
       ?.matchId;
     return typeof matchId === 'string' ? matchId : null;
   }
+}
+
+/** When a login is refused because the email isn't verified: where the new code went. */
+export function pendingVerification(
+  error: unknown,
+): VerificationPending | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.code !== ErrorCode.EMAIL_NOT_VERIFIED) return null;
+  const d = error.details as Partial<VerificationPending> | undefined;
+  return typeof d?.email === 'string'
+    ? { email: d.email, resendAfterSeconds: d.resendAfterSeconds ?? 0 }
+    : null;
 }
 
 /** A user-facing message for any caught error. */

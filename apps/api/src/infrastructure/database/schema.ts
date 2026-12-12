@@ -36,6 +36,9 @@ export const users = pgTable(
     // Consent record: when the user accepted the privacy policy, and which version.
     termsAcceptedAt: timestamptz('terms_accepted_at').notNull().defaultNow(),
     termsVersion: varchar('terms_version', { length: 20 }).notNull(),
+    // Null until the user types the code sent to their email: until then
+    // they can't log in.
+    emailVerifiedAt: timestamptz('email_verified_at'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [

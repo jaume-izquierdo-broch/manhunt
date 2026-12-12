@@ -75,6 +75,41 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Digits in the email verification code. */
+export const VERIFICATION_CODE_LENGTH = 6;
+
+/** Body of `POST /auth/verify-email`: the code sent to that email. */
+export const verifyEmailSchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(
+      new RegExp(`^\\d{${VERIFICATION_CODE_LENGTH}}$`),
+      `Enter the ${VERIFICATION_CODE_LENGTH} digits`,
+    ),
+});
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+/** Body of `POST /auth/resend-code`. */
+export const resendCodeSchema = z.object({ email: emailSchema });
+export type ResendCodeInput = z.infer<typeof resendCodeSchema>;
+
+/**
+ * After signing up, or asking for a new code: the account waits for its email
+ * to be verified. Also the `details` of an `EMAIL_NOT_VERIFIED` login error.
+ */
+export interface VerificationPending {
+  email: string;
+  /** Until another code can be sent. */
+  resendAfterSeconds: number;
+}
+
+/** `details` of a `WRONG_VERIFICATION_CODE` error. */
+export interface WrongCodeDetails {
+  attemptsLeft: number;
+}
+
 export interface UserDto {
   id: string;
   username: string;

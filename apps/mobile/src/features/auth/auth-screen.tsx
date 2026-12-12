@@ -1,3 +1,4 @@
+import type { VerificationPending } from '@manhunt/types';
 import { Link, useRouter } from 'expo-router';
 import {
   Image,
@@ -22,9 +23,23 @@ import {
 import { AuthRadar, type AuthRadarProps } from './components/auth-radar';
 import { LoginForm } from './components/login-form';
 import { RegisterForm } from './components/register-form';
+import { pendingVerification } from '@/lib/http/api-error';
 import { useSession } from './session.store';
 
 export type AuthMode = 'login' | 'register';
+
+type Router = ReturnType<typeof useRouter>;
+
+/** To the screen where the user types the code sent to their email. */
+function goToVerify(router: Router, pending: VerificationPending) {
+  router.push({
+    pathname: '/verify-email',
+    params: {
+      email: pending.email,
+      resendAfter: String(pending.resendAfterSeconds),
+    },
+  });
+}
 
 const COPY = {
   login: {
@@ -148,9 +163,26 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             </View>
 
             {mode === 'login' ? (
-              <LoginForm onSubmit={logIn} footer={switchLine} />
+              <LoginForm
+                onSubmit={async (values) => {
+                  try {
+                    await logIn(values);
+                  } catch (error) {
+                    // Right password, email not verified yet: a new code went out.
+                    const pending = pendingVerification(error);
+                    if (!pending) throw error;
+                    goToVerify(router, pending);
+                  }
+                }}
+                footer={switchLine}
+              />
             ) : (
-              <RegisterForm onSubmit={register} footer={switchLine} />
+              <RegisterForm
+                onSubmit={async (values) =>
+                  goToVerify(router, await register(values))
+                }
+                footer={switchLine}
+              />
             )}
           </View>
         </ScrollView>

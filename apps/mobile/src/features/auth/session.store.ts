@@ -3,6 +3,8 @@ import type {
   LoginInput,
   RegisterInput,
   UserDto,
+  VerificationPending,
+  VerifyEmailInput,
 } from '@manhunt/types';
 import { Alert } from 'react-native';
 import { create } from 'zustand';
@@ -18,7 +20,9 @@ interface SessionStore {
 
   restore: () => Promise<void>;
   logIn: (values: LoginInput) => Promise<void>;
-  register: (values: RegisterInput) => Promise<void>;
+  /** Creates the account; the session starts once the email is verified. */
+  register: (values: RegisterInput) => Promise<VerificationPending>;
+  verifyEmail: (values: VerifyEmailInput) => Promise<void>;
   logOut: () => Promise<void>;
   expire: () => Promise<void>;
 }
@@ -53,7 +57,9 @@ export const useSession = create<SessionStore>()((set, get) => {
 
     logIn: async (values) => start(await authApi.login(values)),
 
-    register: async (values) => start(await authApi.register(values)),
+    register: (values) => authApi.register(values),
+
+    verifyEmail: async (values) => start(await authApi.verifyEmail(values)),
 
     logOut: async () => {
       const { token } = get();

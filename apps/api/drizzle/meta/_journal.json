@@ -50,6 +50,13 @@
       "when": 1796384990652,
       "tag": "0006_join_code_unique_while_open",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797033805789,
+      "tag": "0007_email_verification",
+      "breakpoints": true
     }
   ]
 }
