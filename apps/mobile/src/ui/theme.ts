@@ -12,26 +12,27 @@ import { Platform } from 'react-native';
  * The app's only red: brand, buttons, links, errors and destructive actions
  * all use this shade, so they never look slightly different side by side.
  */
-const red = '#DC2F45';
+const red = '#E5383B';
 
 export const colors = {
-  background: '#0B0A0C',
-  surface: '#161417',
-  surfaceAlt: '#221F23',
-  border: '#332F34',
+  background: '#0B0C0F',
+  surface: '#15171C',
+  surfaceAlt: '#1D2027',
+  border: '#23262D',
   text: '#EFEBEC',
   textMuted: '#A59FA4',
 
   primary: red,
   onPrimary: '#FFFFFF',
 
-  hunter: '#F76B15',
-  runner: '#30A46C',
+  hunter: '#FF8A3D',
+  runner: '#1FB26B',
   /** The ping step in the rules. */
-  ping: '#E93D82',
+  ping: '#E84393',
   /** The play area in the rules. */
-  area: '#3E63DD',
-  warning: '#FFC53D',
+  area: '#2F6BFF',
+  /** Yellow means winning: the trophy and the result. Nothing else uses it (but the password meter). */
+  warning: '#F5C518',
   /** Errors and destructive actions: the same red as `primary`. */
   danger: red,
 

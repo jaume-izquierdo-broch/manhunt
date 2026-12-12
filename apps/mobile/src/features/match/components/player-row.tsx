@@ -42,7 +42,7 @@ export function PlayerRow({
             {player.username}
           </AppText>
           {role ? <Badge label={role} /> : null}
-          {out ? <Badge label="OUT" tone="warning" /> : null}
+          {out ? <Badge label="OUT" /> : null}
         </View>
         {typeof detail === 'string' ? (
           <AppText variant="caption" tone="muted">

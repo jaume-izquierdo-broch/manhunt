@@ -15,27 +15,28 @@ import {
 import { aliveRunners, startedAsRunners } from '../rules/players';
 import { formatCountdown, msUntil, nextPingTime } from '../rules/time';
 
-/** The countdown turns red in the last minute of the hunt. */
-const LAST_MINUTE_MS = 60_000;
-
 type Color = keyof ThemeColors;
 
+/**
+ * The phase looks the same for both roles: neutral while hiding, red (like
+ * "live") during the hunt. Team colors are only for the role.
+ */
 const PHASES = {
   HIDING: {
     label: 'Hiding',
-    icon: 'eye-off-outline',
-    color: 'warning',
+    color: 'textMuted',
+    dot: 'text',
     countdown: 'The hunt starts in',
   },
   ACTIVE: {
     label: 'Hunting',
-    icon: 'locate-outline',
-    color: 'hunter',
+    color: 'primary',
+    dot: 'primary',
     countdown: 'Time left',
   },
 } satisfies Record<
   string,
-  { label: string; icon: IconName; color: Color; countdown: string }
+  { label: string; color: Color; dot: Color; countdown: string }
 >;
 
 const ROLES = {
@@ -70,8 +71,6 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
   const phaseEnd = hiding ? match.hidingEndsAt : match.endsAt;
   const remaining = msUntil(phaseEnd, now);
   const progress = phaseProgress(phaseStart, phaseEnd, now);
-  const lastMinute =
-    !hiding && remaining !== null && remaining <= LAST_MINUTE_MS;
 
   const pingAt = nextPingTime(match, now);
   const nextPing = hiding
@@ -84,7 +83,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
     <Card style={styles.card}>
       <View style={styles.top}>
         <View style={styles.chips}>
-          <Chip label={phase.label} icon={phase.icon} color={phase.color} />
+          <PhaseChip phase={phase} />
           <Chip label={role.label} icon={role.icon} color={role.color} />
         </View>
         {action}
@@ -96,7 +95,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
         </AppText>
         <AppText
           accessibilityLabel="Countdown"
-          style={[styles.countdown, { color: lastMinute ? c.danger : c.text }]}
+          style={[styles.countdown, { color: c.text }]}
         >
           {remaining === null ? '--:--' : formatCountdown(remaining)}
         </AppText>
@@ -106,7 +105,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
               styles.fill,
               {
                 width: `${Math.round(progress * 100)}%`,
-                backgroundColor: c[phase.color],
+                backgroundColor: c.text,
               },
             ]}
           />
@@ -122,7 +121,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
         />
         <Stat
           icon="radio-outline"
-          color="warning"
+          color="ping"
           label="Next ping"
           value={nextPing}
         />
@@ -141,6 +140,30 @@ function phaseProgress(
   const total = Date.parse(end) - Date.parse(start);
   if (total <= 0) return 1;
   return Math.min(1, Math.max(0, (now - Date.parse(start)) / total));
+}
+
+/** The phase: a dot and a label, neutral or red. */
+function PhaseChip({ phase }: { phase: (typeof PHASES)[keyof typeof PHASES] }) {
+  const c = useThemeColors();
+  return (
+    <View
+      style={[
+        styles.chip,
+        {
+          backgroundColor:
+            phase.color === 'primary' ? `${c.primary}26` : c.surfaceAlt,
+        },
+      ]}
+    >
+      <View style={[styles.phaseDot, { backgroundColor: c[phase.dot] }]} />
+      <AppText
+        variant="caption"
+        style={[styles.chipText, { color: c[phase.color] }]}
+      >
+        {phase.label}
+      </AppText>
+    </View>
+  );
 }
 
 function Chip({
@@ -208,6 +231,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   chipText: { fontWeight: '700' },
+  phaseDot: { width: 7, height: 7, borderRadius: 4 },
   countdown: {
     fontSize: 40,
     lineHeight: 46,

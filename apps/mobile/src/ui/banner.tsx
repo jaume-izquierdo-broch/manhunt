@@ -3,7 +3,7 @@ import { AppText } from './app-text';
 import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
 
-export type BannerTone = 'info' | 'warning' | 'danger' | 'success';
+export type BannerTone = 'info' | 'danger' | 'success' | 'ping' | 'hunter';
 
 /** A highlighted message: errors, match notices... */
 export function Banner({
@@ -16,9 +16,10 @@ export function Banner({
   const c = useThemeColors();
   const color = {
     info: c.textMuted,
-    warning: c.warning,
     danger: c.danger,
     success: c.runner,
+    ping: c.ping,
+    hunter: c.hunter,
   }[tone];
   return (
     <View

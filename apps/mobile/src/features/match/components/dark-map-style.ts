@@ -4,12 +4,12 @@ import type { MapStyleElement } from 'react-native-maps';
 export const DARK_MAP_STYLE: MapStyleElement[] = [
   { elementType: 'geometry', stylers: [{ color: '#1A181B' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#8C868B' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B0A0C' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B0C0F' }] },
   { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
   {
     featureType: 'administrative',
     elementType: 'geometry',
-    stylers: [{ color: '#332F34' }],
+    stylers: [{ color: '#23262D' }],
   },
   {
     featureType: 'poi',
@@ -34,7 +34,7 @@ export const DARK_MAP_STYLE: MapStyleElement[] = [
   {
     featureType: 'transit',
     elementType: 'geometry',
-    stylers: [{ color: '#221F23' }],
+    stylers: [{ color: '#1D2027' }],
   },
   {
     featureType: 'water',

@@ -23,6 +23,8 @@ export interface MatchMapProps {
   markers: MapMarkerData[];
   /** Color of the play area's border (my team's). */
   accentColor: string;
+  /** The other team's color: for the ones of theirs caught outside the area. */
+  rivalColor: string;
   /** To move the camera (see `useMapFollow`). */
   mapRef?: Ref<MapView>;
   /** The user dragged the map. */
@@ -34,6 +36,7 @@ export function MatchMap({
   area,
   markers,
   accentColor,
+  rivalColor,
   mapRef,
   onPanDrag,
 }: MatchMapProps) {
@@ -58,7 +61,7 @@ export function MatchMap({
         center={{ latitude: area.lat, longitude: area.lng }}
         radius={area.radiusMeters}
         strokeColor={accentColor}
-        strokeWidth={3}
+        strokeWidth={2}
         fillColor={`${accentColor}1A`}
       />
       {markers.map((m) =>
@@ -79,12 +82,12 @@ export function MatchMap({
             title={m.title}
             description={m.description}
             // Pinged players are runners; teammates share my team's color;
-            // someone outside the area stands out.
+            // someone caught outside the area has the other team's color.
             pinColor={
               m.kind === 'ping'
                 ? c.runner
                 : m.kind === 'exposed'
-                  ? c.warning
+                  ? rivalColor
                   : accentColor
             }
           />

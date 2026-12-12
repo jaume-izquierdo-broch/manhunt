@@ -40,7 +40,7 @@ interface LocationAccessNoticeProps {
 
 /** Why the location isn't available, and the one button that fixes it. Nothing once it is. */
 export function LocationAccessNotice({
-  tone = 'warning',
+  tone = 'info',
   askMessage,
 }: LocationAccessNoticeProps) {
   const access = useLocationAccess();

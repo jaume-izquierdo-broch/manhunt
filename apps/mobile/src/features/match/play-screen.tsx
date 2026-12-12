@@ -75,6 +75,7 @@ export function PlayScreen() {
         area={area}
         markers={buildMarkers(state, match)}
         accentColor={isHunter ? c.hunter : c.runner}
+        rivalColor={isHunter ? c.runner : c.hunter}
         mapRef={camera.mapRef}
         onPanDrag={camera.stopFollowing}
       />
@@ -178,7 +179,7 @@ function buildNotices(
   if (!connected) {
     notices.push({
       key: 'connection',
-      tone: 'warning',
+      tone: 'info',
       message: 'Connection lost. Reconnecting…',
     });
   }
@@ -197,7 +198,7 @@ function buildNotices(
   if (me.team === Team.RUNNER && isRecent(state.lastSpottedAt)) {
     notices.push({
       key: 'ping',
-      tone: 'warning',
+      tone: 'ping',
       message: '📡 The hunters just saw your position!',
     });
   }
@@ -215,7 +216,7 @@ function buildNotices(
       runnerId === me.userId
         ? {
             key: `catch-${runnerId}`,
-            tone: 'warning',
+            tone: 'hunter',
             message: `${name(hunterId)} caught you: you're a hunter now!`,
           }
         : {

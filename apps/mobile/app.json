@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "manhunt",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0A0C",
+    "backgroundColor": "#0B0C0F",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "run.manhunt.app",

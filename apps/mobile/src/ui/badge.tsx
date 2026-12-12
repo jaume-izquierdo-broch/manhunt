@@ -3,7 +3,7 @@ import { AppText } from './app-text';
 import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
 
-export type BadgeTone = 'neutral' | 'hunter' | 'runner' | 'accent' | 'warning';
+export type BadgeTone = 'neutral' | 'hunter' | 'runner' | 'accent';
 
 export function Badge({
   label,
@@ -18,15 +18,13 @@ export function Badge({
     hunter: c.hunter,
     runner: c.runner,
     accent: c.primary,
-    warning: c.warning,
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
       <AppText
         variant="caption"
         tone={tone === 'neutral' ? 'muted' : 'onPrimary'}
-        // Yellow is too light for white text.
-        style={[styles.text, tone === 'warning' && { color: c.background }]}
+        style={styles.text}
       >
         {label}
       </AppText>

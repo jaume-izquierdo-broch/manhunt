@@ -45,8 +45,8 @@ const RULES: Rule[] = [
   {
     key: 'durationSeconds',
     icon: 'timer-outline',
-    color: 'warning',
-    iconColor: 'background',
+    color: 'surfaceAlt',
+    iconColor: 'text',
     label: 'Hunt',
     question: 'Hunt duration',
     format: formatDuration,

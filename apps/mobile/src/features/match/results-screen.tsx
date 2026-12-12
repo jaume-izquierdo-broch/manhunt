@@ -149,7 +149,7 @@ function headline(match: MatchDto): {
   }
   return {
     title: `The ${TEAM[winner].name} win`,
-    tone: TEAM[winner].tone,
+    tone: 'warning',
     why: whyItEnded(match, winner),
   };
 }

@@ -44,8 +44,8 @@ export function LobbyLocation({
           : `Ready · ${formatDistance(distance)}`,
     },
     far: {
-      color: 'warning' as const,
-      tone: 'warning' as const,
+      color: 'textMuted' as const,
+      tone: 'muted' as const,
       text: isMe
         ? `${formatDistance(distance ?? 0)} away · come closer to the host`
         : `${formatDistance(distance ?? 0)} away`,

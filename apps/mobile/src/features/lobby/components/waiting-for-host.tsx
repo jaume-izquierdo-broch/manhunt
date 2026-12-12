@@ -7,8 +7,8 @@ export function WaitingForHost({ hostName }: { hostName?: string }) {
   return (
     <Card style={styles.card}>
       {/* 8-digit hex: "33" = 20% opacity. */}
-      <View style={[styles.halo, { backgroundColor: `${c.warning}33` }]}>
-        <View style={[styles.dot, { backgroundColor: c.warning }]} />
+      <View style={[styles.halo, { backgroundColor: `${c.text}26` }]}>
+        <View style={[styles.dot, { backgroundColor: c.text }]} />
       </View>
       <AppText tone="muted" style={styles.text}>
         Waiting for{' '}
