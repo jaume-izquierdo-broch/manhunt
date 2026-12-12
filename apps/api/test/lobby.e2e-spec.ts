@@ -252,7 +252,7 @@ describe('lobby (LOBBY)', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
-  it('refuses a hunt too short for three pings', async () => {
+  it('refuses a hunt too short for two pings', async () => {
     const host = await t.register('host');
     const match = await createMatch(host);
 
@@ -260,8 +260,8 @@ describe('lobby (LOBBY)', () => {
       .patch(`/lobbies/${match.id}/settings`, {
         radiusMeters: 600,
         hidingSeconds: 180,
-        durationSeconds: 1200,
-        pingIntervalSeconds: 600,
+        durationSeconds: 600,
+        pingIntervalSeconds: 900,
       })
       .expect(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');

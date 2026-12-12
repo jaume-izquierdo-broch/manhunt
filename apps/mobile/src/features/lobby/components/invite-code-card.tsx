@@ -27,15 +27,18 @@ export function InviteCodeCard({ code }: { code: string }) {
 
   return (
     <Card style={styles.card}>
-      <AppText variant="eyebrow" tone="muted">
-        LOBBY CODE
-      </AppText>
+      <View style={styles.heading}>
+        <AppText variant="eyebrow" tone="muted">
+          LOBBY CODE
+        </AppText>
+        <AppText tone="muted">Share it so your friends can join.</AppText>
+      </View>
       <Pressable
         onPress={() => void copy()}
         accessibilityRole="button"
         accessibilityLabel={`Code ${code}. Tap to copy`}
       >
-        <CodeCells code={code} small />
+        <CodeCells code={code} />
       </Pressable>
 
       <View style={styles.actions}>
@@ -61,8 +64,9 @@ export function InviteCodeCard({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, borderRadius: 28 },
+  // The same card as the join screen, where the code is typed.
+  card: { borderRadius: 28, padding: spacing.xl - 4, gap: spacing.lg },
+  heading: { gap: spacing.xs },
   actions: { flexDirection: 'row', gap: spacing.sm },
-  // Same corners as the code cells above.
-  action: { flex: 1, minHeight: 44, borderRadius: radius.md },
+  action: { flex: 1, minHeight: 44, borderRadius: radius.lg },
 });

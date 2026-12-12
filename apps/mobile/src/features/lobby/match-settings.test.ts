@@ -34,9 +34,12 @@ describe('SETTING_STEPS', () => {
 });
 
 describe('stepsFor', () => {
-  it('only offers pings that fire at least three times in the hunt', () => {
+  it('only offers pings that fire at least twice in the hunt', () => {
     const tenMinutes = { ...defaults, durationSeconds: 600 };
-    expect(stepsFor('pingIntervalSeconds', tenMinutes).at(-1)).toBe(240);
+    // In a 10 min hunt: as it begins and once more, so up to every 9 min (5 min is offered)
+    const tenMinuteSteps = stepsFor('pingIntervalSeconds', tenMinutes);
+    expect(tenMinuteSteps).toContain(300);
+    expect(tenMinuteSteps.at(-1)).toBe(540);
     expect(stepsFor('pingIntervalSeconds', defaults).at(-1)).toBe(900);
   });
 });
@@ -49,8 +52,8 @@ describe('fitSettings', () => {
   it('shortens the pings when the hunt gets too short for them', () => {
     const settings = {
       ...defaults,
-      durationSeconds: 1200,
-      pingIntervalSeconds: 600,
+      durationSeconds: 600,
+      pingIntervalSeconds: 900,
     };
     const fitted = fitSettings(settings);
     expect(fitted.pingIntervalSeconds).toBe(540);

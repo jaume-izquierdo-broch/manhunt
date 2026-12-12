@@ -31,8 +31,8 @@ export const MATCH_LIMITS = {
   pingIntervalSeconds: { min: 15, max: 1800, default: 180 },
   /** 0 shows the exact spot; above it, a zone this wide that holds the runner. */
   pingRadiusMeters: { min: 0, max: 500, default: 0 },
-  /** Fewer pings and the hunters have nothing to go on. */
-  minPings: 3,
+  /** One ping and the hunters have nothing to go on. */
+  minPings: 2,
 } as const;
 
 /** How many pings fire during the hunt: one as it begins, then one every interval before the end. */

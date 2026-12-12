@@ -53,9 +53,7 @@ describe('PlayScreen', () => {
     it('hunts too, after a short wait', async () => {
       await renderAs('ana', match, { lastCatch });
 
-      expect(
-        screen.getByText("host caught you: you're a hunter now!"),
-      ).toBeOnTheScreen();
+      expect(screen.getByText('You’ve been caught')).toBeOnTheScreen();
       expect(screen.getByText('Hunter')).toBeOnTheScreen();
       expect(
         screen.getByRole('button', { name: 'Catch in 30 s' }),
@@ -65,9 +63,7 @@ describe('PlayScreen', () => {
     it('everyone is told they join the hunters', async () => {
       await renderAs('bob', match, { lastCatch });
 
-      expect(
-        screen.getByText('host caught ana, who joins the hunters'),
-      ).toBeOnTheScreen();
+      expect(screen.getByText('ana was caught')).toBeOnTheScreen();
     });
   });
 
@@ -236,10 +232,10 @@ describe('PlayScreen', () => {
       outsideUntil: fromNow(42_000),
     });
 
+    expect(screen.getByText('Back to the play area')).toBeOnTheScreen();
+    expect(screen.getByText(/^00:4\d$/)).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        /You're outside the play area. Come back within 00:4\d or you're out. Until then, the other team can see you./,
-      ),
+      screen.getByText('Come back or you’re out. The other team can see you.'),
     ).toBeOnTheScreen();
   });
 
@@ -254,9 +250,8 @@ describe('PlayScreen', () => {
       },
     });
 
-    expect(
-      screen.getByText('host is out: left the play area'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('host is out')).toBeOnTheScreen();
+    expect(screen.getByText('Left the play area')).toBeOnTheScreen();
   });
 
   it('tells runners right after a ping that they were seen', async () => {
@@ -311,7 +306,7 @@ describe('PlayScreen', () => {
     it('follows me, and shows the whole area on demand', async () => {
       await renderAs('ana', liveMatch('ACTIVE'), { myPosition });
       expect(mapCamera.animateCamera).toHaveBeenCalledWith(
-        { center: { latitude: 41.39, longitude: 2.17 } },
+        { center: { latitude: 41.39, longitude: 2.17 }, zoom: 17 },
         expect.anything(),
       );
 
@@ -336,6 +331,10 @@ describe('PlayScreen', () => {
         screen.getByRole('button', { name: 'Center on me' }),
       );
       expect(mapCamera.animateCamera).toHaveBeenCalledTimes(1);
+      expect(mapCamera.animateCamera).toHaveBeenCalledWith(
+        { center: { latitude: 41.39, longitude: 2.17 }, zoom: 17 },
+        expect.anything(),
+      );
       expect(
         screen.getByRole('button', { name: 'Show the whole play area' }),
       ).toBeOnTheScreen();
@@ -354,8 +353,6 @@ describe('PlayScreen', () => {
     useRealtime.setState({ status: 'reconnecting' });
     await renderWithQueryClient(<PlayScreen />);
 
-    expect(
-      screen.getByText('Connection lost. Reconnecting…'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Connection lost')).toBeOnTheScreen();
   });
 });

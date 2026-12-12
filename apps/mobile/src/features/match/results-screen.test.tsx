@@ -138,8 +138,8 @@ describe('ResultsScreen', () => {
     // The figures: the hunt lasted 40 min, both runners were caught
     expect(screen.getByLabelText('Time played')).toHaveTextContent('40:00');
     expect(screen.getByLabelText('Runners caught')).toHaveTextContent('2/2');
-    // Both still listed as runners, caught in order
-    expect(rowOrder()).toEqual(['Player host', 'Player ana', 'Player bob']);
+    // Both still listed as runners: the one who lasted longer first
+    expect(rowOrder()).toEqual(['Player host', 'Player bob', 'Player ana']);
     expect(
       screen.getByText('Caught at 23:00 by host · 1 catch'),
     ).toBeOnTheScreen();
@@ -151,6 +151,40 @@ describe('ResultsScreen', () => {
         'host caught you after 23 min; then you caught 1 runner.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('each team is ordered by how well they did', async () => {
+    const at = (min: number) =>
+      `2026-01-01T10:${String(min).padStart(2, '0')}:00.000Z`;
+    const ended = match({
+      status: 'FINISHED',
+      winnerTeam: 'RUNNER',
+      endedAt: at(59),
+      players: [
+        player('h1', 'HUNTER'),
+        player('h2', 'HUNTER'),
+        player('h3', 'HUNTER'),
+        // h2 caught two, h3 one, h1 none
+        player('r1', 'RUNNER', { caughtBy: 'h2', caughtAt: at(10) }),
+        player('r2', 'RUNNER', { caughtBy: 'h2', caughtAt: at(30) }),
+        player('r3', 'RUNNER', { caughtBy: 'h3', caughtAt: at(50) }),
+        // Never caught, free at the end
+        player('r4', 'RUNNER'),
+      ],
+    });
+    showMatch(ended, 'h1');
+    await renderWithQueryClient(<ResultsScreen />);
+
+    expect(rowOrder()).toEqual([
+      'Player h2',
+      'Player h3',
+      'Player h1',
+      // Free, then the one caught last, down to the first one caught
+      'Player r4',
+      'Player r3',
+      'Player r2',
+      'Player r1',
+    ]);
   });
 
   it('when the host ends it early, nobody wins', async () => {

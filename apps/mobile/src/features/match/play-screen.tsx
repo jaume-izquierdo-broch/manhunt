@@ -10,14 +10,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LocationAccessNotice } from '@/features/location/location-access-notice';
 import { useRealtime } from '@/features/realtime/realtime.store';
-import {
-  Banner,
-  type BannerTone,
-  type IconName,
-  spacing,
-  type ThemeColors,
-  useThemeColors,
-} from '@/ui';
+import { type IconName, spacing, type ThemeColors, useThemeColors } from '@/ui';
 import { CatchCodeCard } from './components/catch-code-card';
 import { CatchPanel } from './components/catch-panel';
 import { MapCameraButton } from './components/map-camera-button';
@@ -25,7 +18,7 @@ import { MatchHud } from './components/match-hud';
 import { MatchMap, type MapMarkerData } from './components/match-map';
 import { HidingScreen } from './components/hiding-screen';
 import { MatchMenu } from './components/match-menu';
-import { NoticeCard } from './components/notice-card';
+import { NoticeCard, type NoticeCardProps } from './components/notice-card';
 import { type MatchState, useMatch, useLoadedMatch } from './match.store';
 import { playerName } from './rules/players';
 import { formatCountdown, msUntil } from './rules/time';
@@ -35,24 +28,29 @@ import { useServerNow } from './use-server-clock';
 /** How long one-off notices (a ping, a catch) stay on screen. */
 const NOTICE_DURATION_MS = 8_000;
 
-const ELIMINATED_FOR: Record<EliminationReason, string> = {
-  WRONG_CODES: 'too many wrong codes',
-  LEFT_AREA: 'left the play area',
-  LEFT_MATCH: 'left the match',
+const ELIMINATED_FOR: Record<
+  EliminationReason,
+  { icon: IconName; color: keyof ThemeColors; detail: string }
+> = {
+  WRONG_CODES: {
+    icon: 'lock-closed-outline',
+    color: 'primary',
+    detail: 'Too many wrong codes',
+  },
+  LEFT_AREA: {
+    icon: 'walk-outline',
+    color: 'primary',
+    detail: 'Left the play area',
+  },
+  LEFT_MATCH: {
+    icon: 'exit-outline',
+    color: 'surfaceAlt',
+    detail: 'Left the match',
+  },
 };
 
-/** A line under the HUD: a banner, or a card for a one-off event with an icon. */
-type Notice =
-  | { key: string; tone: BannerTone; message: string }
-  | {
-      key: string;
-      card: {
-        icon: IconName;
-        color: keyof ThemeColors;
-        title: string;
-        detail: string;
-      };
-    };
+/** A line under the HUD. */
+type Notice = { key: string } & NoticeCardProps;
 
 /**
  * The match being played (HIDING / ACTIVE), for players still in it: map,
@@ -87,19 +85,11 @@ export function PlayScreen() {
   const menu = <MatchMenu match={match} isHost={match.hostId === me.userId} />;
   const notices = (
     <>
-      {buildNotices(state, match, now, connected).map((notice) =>
-        'card' in notice ? (
-          <NoticeCard key={notice.key} {...notice.card} />
-        ) : (
-          <Banner
-            key={notice.key}
-            tone={notice.tone}
-            message={notice.message}
-          />
-        ),
-      )}
+      {buildNotices(state, match, now, connected).map(({ key, ...card }) => (
+        <NoticeCard key={key} {...card} />
+      ))}
       <LocationAccessNotice
-        tone="danger"
+        card
         askMessage="You can't play without location access."
       />
     </>
@@ -208,72 +198,78 @@ function buildNotices(
   if (!connected) {
     notices.push({
       key: 'connection',
-      tone: 'info',
-      message: 'Connection lost. Reconnecting…',
+      icon: 'cloud-offline-outline',
+      color: 'surfaceAlt',
+      iconColor: 'text',
+      title: 'Connection lost',
+      detail: 'Reconnecting… Your position is still being shared.',
+      when: null,
     });
   }
   const outsideFor = msUntil(state.outsideUntil, now);
   if (outsideFor !== null) {
     notices.push({
       key: 'outside',
-      tone: 'danger',
-      message:
-        `You're outside the play area. Come back within ${formatCountdown(outsideFor)} or you're out.` +
-        (match.status === MatchStatus.ACTIVE
-          ? ' Until then, the other team can see you.'
-          : ''),
+      icon: 'warning-outline',
+      color: 'primary',
+      title: 'Back to the play area',
+      detail:
+        match.status === MatchStatus.ACTIVE
+          ? 'Come back or you’re out. The other team can see you.'
+          : 'Come back or you’re out.',
+      when: formatCountdown(outsideFor),
     });
   }
   const zone = match.pingRadiusMeters > 0;
   if (me.team === Team.HUNTER && isRecent(state.lastPing?.at)) {
     notices.push({
       key: 'ping',
-      card: {
-        icon: 'radio-outline',
-        color: 'ping',
-        title: 'New ping',
-        detail: zone
-          ? 'Runners’ areas were updated'
-          : 'Runners’ positions were updated',
-      },
+      icon: 'radio-outline',
+      color: 'ping',
+      title: 'New ping',
+      detail: zone
+        ? 'Runners’ areas were updated'
+        : 'Runners’ positions were updated',
     });
   }
   if (me.team === Team.RUNNER && isRecent(state.lastSpottedAt)) {
     notices.push({
       key: 'ping',
-      card: {
-        icon: 'radio-outline',
-        color: 'ping',
-        title: 'Ping sent',
-        detail: zone
-          ? 'Hunters can see your area now'
-          : 'Hunters can see your position now',
-      },
+      icon: 'radio-outline',
+      color: 'ping',
+      title: 'Ping sent',
+      detail: zone
+        ? 'Hunters can see your area now'
+        : 'Hunters can see your position now',
     });
   }
   const elimination = state.lastElimination;
   if (elimination && isRecent(elimination.at)) {
+    const why = ELIMINATED_FOR[elimination.reason];
+    const you = elimination.userId === me.userId;
     notices.push({
       key: `eliminated-${elimination.userId}`,
-      tone: 'info',
-      message: `${name(elimination.userId)} is out: ${ELIMINATED_FOR[elimination.reason]}`,
+      icon: why.icon,
+      color: why.color,
+      iconColor: why.color === 'surfaceAlt' ? 'text' : 'onPrimary',
+      title: you ? 'You’re out' : `${name(elimination.userId)} is out`,
+      detail: why.detail,
     });
   }
   if (state.lastCatch && isRecent(state.lastCatch.at)) {
     const { hunterId, runnerId } = state.lastCatch;
-    notices.push(
-      runnerId === me.userId
-        ? {
-            key: `catch-${runnerId}`,
-            tone: 'hunter',
-            message: `${name(hunterId)} caught you: you're a hunter now!`,
-          }
-        : {
-            key: `catch-${runnerId}`,
-            tone: 'info',
-            message: `${name(hunterId)} caught ${playerName(match, runnerId)}, who joins the hunters`,
-          },
-    );
+    const caught = runnerId === me.userId;
+    notices.push({
+      key: `catch-${runnerId}`,
+      icon: 'hand-left-outline',
+      color: 'hunter',
+      title: caught ? 'You’ve been caught' : `${name(runnerId)} was caught`,
+      detail: caught
+        ? `${name(hunterId)} got you. You’re a hunter now. Help catch the rest.`
+        : hunterId === me.userId
+          ? `You got ${playerName(match, runnerId)}, who is a hunter now.`
+          : `${name(hunterId)} got them. They’re a hunter now.`,
+    });
   }
   return notices;
 }

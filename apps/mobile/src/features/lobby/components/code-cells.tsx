@@ -10,7 +10,6 @@ export function CodeCells({
   code,
   active,
   invalid = false,
-  small = false,
   large = false,
   tint,
   length = JOIN_CODE_LENGTH,
@@ -20,8 +19,6 @@ export function CodeCells({
   length?: number;
   active?: number;
   invalid?: boolean;
-  /** Squarer and lighter, for showing a code rather than typing it. */
-  small?: boolean;
   /** Taller boxes with bigger digits: a code shown or typed on its own in a sheet. */
   large?: boolean;
   /** The color of the box being typed into and of the filled ones (a team's), instead of the brand red. */
@@ -50,7 +47,6 @@ export function CodeCells({
             <View
               style={[
                 styles.cell,
-                small && styles.smallCell,
                 {
                   backgroundColor: char ? c.surfaceAlt : 'transparent',
                   borderColor:
@@ -64,13 +60,7 @@ export function CodeCells({
               ]}
             >
               {char ? (
-                <AppText
-                  style={[
-                    styles.char,
-                    small && styles.smallChar,
-                    large && styles.largeChar,
-                  ]}
-                >
+                <AppText style={[styles.char, large && styles.largeChar]}>
                   {char}
                 </AppText>
               ) : isActive ? (
@@ -103,8 +93,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallCell: { aspectRatio: 1, borderRadius: radius.md },
-  smallChar: { fontSize: 26, lineHeight: 30 },
   largeChar: { fontSize: 56, lineHeight: 64 },
   char: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40 },
   caret: { width: 2, height: 26, borderRadius: 1 },

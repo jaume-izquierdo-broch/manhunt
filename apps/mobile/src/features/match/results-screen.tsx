@@ -250,22 +250,30 @@ function whyItEnded(match: MatchDto, winner: Team): string {
   return `Time ran out with ${countOf(aliveRunners(match).length, 'runner')} still free.`;
 }
 
-/** The hunters from the start, most catches first; anyone out goes last. */
+/** The hunters from the start: most catches first; with the same, anyone still in the game goes first. */
 function huntersByCatches(match: MatchDto): PlayerDto[] {
-  const score = (p: PlayerDto) =>
-    p.eliminatedReason ? -1 : catchesBy(match, p.userId);
-  return startedAsHunters(match).sort((a, b) => score(b) - score(a));
+  return startedAsHunters(match).sort(
+    (a, b) =>
+      catchesBy(match, b.userId) - catchesBy(match, a.userId) ||
+      Number(!!a.eliminatedReason) - Number(!!b.eliminatedReason),
+  );
 }
 
-/** Everyone who started running: the free ones, then the caught ones in order, then anyone out. */
+/**
+ * Everyone who started running, the best first: the ones who stayed free,
+ * then whoever lasted longest before being caught or put out. With the same
+ * time, the one who then caught more (as a hunter) goes first.
+ */
 function runnersInOrder(match: MatchDto): PlayerDto[] {
-  const rank = (p: PlayerDto) =>
-    p.eliminatedReason
-      ? Number.MAX_SAFE_INTEGER
-      : p.caughtAt
-        ? Date.parse(p.caughtAt)
-        : 0;
-  return startedAsRunners(match).sort((a, b) => rank(a) - rank(b));
+  const lasted = (p: PlayerDto) => {
+    const end = p.caughtAt ?? p.eliminatedAt;
+    return end ? Date.parse(end) : Number.MAX_SAFE_INTEGER;
+  };
+  return startedAsRunners(match).sort(
+    (a, b) =>
+      lasted(b) - lasted(a) ||
+      catchesBy(match, b.userId) - catchesBy(match, a.userId),
+  );
 }
 
 const catchesText = (n: number) => `${n} ${n === 1 ? 'catch' : 'catches'}`;
