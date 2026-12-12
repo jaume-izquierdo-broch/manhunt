@@ -108,13 +108,17 @@ describe('RegisterForm', () => {
 
     await fill({ password: 'password123' });
     expect(
-      screen.getByText('Very weak · This is a commonly used password.'),
+      screen.getByText(
+        'Very weak · This one is too common. Pick something more unique.',
+      ),
     ).toBeOnTheScreen();
 
     // Two bars aren't enough yet.
     await fill({ password: 'tiger-moon' });
     expect(
-      screen.getByText('Fair · Add more words that are less common.'),
+      screen.getByText(
+        'Fair · Make it stronger: add a couple of unusual words.',
+      ),
     ).toBeOnTheScreen();
 
     await fill({ password: 'purple-tiger-moon' });
@@ -133,7 +137,9 @@ describe('RegisterForm', () => {
     await submit();
 
     expect(
-      screen.getByText('This is a heavily used password.'),
+      screen.getByText(
+        'Everyone uses this one. Pick something that is only yours.',
+      ),
     ).toBeOnTheScreen();
     expect(onSubmit).not.toHaveBeenCalled();
   });

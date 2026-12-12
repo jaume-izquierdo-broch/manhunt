@@ -12,11 +12,62 @@ export type PasswordScore = 0 | 1 | 2 | 3 | 4;
 
 export interface PasswordCheck {
   score: PasswordScore;
-  /** What's wrong with it, e.g. "This is a very common password.", or null. */
+  /** What's wrong with it and what to do, e.g. "This one is too common. Pick something more unique.", or null. */
   warning: string | null;
-  /** How to make it stronger, e.g. "Add more words that are less common." */
+  /** How to make it stronger, e.g. "Make it stronger: add a couple of unusual words." */
   suggestions: string[];
 }
+
+/**
+ * What zxcvbn says about a weak password, in our words: each line says what
+ * is wrong and what to do about it, so it reads as help, not as a verdict.
+ * (zxcvbn picks the line; these only replace its English.)
+ */
+const feedback = {
+  warnings: {
+    straightRow: 'Rows of keys are easy to guess. Mix it up a bit.',
+    keyPattern:
+      'Keyboard patterns are easy to guess. Make it longer and less predictable.',
+    simpleRepeat:
+      'Repeated characters are easy to guess. Mix in different ones.',
+    extendedRepeat:
+      'Repeating patterns are easy to guess. Make it more varied.',
+    sequences: 'Sequences like "abc" are easy to guess. Mix it up a bit.',
+    recentYears: 'Years are easy to guess. Try something less predictable.',
+    dates: 'Dates are easy to guess. Try something less predictable.',
+    topTen: 'Everyone uses this one. Pick something that is only yours.',
+    topHundred: 'Lots of people use this one. Pick something more unique.',
+    common: 'This one is too common. Pick something more unique.',
+    similarToCommon: 'Too close to a common password. Make it more unique.',
+    wordByItself: 'One word is easy to guess. Add a few more to make it safer.',
+    namesByThemselves:
+      'A name on its own is easy to guess. Add a few more words.',
+    commonNames: 'Common names are easy to guess. Add a few more words.',
+    userInputs:
+      "Don't build it on your username or email. Make it more unique.",
+    pwned: 'This password has leaked online. Choose a new one.',
+  },
+  suggestions: {
+    l33t: 'Swapping letters for symbols (like @ for a) barely helps. Add more words instead.',
+    reverseWords: 'Reversed words are easy to guess. Try different words.',
+    allUppercase: 'Mix capital and lowercase letters to make it safer.',
+    capitalization: 'Capitalize more than the first letter to make it safer.',
+    dates: 'Skip dates and years linked to you.',
+    recentYears: 'Skip recent years.',
+    associatedYears: 'Skip years linked to you.',
+    sequences: 'Skip sequences like "abc" or "123".',
+    repeated: 'Skip repeated words and characters.',
+    longerKeyboardPattern:
+      'Make it longer and change direction on the keyboard.',
+    anotherWord: 'Make it stronger: add a couple of unusual words.',
+    useWords: 'Make it stronger: combine a few unrelated words.',
+    noNeed: 'No symbols needed: a few random words make a strong password.',
+    pwned: 'If you use it anywhere else, change it there too.',
+  },
+};
+
+/** Said when zxcvbn has nothing more specific. */
+const GENERIC_TIP = 'Make it stronger: add a couple of unusual words.';
 
 /** Words anyone would try first on this app. */
 const APP_WORDS = ['manhunt', 'hunter', 'runner'];
@@ -27,7 +78,7 @@ let estimator: ZxcvbnFactory | undefined;
 
 function getEstimator() {
   estimator ??= new ZxcvbnFactory({
-    translations: english.translations,
+    translations: { ...english.translations, ...feedback },
     graphs: common.adjacencyGraphs,
     dictionary: { ...common.dictionary, ...english.dictionary },
   });
@@ -61,9 +112,5 @@ export function checkPassword(
  * tip for this one, or a general tip when it has none.
  */
 export function weakPasswordMessage({ warning, suggestions }: PasswordCheck) {
-  return (
-    warning ??
-    suggestions[0] ??
-    'Add another word or two. Uncommon words are better.'
-  );
+  return warning ?? suggestions[0] ?? GENERIC_TIP;
 }

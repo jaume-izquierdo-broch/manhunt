@@ -145,7 +145,7 @@ describe('NewPasswordScreen', () => {
 
     await fill('password123', 'password123');
     expect(
-      screen.getByText('This is a commonly used password.'),
+      screen.getByText('This one is too common. Pick something more unique.'),
     ).toBeOnTheScreen();
     expect(api.resetPassword).not.toHaveBeenCalled();
   });
