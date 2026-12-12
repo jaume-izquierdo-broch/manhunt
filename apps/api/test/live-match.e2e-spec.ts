@@ -3,6 +3,7 @@ import {
   type MatchDto,
   type PingRevealPayload,
 } from '@manhunt/types';
+import { distanceMeters } from '../src/common/geo/geo.js';
 import { type ClientSocket, emit, waitFor } from './support/socket.js';
 import {
   metersNorth,
@@ -27,7 +28,10 @@ describe('live match', () => {
   }
 
   /** A hunter and a runner, both subscribed, with the match already ACTIVE (no hiding phase). */
-  async function startedMatch(pingIntervalSeconds = 60): Promise<Setup> {
+  async function startedMatch(
+    pingIntervalSeconds = 60,
+    pingRadiusMeters = 0,
+  ): Promise<Setup> {
     const hunter = await t.register('hunter');
     const runner = await t.register('runner');
     const match = (
@@ -37,6 +41,7 @@ describe('live match', () => {
           hidingSeconds: 0,
           durationSeconds: 600,
           pingIntervalSeconds,
+          pingRadiusMeters,
         })
         .expect(201)
     ).body as MatchDto;
@@ -566,6 +571,7 @@ describe('live match', () => {
       await startedMatch(15);
 
     await vi.waitFor(() => expect(reveals).toHaveLength(1));
+    expect(reveals[0]?.zoneRadiusMeters).toBe(0);
     expect(reveals[0]?.runners).toEqual([
       expect.objectContaining({ userId: runner.user.id, ...ORIGIN }),
     ]);
@@ -588,5 +594,44 @@ describe('live match', () => {
       matchId: match.id,
     });
     expect(snapshot.ok && snapshot.data.lastPing?.runners).toHaveLength(1);
+  }, 40_000);
+
+  it('with a ping zone, hunters get a circle that holds the runner, never their exact spot', async () => {
+    const { runner, runnerSocket, match, hunter, reveals } = await startedMatch(
+      15,
+      100,
+    );
+
+    await vi.waitFor(() => expect(reveals).toHaveLength(1));
+    const first = reveals[0];
+    expect(first?.zoneRadiusMeters).toBe(100);
+    const [center] = first?.runners ?? [];
+    expect(center?.userId).toBe(runner.user.id);
+    const off = distanceMeters(ORIGIN, center ?? ORIGIN);
+    expect(off).toBeGreaterThan(0);
+    expect(off).toBeLessThanOrEqual(100 * 0.8 + 0.5);
+    expect(center?.accuracy).toBeNull();
+
+    // The runner moves: the zone follows with the same offset.
+    const moved = metersNorth(120);
+    await emit(runnerSocket, 'location:update', moved);
+    await vi.waitFor(() => expect(reveals).toHaveLength(2), {
+      timeout: 25_000,
+      interval: 200,
+    });
+    const next = reveals[1]?.runners[0];
+    expect((next?.lat ?? 0) - moved.lat).toBeCloseTo(
+      (center?.lat ?? 0) - ORIGIN.lat,
+      7,
+    );
+    expect((next?.lng ?? 0) - moved.lng).toBeCloseTo(
+      (center?.lng ?? 0) - ORIGIN.lng,
+      7,
+    );
+
+    // The secret behind the offset never reaches a client.
+    const current = await hunter.api.get('/matches/current').expect(200);
+    expect(JSON.stringify(current.body)).not.toContain('pingSeed');
+    expect(match.pingRadiusMeters).toBe(100);
   }, 40_000);
 });

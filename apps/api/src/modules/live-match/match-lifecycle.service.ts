@@ -30,6 +30,7 @@ import {
   pingSlot,
 } from './domain/timeline.js';
 import { otherTeam } from './domain/play-area.js';
+import { zoneCenter } from './domain/ping-zone.js';
 import {
   findPlayersNotReady,
   hasBalancedTeams,
@@ -331,7 +332,11 @@ export class MatchLifecycleService
     const ping: PingRevealPayload = {
       matchId,
       at: new Date().toISOString(),
-      runners: await this.positions.getMany(matchId, aliveRunnerIds),
+      runners: (await this.positions.getMany(matchId, aliveRunnerIds)).map(
+        (position) =>
+          zoneCenter(position, match.pingSeed, match.pingRadiusMeters),
+      ),
+      zoneRadiusMeters: match.pingRadiusMeters,
       nextPingAt: next?.at.toISOString() ?? null,
     };
     await this.positions.setLastPing(matchId, ping);

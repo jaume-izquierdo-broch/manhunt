@@ -133,10 +133,36 @@ describe('LobbyScreen', () => {
         hidingSeconds: 120,
         durationSeconds: 1800,
         pingIntervalSeconds: 120,
+        pingRadiusMeters: 0,
       }),
     );
     await waitFor(() =>
       expect(useMatch.getState().match?.radiusMeters).toBe(500),
+    );
+  });
+
+  it('the host sets a ping zone, and it shows as exact until then', async () => {
+    lobby.updateSettings.mockResolvedValue({
+      ...useMatch.getState().match!,
+      pingRadiusMeters: 100,
+    });
+    await renderAs('host');
+    expect(
+      screen.getByRole('button', { name: 'Ping zone: Exact spot' }),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ping zone: Exact spot' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+
+    await waitFor(() =>
+      expect(lobby.updateSettings).toHaveBeenCalledWith(
+        'm1',
+        expect.objectContaining({ pingRadiusMeters: 100 }),
+      ),
     );
   });
 

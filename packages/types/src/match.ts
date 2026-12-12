@@ -29,6 +29,8 @@ export const MATCH_LIMITS = {
   hidingSeconds: { min: 0, max: 3600, default: 180 },
   durationSeconds: { min: 60, max: 4 * 3600, default: 3600 },
   pingIntervalSeconds: { min: 15, max: 1800, default: 180 },
+  /** 0 shows the exact spot; above it, a zone this wide that holds the runner. */
+  pingRadiusMeters: { min: 0, max: 500, default: 0 },
   /** Fewer pings and the hunters have nothing to go on. */
   minPings: 3,
 } as const;
@@ -51,6 +53,7 @@ export const matchSettingsSchema = z
     hidingSeconds: bounded(MATCH_LIMITS.hidingSeconds),
     durationSeconds: bounded(MATCH_LIMITS.durationSeconds),
     pingIntervalSeconds: bounded(MATCH_LIMITS.pingIntervalSeconds),
+    pingRadiusMeters: bounded(MATCH_LIMITS.pingRadiusMeters),
   })
   .refine(
     (s) =>
@@ -182,6 +185,8 @@ export interface MatchDto {
   hidingSeconds: number;
   durationSeconds: number;
   pingIntervalSeconds: number;
+  /** 0: pings show the exact spot; above it, a zone of this radius that holds the runner. */
+  pingRadiusMeters: number;
   winnerTeam: Team | null;
   createdAt: string;
   /** When the host started the match (beginning of HIDING). */

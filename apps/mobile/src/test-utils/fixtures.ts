@@ -27,6 +27,7 @@ export const makeMatch = (overrides: Partial<MatchDto> = {}): MatchDto => ({
   hidingSeconds: 120,
   durationSeconds: 1800,
   pingIntervalSeconds: 120,
+  pingRadiusMeters: 0,
   winnerTeam: null,
   createdAt: '2026-01-01T10:00:00.000Z',
   startedAt: null,

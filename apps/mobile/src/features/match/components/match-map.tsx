@@ -14,6 +14,8 @@ export interface MapMarkerData {
   description?: string;
   /** A teammate, a runner's last ping, or someone of the other team outside the area. */
   kind: 'teammate' | 'ping' | 'exposed';
+  /** A ping zone: the point is the center of a circle that holds the runner, not where they stand. */
+  zoneRadiusMeters?: number;
 }
 
 export interface MatchMapProps {
@@ -59,23 +61,35 @@ export function MatchMap({
         strokeWidth={3}
         fillColor={`${accentColor}1A`}
       />
-      {markers.map((m) => (
-        <Marker
-          key={`${m.kind}-${m.id}`}
-          coordinate={{ latitude: m.lat, longitude: m.lng }}
-          title={m.title}
-          description={m.description}
-          // Pinged players are runners; teammates share my team's color;
-          // someone outside the area stands out.
-          pinColor={
-            m.kind === 'ping'
-              ? c.runner
-              : m.kind === 'exposed'
-                ? c.warning
-                : accentColor
-          }
-        />
-      ))}
+      {markers.map((m) =>
+        m.zoneRadiusMeters ? (
+          // No pin: the center is not where the runner stands.
+          <Circle
+            key={`${m.kind}-${m.id}`}
+            center={{ latitude: m.lat, longitude: m.lng }}
+            radius={m.zoneRadiusMeters}
+            strokeColor={c.runner}
+            strokeWidth={2}
+            fillColor={`${c.runner}33`}
+          />
+        ) : (
+          <Marker
+            key={`${m.kind}-${m.id}`}
+            coordinate={{ latitude: m.lat, longitude: m.lng }}
+            title={m.title}
+            description={m.description}
+            // Pinged players are runners; teammates share my team's color;
+            // someone outside the area stands out.
+            pinColor={
+              m.kind === 'ping'
+                ? c.runner
+                : m.kind === 'exposed'
+                  ? c.warning
+                  : accentColor
+            }
+          />
+        ),
+      )}
     </MapView>
   );
 }

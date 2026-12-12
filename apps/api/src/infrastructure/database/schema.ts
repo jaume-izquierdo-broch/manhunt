@@ -68,6 +68,9 @@ export const matches = pgTable(
     hidingSeconds: integer('hiding_seconds').notNull(),
     durationSeconds: integer('duration_seconds').notNull(),
     pingIntervalSeconds: integer('ping_interval_seconds').notNull(),
+    pingRadiusMeters: integer('ping_radius_meters').notNull().default(0),
+    /** Secret of the match: where each runner's ping zone sits. Never leaves the server. */
+    pingSeed: uuid('ping_seed').notNull().defaultRandom(),
 
     winnerTeam: varchar('winner_team', { length: 20 }).$type<Team>(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),

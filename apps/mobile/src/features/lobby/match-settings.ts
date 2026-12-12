@@ -41,6 +41,7 @@ export const SETTING_STEPS: Record<SettingKey, readonly number[]> = {
     720,
     900,
   ],
+  pingRadiusMeters: [0, 50, 100, 150, 200, 300, 400, 500],
 };
 
 const hasEnoughPings = (durationSeconds: number, pingIntervalSeconds: number) =>

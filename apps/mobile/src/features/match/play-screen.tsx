@@ -147,6 +147,7 @@ function buildMarkers(state: MatchState, match: MatchDto): MapMarkerData[] {
     title: playerName(match, p.userId),
     description: 'Last ping',
     kind: 'ping' as const,
+    zoneRadiusMeters: state.lastPing?.zoneRadiusMeters,
   }));
   const exposed = Object.values(state.exposed).map((p) => ({
     id: p.userId,

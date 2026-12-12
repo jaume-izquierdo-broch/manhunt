@@ -59,10 +59,18 @@ const RULES: Rule[] = [
     question: 'Ping the hunters every',
     format: formatDuration,
   },
+  {
+    key: 'pingRadiusMeters',
+    icon: 'ellipse-outline',
+    color: 'ping',
+    label: 'Ping zone',
+    question: 'Show runners in a zone of',
+    format: (meters) => (meters === 0 ? 'Exact spot' : formatDistance(meters)),
+  },
 ];
 
 /**
- * The match settings as a 2×2 grid. With `onChange` (the host), each rule
+ * The match settings as a grid. With `onChange` (the host), each rule
  * opens a sheet to change it.
  */
 export function MatchRules({
@@ -78,6 +86,7 @@ export function MatchRules({
     hidingSeconds: match.hidingSeconds,
     durationSeconds: match.durationSeconds,
     pingIntervalSeconds: match.pingIntervalSeconds,
+    pingRadiusMeters: match.pingRadiusMeters,
   };
 
   return (

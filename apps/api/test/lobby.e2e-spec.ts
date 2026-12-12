@@ -27,6 +27,7 @@ describe('lobby (LOBBY)', () => {
       hidingSeconds: 180,
       durationSeconds: 3600,
       pingIntervalSeconds: 180,
+      pingRadiusMeters: 0,
     });
     expect(match.joinCode).toMatch(/^[A-Z2-9]{6}$/);
     expect(match.players).toEqual([
@@ -223,6 +224,7 @@ describe('lobby (LOBBY)', () => {
       hidingSeconds: 60,
       durationSeconds: 1200,
       pingIntervalSeconds: 30,
+      pingRadiusMeters: 150,
     };
     await guest.api
       .patch(`/lobbies/${match.id}/settings`, settings)
@@ -238,6 +240,16 @@ describe('lobby (LOBBY)', () => {
 
     expect(res.body).toMatchObject(settings);
     await updated;
+  });
+
+  it('refuses a ping zone wider than the limit', async () => {
+    const host = await t.register('host');
+    const match = await createMatch(host);
+
+    const res = await host.api
+      .patch(`/lobbies/${match.id}/settings`, { pingRadiusMeters: 5000 })
+      .expect(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('refuses a hunt too short for three pings', async () => {

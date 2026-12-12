@@ -48,6 +48,7 @@ export function toMatchDto(
     hidingSeconds: match.hidingSeconds,
     durationSeconds: match.durationSeconds,
     pingIntervalSeconds: match.pingIntervalSeconds,
+    pingRadiusMeters: match.pingRadiusMeters,
     winnerTeam: match.winnerTeam ?? null,
     createdAt: match.createdAt.toISOString(),
     startedAt: iso(match.startedAt),

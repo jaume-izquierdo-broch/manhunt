@@ -28,6 +28,7 @@ const baseMatch: MatchDto = {
   hidingSeconds: 60,
   durationSeconds: 600,
   pingIntervalSeconds: 60,
+  pingRadiusMeters: 0,
   winnerTeam: null,
   createdAt: '2026-01-01T10:00:00.000Z',
   startedAt: '2026-01-01T10:00:00.000Z',
@@ -170,7 +171,13 @@ describe('live match store', () => {
 
   it('pings: hunters keep the latest ping; runners, when they were spotted', () => {
     const store = loaded();
-    const ping = { matchId: 'm1', at: 'T1', runners: [], nextPingAt: 'T2' };
+    const ping = {
+      matchId: 'm1',
+      at: 'T1',
+      runners: [],
+      zoneRadiusMeters: 0,
+      nextPingAt: 'T2',
+    };
     store.pingRevealed(ping);
     expect(state().lastPing).toEqual(ping);
 

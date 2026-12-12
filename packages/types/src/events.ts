@@ -54,7 +54,13 @@ export interface PositionDto {
 export interface PingRevealPayload {
   matchId: string;
   at: string;
+  /**
+   * With a zone, each position is the center of a circle of `zoneRadiusMeters`
+   * that holds the runner somewhere inside, not where they stand.
+   */
   runners: PositionDto[];
+  /** 0: the positions are exact. */
+  zoneRadiusMeters: number;
   nextPingAt: string | null;
 }
 
