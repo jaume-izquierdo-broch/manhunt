@@ -10,6 +10,8 @@ import { useLeaveMatch, useSetCurrentMatch } from '../match.queries';
 import { useConfirmEndMatch } from './end-match-button';
 
 const BUTTON_SIZE = 44;
+/** Where the button ends, below the top of the safe area: the HUD card puts it 24 down. */
+const BUTTON_BOTTOM = spacing.xl + BUTTON_SIZE;
 
 /**
  * The three dots of the match screens. Their only options: the host ends the
@@ -23,8 +25,8 @@ export function MatchMenu({
   isHost: boolean;
 }) {
   const c = useThemeColors();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const endMatch = useConfirmEndMatch(match.id);
   const leave = useLeaveMatch(match.id);
@@ -81,6 +83,8 @@ export function MatchMenu({
       <Modal
         visible={open}
         transparent
+        // Same coordinates as the screen (status bar included), so the menu lines up with the button.
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
@@ -93,7 +97,7 @@ export function MatchMenu({
             style={[
               styles.menu,
               {
-                top: insets.top + spacing.md + BUTTON_SIZE + spacing.xs,
+                top: insets.top + BUTTON_BOTTOM + spacing.sm,
                 backgroundColor: c.surface,
                 borderColor: c.border,
               },

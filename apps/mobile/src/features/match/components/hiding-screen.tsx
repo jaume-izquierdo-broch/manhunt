@@ -74,24 +74,6 @@ export function HidingScreen({
 
   return (
     <View style={styles.fill}>
-      {/* A soft glow in the team's color behind the ring. */}
-      <View pointerEvents="none" style={styles.glowLayer}>
-        {[2.6, 2, 1.5].map((scale, i) => (
-          <View
-            key={scale}
-            style={[
-              styles.glow,
-              {
-                width: size * scale,
-                height: size * scale,
-                borderRadius: (size * scale) / 2,
-                backgroundColor: `${roleColor}${['08', '0B', '0F'][i]}`,
-              },
-            ]}
-          />
-        ))}
-      </View>
-
       <View style={styles.header}>
         <View style={styles.chips}>
           <RoleChip team={myTeam} />
@@ -156,12 +138,6 @@ export function HidingScreen({
 
 const styles = StyleSheet.create({
   fill: { flex: 1, padding: spacing.lg, gap: spacing.md },
-  glowLayer: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glow: { position: 'absolute' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

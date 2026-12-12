@@ -49,7 +49,7 @@ describe('LobbyScreen', () => {
     await renderAs('host');
 
     expect(screen.getByLabelText('Code ABC234. Tap to copy')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Hunt: 30 min')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Hunt duration: 30 min')).toBeOnTheScreen();
     expect(screen.getByText('Hunters')).toBeOnTheScreen();
     expect(screen.getByText('Runners')).toBeOnTheScreen();
     expect(screen.getByText('PLAYERS · 2')).toBeOnTheScreen();
