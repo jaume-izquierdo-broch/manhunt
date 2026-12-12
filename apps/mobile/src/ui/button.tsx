@@ -65,13 +65,13 @@ export function Button({
   const background = {
     primary: c.primary,
     secondary: c.surfaceAlt,
-    danger: c.destructive,
+    danger: c.danger,
     ghost: 'transparent',
     hunter: c.hunter,
     runner: c.runner,
     inverse: c.text,
     // 8-digit hex: "1F" = 12% opacity.
-    dangerSoft: `${c.destructive}1F`,
+    dangerSoft: `${c.danger}1F`,
   }[variant];
   const filled =
     variant !== 'secondary' &&
@@ -115,7 +115,7 @@ export function Button({
           backgroundColor: background,
           ...(variant === 'dangerSoft' && {
             borderWidth: 1,
-            borderColor: `${c.destructive}99`,
+            borderColor: `${c.danger}99`,
           }),
           ...(variant === 'secondary' && {
             borderWidth: StyleSheet.hairlineWidth,
