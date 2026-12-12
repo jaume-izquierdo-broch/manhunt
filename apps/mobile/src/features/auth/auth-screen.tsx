@@ -1,6 +1,8 @@
 import type { VerificationPending } from '@manhunt/types';
-import { Link, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import {
+  BackHandler,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,14 +14,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import {
-  AppText,
-  HEADER_SIZE,
-  HeaderButton,
-  fonts,
-  spacing,
-  useThemeColors,
-} from '@/ui';
+import { AppText, HEADER_SIZE, fonts, spacing, useThemeColors } from '@/ui';
 import { AuthRadar, type AuthRadarProps } from './components/auth-radar';
 import { LoginForm } from './components/login-form';
 import { RegisterForm } from './components/register-form';
@@ -58,33 +53,24 @@ const COPY = {
   },
 } as const;
 
-/** Where the radar sits behind each screen (the center's top is below the status bar). */
-const RADAR: Record<AuthMode, Omit<AuthRadarProps, 'centerY'> & { y: number }> =
-  {
-    login: {
-      centerX: 0.67,
-      y: 150,
-      ringStep: 57,
-      runners: [
-        { x: -62, y: -72 },
-        { x: -174, y: 43 },
-        { x: 42, y: 36 },
-      ],
-    },
-    register: {
-      centerX: 0.82,
-      y: 50,
-      ringStep: 47,
-      runners: [
-        { x: -78, y: -26 },
-        { x: 26, y: 120 },
-      ],
-    },
-  };
+/**
+ * The radar behind both screens, in the same place: switching between them
+ * only changes the form. Compact and up in the corner, so sign-up (one field
+ * more) fits without scrolling. `y` is the center's top, below the status bar.
+ */
+const RADAR: Omit<AuthRadarProps, 'centerY'> & { y: number } = {
+  centerX: 0.82,
+  y: 50,
+  ringStep: 47,
+  runners: [
+    { x: -78, y: -26 },
+    { x: 26, y: 120 },
+  ],
+};
 
 /**
- * Login and sign-up: a radar behind a big headline, the form, and the button
- * at the bottom with the link to the other screen.
+ * Login and sign-up, built the same: a radar behind a big headline, the form,
+ * and the button at the bottom with the link to the other screen.
  */
 export function AuthScreen({ mode }: { mode: AuthMode }) {
   const c = useThemeColors();
@@ -93,7 +79,20 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const logIn = useSession((s) => s.logIn);
   const register = useSession((s) => s.register);
   const copy = COPY[mode];
-  const { y, ...radar } = RADAR[mode];
+  const { y, ...radar } = RADAR;
+
+  // Login and sign-up are side by side, not one inside the other: nothing is
+  // under sign-up, so Android's back would close the app. It goes to login.
+  useFocusEffect(
+    useCallback(() => {
+      if (mode !== 'register') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        router.replace('/login');
+        return true;
+      });
+      return () => sub.remove();
+    }, [mode, router]),
+  );
 
   const switchLine = (
     <AppText tone="muted" center>
@@ -124,31 +123,16 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           <View
             style={[styles.content, { paddingTop: insets.top + spacing.lg }]}
           >
-            {mode === 'login' ? (
-              <View style={styles.brand}>
-                <Image
-                  source={require('@/assets/images/logo.png')}
-                  style={styles.logo}
-                  accessible={false}
-                />
-                <AppText style={styles.brandName}>MANHUNT</AppText>
-              </View>
-            ) : (
-              <View style={styles.back}>
-                <HeaderButton
-                  icon="arrow-back"
-                  label="Back"
-                  onPress={() => router.replace('/login')}
-                />
-              </View>
-            )}
+            <View style={styles.brand}>
+              <Image
+                source={require('@/assets/images/logo.png')}
+                style={styles.logo}
+                accessible={false}
+              />
+              <AppText style={styles.brandName}>MANHUNT</AppText>
+            </View>
 
-            <View
-              style={[
-                styles.intro,
-                mode === 'login' ? styles.introLogin : styles.introRegister,
-              ]}
-            >
+            <View style={styles.intro}>
               <View accessible accessibilityRole="header">
                 <AppText variant="display">
                   {copy.headline[0].toUpperCase()}
@@ -211,11 +195,7 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     letterSpacing: 3,
   },
-  back: { flexDirection: 'row' },
-  intro: { gap: spacing.md, marginBottom: spacing.xl },
-  // Room for the radar above the headline.
-  introLogin: { marginTop: 190 },
-  introRegister: { marginTop: spacing.xl },
+  intro: { gap: spacing.md, marginTop: spacing.xl, marginBottom: spacing.xl },
   subtitle: { fontSize: 17, lineHeight: 24 },
   bold: { fontWeight: '700' },
 });
