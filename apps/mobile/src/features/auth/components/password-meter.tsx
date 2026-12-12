@@ -10,7 +10,6 @@ import { AppText, type ThemeColors, spacing, useThemeColors } from '@/ui';
 
 const BARS = [1, 2, 3, 4] as const;
 const LABELS = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'] as const;
-const RULE = `at least ${PASSWORD_MIN_LENGTH} characters`;
 
 interface Reading {
   /** Bars lit, 0 to 4. */
@@ -19,33 +18,38 @@ interface Reading {
   text: string;
 }
 
-/** What the meter shows for a password, scored like sign-up scores it. */
+/**
+ * What the meter shows for a password, scored like sign-up scores it. Below
+ * the bar sign-up asks for, the line says what to change in this password;
+ * the user keeps trying until it's enough.
+ */
 function read(password: string, userInputs: string[]): Reading {
   if (!password) {
     return {
       bars: 0,
       color: 'border',
-      text: `At least ${PASSWORD_MIN_LENGTH} characters`,
+      text: 'Use a few words, or a mix that is hard to guess',
     };
-  }
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return { bars: 1, color: 'danger', text: `Too short · ${RULE}` };
   }
   const check = checkPassword(password, userInputs);
   const label = LABELS[check.score];
+  const bars = Math.max(check.score, 1);
   if (check.score < PASSWORD_MIN_SCORE) {
-    // Sign-up will refuse it: say why now.
     return {
-      bars: 1,
-      color: 'danger',
+      bars,
+      color: check.score === PASSWORD_MIN_SCORE - 1 ? 'warning' : 'danger',
       text: `${label} · ${weakPasswordMessage(check)}`,
     };
   }
-  return {
-    bars: check.score,
-    color: check.score === PASSWORD_MIN_SCORE ? 'warning' : 'runner',
-    text: `${label} · ${RULE}`,
-  };
+  // Strong but short is rare: sign-up still needs the minimum length.
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return {
+      bars,
+      color: 'warning',
+      text: `${label} · Use at least ${PASSWORD_MIN_LENGTH} characters`,
+    };
+  }
+  return { bars, color: 'runner', text: `${label} · You're all set` };
 }
 
 /**

@@ -100,22 +100,25 @@ describe('RegisterForm', () => {
     expect(await screen.findByText(message)).toBeOnTheScreen();
   });
 
-  it('rates the password as it is typed', async () => {
+  it('rates the password as it is typed, saying what to change', async () => {
     await render(<RegisterForm onSubmit={jest.fn()} />);
-    expect(screen.getByText('At least 8 characters')).toBeOnTheScreen();
-
-    await fill({ password: 'abc' });
     expect(
-      screen.getByText('Too short · at least 8 characters'),
+      screen.getByText('Use a few words, or a mix that is hard to guess'),
     ).toBeOnTheScreen();
 
     await fill({ password: 'password123' });
-    expect(screen.getByText(/^Very weak · /)).toBeOnTheScreen();
-
-    await fill({ password: 'correct-horse-battery' });
     expect(
-      screen.getByText('Strong · at least 8 characters'),
+      screen.getByText('Very weak · This is a commonly used password.'),
     ).toBeOnTheScreen();
+
+    // Two bars aren't enough yet.
+    await fill({ password: 'tiger-moon' });
+    expect(
+      screen.getByText('Fair · Add more words that are less common.'),
+    ).toBeOnTheScreen();
+
+    await fill({ password: 'purple-tiger-moon' });
+    expect(screen.getByText("Strong · You're all set")).toBeOnTheScreen();
   });
 
   it('refuses a password that is too easy to guess', async () => {

@@ -5,8 +5,8 @@ import * as english from '@zxcvbn-ts/language-en';
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
-/** zxcvbn scores from 0 to 4; sign-up accepts 2 ("fair") and up. */
-export const PASSWORD_MIN_SCORE = 2;
+/** zxcvbn scores from 0 to 4; sign-up accepts 3 ("good") and up. */
+export const PASSWORD_MIN_SCORE = 3;
 
 export type PasswordScore = 0 | 1 | 2 | 3 | 4;
 
@@ -56,7 +56,14 @@ export function checkPassword(
   };
 }
 
-/** Why sign-up refuses a password that's too easy to guess. */
+/**
+ * What to change in a password that's too easy to guess: zxcvbn's warning or
+ * tip for this one, or a general tip when it has none.
+ */
 export function weakPasswordMessage({ warning, suggestions }: PasswordCheck) {
-  return warning ?? suggestions[0] ?? 'Too easy to guess';
+  return (
+    warning ??
+    suggestions[0] ??
+    'Add another word or two. Uncommon words are better.'
+  );
 }

@@ -245,21 +245,24 @@ describe('auth', () => {
     );
   });
 
-  it('refuses a password that is too easy to guess', async () => {
-    const res = await t
-      .anonymous()
-      .post('/auth/register', {
-        username: 'weakling',
-        email: 'weakling@mail.com',
-        password: 'password123',
-        acceptTerms: true,
-      })
-      .expect(400);
-    expect(res.body.code).toBe('VALIDATION_ERROR');
-    expect(res.body.details).toEqual([
-      expect.objectContaining({ path: 'password' }),
-    ]);
-  });
+  it.each(['password123', 'tiger-moon'])(
+    'refuses a password that is too easy to guess (%s)',
+    async (password) => {
+      const res = await t
+        .anonymous()
+        .post('/auth/register', {
+          username: 'weakling',
+          email: 'weakling@mail.com',
+          password,
+          acceptTerms: true,
+        })
+        .expect(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+      expect(res.body.details).toEqual([
+        expect.objectContaining({ path: 'password' }),
+      ]);
+    },
+  );
 
   it('protected routes require a token', async () => {
     const res = await t.anonymous().get('/matches/current').expect(401);
