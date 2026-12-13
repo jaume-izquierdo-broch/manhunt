@@ -12,6 +12,8 @@ import { PlayScreen } from './play-screen';
 import { ResultsScreen } from './results-screen';
 import { useLocationTracking } from './use-location-tracking';
 import { useMatchConnection } from './use-match-connection';
+import { i18n } from '@/i18n';
+import { useTranslation } from 'react-i18next';
 
 const isLive = (status: MatchStatus) =>
   status === MatchStatus.HIDING || status === MatchStatus.ACTIVE;
@@ -25,6 +27,7 @@ const isLive = (status: MatchStatus) =>
  * wait for the match to end.
  */
 export function MatchScreen({ matchId }: { matchId: string }) {
+  const { t } = useTranslation();
   useMatchConnection(matchId);
   useLocationTracking();
 
@@ -47,10 +50,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     // Cleared first, or the home would send you back to the closed match.
     setCurrentMatch(null);
     goHome(router);
-    Alert.alert(
-      'Match closed',
-      'The host closed the lobby or removed you from it.',
-    );
+    Alert.alert(i18n.t('match.closed.title'), i18n.t('match.closed.message'));
   });
   useEffect(() => {
     if (closed) onClosed();
@@ -62,7 +62,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
         edges={['top', 'bottom']}
         footer={
           <Button
-            title="Back to home"
+            title={t('match.backHome')}
             onPress={() => {
               // The match is gone (or not mine): don't let the home send me back.
               setCurrentMatch(null);
@@ -75,7 +75,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
       </Screen>
     ) : (
       <LoadingView
-        message={connected ? 'Loading the match…' : 'Connecting to the server…'}
+        message={connected ? t('match.loading') : t('match.connecting')}
       />
     );
   }

@@ -1,0 +1,518 @@
+{
+  "common": {
+    "unexpectedTitle": "Something went wrong",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "ok": "OK",
+    "less": "Less",
+    "more": "More",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "loading": "Loading…",
+    "notNow": "Not now",
+    "done": "Done"
+  },
+  "errors": {
+    "UNEXPECTED": "Something went wrong. Try again.",
+    "NETWORK_ERROR": "Can't reach the server. Check your connection.",
+    "TIMEOUT": "The server is taking too long to respond. Try again.",
+    "VALIDATION_ERROR": "Some of the data isn't valid.",
+    "UNAUTHORIZED": "Your session has ended. Log in again.",
+    "FORBIDDEN": "You can't do that.",
+    "NOT_FOUND": "Not found.",
+    "INTERNAL_ERROR": "Something went wrong on the server. Try again.",
+    "USERNAME_TAKEN": "That username is already taken",
+    "EMAIL_TAKEN": "An account with that email already exists",
+    "INVALID_CREDENTIALS": "Incorrect username/email or password",
+    "EMAIL_NOT_VERIFIED": "Verify your email to log in. We sent you a code.",
+    "WRONG_VERIFICATION_CODE_one": "Wrong code. {{count}} try left.",
+    "WRONG_VERIFICATION_CODE_other": "Wrong code. {{count}} tries left.",
+    "VERIFICATION_CODE_EXPIRED": "This code has expired. Ask for a new one.",
+    "RESET_TOKEN_EXPIRED": "This reset has expired. Ask for a new code.",
+    "MATCH_NOT_FOUND": "Match not found",
+    "NOT_IN_MATCH": "You're not in this match",
+    "ALREADY_IN_MATCH": "You're already in another match",
+    "INVALID_MATCH_STATUS": "That can't be done at this point of the match",
+    "LOBBY_NOT_FOUND": "No lobby has that code",
+    "LOBBY_FULL": "The lobby is full",
+    "NOT_HOST": "Only the host can do this",
+    "HOST_CANNOT_LEAVE": "The host can't leave: close the lobby instead",
+    "TEAMS_UNBALANCED": "You need at least one hunter and one runner",
+    "PLAYERS_NOT_READY": "Not everyone is next to the host: {{players}}",
+    "playerFar": "{{name}} is {{meters}} m away",
+    "playerNoLocation": "{{name}} has no location",
+    "LOCATION_INACCURATE": "Your location is not precise enough yet. Wait a moment, ideally outdoors.",
+    "NOT_A_HUNTER": "Only hunters can catch",
+    "NOT_HUNTING_YET_one": "You just joined the hunters: you can catch in {{count}} s",
+    "NOT_HUNTING_YET_other": "You just joined the hunters: you can catch in {{count}} s",
+    "NOT_ALIVE": "You are no longer playing this match",
+    "WRONG_CATCH_CODE_one": "Wrong code. {{count}} try left before you're out",
+    "WRONG_CATCH_CODE_other": "Wrong code. {{count}} tries left before you're out",
+    "RUNNER_ALREADY_OUT": "That player isn't a runner any more",
+    "HUNTER_ELIMINATED": "Wrong code again: you're out of the match"
+  },
+  "validation": {
+    "invalid": "Not valid",
+    "tooShort": "At least {{min}} characters",
+    "tooLong": "At most {{max}} characters",
+    "usernameCharacters": "Only letters, numbers and _",
+    "emailTooLong": "Email is too long",
+    "invalidEmail": "Invalid email",
+    "acceptTerms": "You must accept the privacy policy and terms of use",
+    "enterIdentifier": "Enter your username or email",
+    "enterPassword": "Enter your password",
+    "enterCode": "Enter the 6 digits",
+    "tooFewPings": "The hunt needs at least 2 pings",
+    "passwordsDontMatch": "The passwords don't match"
+  },
+  "password": {
+    "warnings": {
+      "straightRow": "Rows of keys are easy to guess. Mix it up a bit.",
+      "keyPattern": "Keyboard patterns are easy to guess. Make it longer and less predictable.",
+      "simpleRepeat": "Repeated characters are easy to guess. Mix in different ones.",
+      "extendedRepeat": "Repeating patterns are easy to guess. Make it more varied.",
+      "sequences": "Sequences like \"abc\" are easy to guess. Mix it up a bit.",
+      "recentYears": "Years are easy to guess. Try something less predictable.",
+      "dates": "Dates are easy to guess. Try something less predictable.",
+      "topTen": "Everyone uses this one. Pick something that is only yours.",
+      "topHundred": "Lots of people use this one. Pick something more unique.",
+      "common": "This one is too common. Pick something more unique.",
+      "similarToCommon": "Too close to a common password. Make it more unique.",
+      "wordByItself": "One word is easy to guess. Add a few more to make it safer.",
+      "namesByThemselves": "A name on its own is easy to guess. Add a few more words.",
+      "commonNames": "Common names are easy to guess. Add a few more words.",
+      "userInputs": "Don't build it on your username or email. Make it more unique.",
+      "pwned": "This password has leaked online. Choose a new one."
+    },
+    "suggestions": {
+      "l33t": "Swapping letters for symbols (like @ for a) barely helps. Add more words instead.",
+      "reverseWords": "Reversed words are easy to guess. Try different words.",
+      "allUppercase": "Mix capital and lowercase letters to make it safer.",
+      "capitalization": "Capitalize more than the first letter to make it safer.",
+      "dates": "Skip dates and years linked to you.",
+      "recentYears": "Skip recent years.",
+      "associatedYears": "Skip years linked to you.",
+      "sequences": "Skip sequences like \"abc\" or \"123\".",
+      "repeated": "Skip repeated words and characters.",
+      "longerKeyboardPattern": "Make it longer and change direction on the keyboard.",
+      "anotherWord": "Make it stronger: add a couple of unusual words.",
+      "useWords": "Make it stronger: combine a few unrelated words.",
+      "noNeed": "No symbols needed: a few random words make a strong password.",
+      "pwned": "If you use it anywhere else, change it there too."
+    },
+    "meter": {
+      "empty": "Use a few words, or a mix that is hard to guess",
+      "veryWeak": "Very weak",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong",
+      "tooShort": "Use at least {{min}} characters",
+      "allSet": "You're all set"
+    }
+  },
+  "auth": {
+    "sessionEnded": {
+      "title": "Session ended",
+      "message": "You logged in on another device, or your session expired. Log in again to keep playing."
+    },
+    "login": {
+      "headline1": "Hunt or be",
+      "headline2": "hunted",
+      "subtitle": "Log in to jump back into the chase.",
+      "switchText": "New here?",
+      "switchLink": "Create account",
+      "forgotPassword": "Forgot password?",
+      "submit": "Log in"
+    },
+    "register": {
+      "headline1": "Join the",
+      "headline2": "hunt",
+      "subtitle": "Pick a name other players will see.",
+      "switchText": "Already have an account?",
+      "switchLink": "Log in",
+      "agree": "I agree to the <terms>Privacy policy and terms</terms>.",
+      "agreeLabel": "I agree to the privacy policy and terms",
+      "submit": "Create account"
+    },
+    "fields": {
+      "identifier": "Email or username",
+      "password": "Password",
+      "username": "Username",
+      "email": "Email"
+    },
+    "verify": {
+      "submit": "Verify",
+      "title1": "Check your",
+      "title2": "email",
+      "subtitle": "We sent a {{digits}}-digit code to <strong>{{email}}</strong>. It expires in 10 minutes.",
+      "codeLabel": "Verification code",
+      "resendIn": "Resend code in <strong>{{time}}</strong>",
+      "didntGetIt": "Didn't get it?",
+      "sending": "Sending…",
+      "resend": "Resend code",
+      "newCodeSent": "We sent you a new code."
+    },
+    "forgot": {
+      "submit": "Send code",
+      "title1": "Reset your",
+      "title2": "password",
+      "subtitle": "Enter the email you signed up with and we'll send you a {{digits}}-digit code."
+    },
+    "newPassword": {
+      "updatedTitle": "Password updated",
+      "updatedMessage": "Log in with your new password to keep playing.",
+      "submit": "Save password",
+      "title1": "Create a new",
+      "title2": "password",
+      "subtitle": "Pick something you have not used before.",
+      "password": "New password",
+      "confirm": "Confirm password",
+      "askNewCode": "Ask for a new code"
+    }
+  },
+  "howToPlay": {
+    "hide": {
+      "title": "Hide",
+      "summary": "Runners get a head start",
+      "text": "Runners get a head start to hide anywhere inside the play area."
+    },
+    "ping": {
+      "title": "Ping",
+      "summary": "Hunters see runners every few min",
+      "text": "Every few minutes the runners’ locations are revealed to the hunters. Everyone sees the countdown."
+    },
+    "catch": {
+      "title": "Catch",
+      "summary": "Tag them, type their code",
+      "text": "Get close to a runner and enter their code to catch them. They join the hunters."
+    },
+    "win": {
+      "title": "Win",
+      "summary": "Catch all, or survive the clock",
+      "text": "Runners win if one is still free when time runs out. Hunters win by catching everyone."
+    }
+  },
+  "home": {
+    "howItWorks": "How it works",
+    "fullRules": "Full rules",
+    "createFailed": "Could not create the match",
+    "hero": {
+      "eyebrow": "READY TO HUNT",
+      "title": "HUNT OR\nBE HUNTED",
+      "subtitle": "Real-world hide & seek with live pings.",
+      "create": "Create",
+      "createHint": "Creates a match and invites your friends",
+      "join": "Join",
+      "joinHint": "Joins a match with the host's code"
+    }
+  },
+  "rules": {
+    "title": "Full rules",
+    "intro": "Hunters track. Runners hide. One match, one area, one clock.",
+    "areaSection": "Play area",
+    "areaTitle": "Stay inside the radius",
+    "areaText": "The limit is shown on the map for both teams. Leaving it counts as a penalty.",
+    "fairSection": "Fair play",
+    "safeTitle": "Play safe",
+    "safeText": "Vehicles are allowed, but follow the traffic rules. No private property, nothing unsafe. Stop the game if anyone is in danger.",
+    "settings": {
+      "changeIt": "Change it",
+      "exactSpot": "Exact spot",
+      "radiusMeters": {
+        "label": "Area radius",
+        "question": "Play area radius"
+      },
+      "hidingSeconds": {
+        "label": "To hide",
+        "question": "Time to hide"
+      },
+      "pingRadiusMeters": {
+        "label": "Ping zone",
+        "question": "Show runners in a zone of"
+      },
+      "pingIntervalSeconds": {
+        "label": "Ping every",
+        "question": "Ping the hunters every"
+      },
+      "durationSeconds": {
+        "label": "Hunt duration",
+        "question": "Hunt duration"
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "logOut": "Log out",
+    "memberSince": "Hunter since {{date}}",
+    "account": "Account",
+    "preferences": "Preferences",
+    "language": "Language",
+    "about": "About",
+    "privacy": "Privacy policy and terms",
+    "version": "Version"
+  },
+  "join": {
+    "title": "Join a match",
+    "submit": "Join match",
+    "askHost": "Ask the host for the {{length}}-character code.",
+    "paste": "Paste code",
+    "hint": "The code mixes letters and numbers, like ABC234."
+  },
+  "location": {
+    "neededAlert": "Manhunt needs your precise location to play. You can turn it on in Settings.",
+    "title": {
+      "askable": "Location needed",
+      "blocked": "Location is off",
+      "servicesOff": "Location is off",
+      "approximate": "Precise location needed"
+    },
+    "message": {
+      "askable": "Manhunt needs your location to play.",
+      "blocked": "Location access is turned off for Manhunt. Turn it on in Settings to play.",
+      "servicesOff": "Your phone's location is turned off.",
+      "approximate": "Manhunt only has your approximate location, so catches can’t be checked. Allow precise location."
+    },
+    "action": {
+      "askable": "Allow location",
+      "blocked": "Open settings",
+      "servicesOff": "Open settings",
+      "servicesOffAndroid": "Turn on location",
+      "approximate": "Open settings",
+      "approximateAndroid": "Allow precise location"
+    },
+    "lobbyAsk": "Everyone shares their location in the lobby, so the match can start around the host.",
+    "matchAsk": "You can't play without location access."
+  },
+  "team": {
+    "hunters": "Hunters",
+    "runners": "Runners",
+    "hunter": "Hunter",
+    "runner": "Runner"
+  },
+  "lobby": {
+    "title": "Lobby",
+    "startFailed": "Could not start the match",
+    "close": "Close lobby",
+    "closeConfirm": "Every player will be removed.",
+    "leave": "Leave",
+    "leaveLabel": "Leave lobby",
+    "leaveConfirm": "Are you sure you want to leave?",
+    "start": "Start match",
+    "players_one": "{{count}} player",
+    "players_other": "{{count}} players",
+    "teamFailed": "Could not change the team",
+    "kickFailed": "Could not kick the player",
+    "rules": "Rules",
+    "rulesFailed": "Could not change the rules",
+    "location": {
+      "ready": "Location ready",
+      "readyAt": "Ready · {{distance}}",
+      "farMe": "{{distance}} away · come closer to the host",
+      "far": "{{distance}} away",
+      "waitingForHost": "Waiting for the host's location",
+      "none": "No location yet"
+    },
+    "moveToRunners": "Move to runners",
+    "moveToHunters": "Move to hunters",
+    "nobodyYet": "Nobody yet",
+    "switch": "Switch",
+    "kick": "Kick",
+    "kickLabel": "Kick {{name}}",
+    "waitingForHost": "Waiting for <host>{{name}}</host> to start",
+    "theHost": "the host",
+    "code": {
+      "eyebrow": "LOBBY CODE",
+      "label": "Lobby code",
+      "shareMessage": "Join my Manhunt match! Code: {{code}}",
+      "shareHint": "Share it so your friends can join.",
+      "tapToCopy": "Code {{code}}. Tap to copy",
+      "copied": "Copied",
+      "copy": "Copy code",
+      "share": "Share"
+    },
+    "playersHeading": "PLAYERS · {{count}}"
+  },
+  "match": {
+    "background": {
+      "title": "Match in progress",
+      "body": "Sharing your location with the match until it ends."
+    },
+    "alreadyIn": {
+      "title": "You're already in a match",
+      "message": "You can only be in one match at a time.",
+      "goThere": "Go to my match"
+    },
+    "closed": {
+      "title": "Match closed",
+      "message": "The host closed the lobby or removed you from it."
+    },
+    "backHome": "Back to home",
+    "loading": "Loading the match…",
+    "connecting": "Connecting to the server…",
+    "end": {
+      "confirmTitle": "End the match?",
+      "confirmMessage": "Nobody wins, and everyone goes to the results.",
+      "button": "End match",
+      "failed": "Could not end the match"
+    },
+    "catch": {
+      "waiting": "Catch in {{seconds}} s",
+      "button": "Catch a runner",
+      "hint": "Type the code the runner you tagged shows you",
+      "typeCode": "Type the number on their screen",
+      "eyebrow": "CATCH A RUNNER",
+      "codeLabel": "The {{digits}} digits on their screen",
+      "submit": "Catch"
+    },
+    "code": {
+      "tagged": "I've been tagged",
+      "taggedHint": "Shows your code, for the hunter who tagged you",
+      "eyebrow": "YOUR CODE",
+      "show": "Show this number to the hunter",
+      "label": "Your catch code: {{code}}",
+      "hide": "Hide"
+    },
+    "hiding": {
+      "countdown": "Hunt starts in",
+      "title1": "Hold your",
+      "title2": "position.",
+      "exact": "Runners get a head start. You'll see them all the moment the hunt begins.",
+      "zone": "Runners get a head start. You'll see where each one is the moment the hunt begins."
+    },
+    "camera": {
+      "wholeArea": "Show the whole play area",
+      "me": "Center on me"
+    },
+    "phase": {
+      "hiding": "Hiding",
+      "live": "Live"
+    },
+    "hud": {
+      "countdown": "Countdown",
+      "progress": "Phase progress",
+      "huntersIn": "Hunters in",
+      "nextPing": "Next ping",
+      "freeRunners": "Free runners",
+      "noneLeft": "None left",
+      "timeLeft": "Time left"
+    },
+    "map": "Match map",
+    "leave": {
+      "confirmTitle": "Leave the match?",
+      "confirmMessage": "You'll be out of the game, and free to join another one.",
+      "button": "Leave match",
+      "failed": "Could not leave the match"
+    },
+    "menu": {
+      "label": "Match menu",
+      "close": "Close the menu"
+    },
+    "badge": {
+      "host": "HOST",
+      "you": "YOU",
+      "out": "OUT"
+    },
+    "someone": "Someone",
+    "playerLabel": "Player {{name}}",
+    "marker": {
+      "teammate": "Teammate",
+      "lastPing": "Last ping",
+      "outside": "Outside the play area"
+    },
+    "notice": {
+      "connection": {
+        "title": "Connection lost",
+        "detail": "Reconnecting… Your position is still being shared."
+      },
+      "outside": {
+        "title": "Back to the play area",
+        "detailSeen": "Come back or you’re out. The other team can see you.",
+        "detail": "Come back or you’re out."
+      },
+      "ping": {
+        "title": "New ping",
+        "zone": "Runners’ areas were updated",
+        "exact": "Runners’ positions were updated"
+      },
+      "spotted": {
+        "title": "Ping sent",
+        "zone": "Hunters can see your area now",
+        "exact": "Hunters can see your position now"
+      },
+      "out": {
+        "you": "You’re out",
+        "other": "{{name}} is out"
+      },
+      "caught": {
+        "you": "You’ve been caught",
+        "other": "{{name}} was caught",
+        "youDetail": "{{name}} got you. You’re a hunter now. Help catch the rest.",
+        "byMe": "You got {{name}}, who is a hunter now.",
+        "otherDetail": "{{name}} got them. They’re a hunter now."
+      }
+    }
+  },
+  "results": {
+    "youreOut": "You're out",
+    "stillGoing": "The match is still going. You'll see who won here when it ends.",
+    "stats": {
+      "played": "Played",
+      "playedLabel": "Time played",
+      "caught": "Caught",
+      "caughtLabel": "Runners caught",
+      "pings": "Pings",
+      "pingsLabel": "Pings sent"
+    },
+    "teamWins": "<team>{{team}}</team> win",
+    "ended": "Match ended",
+    "why": {
+      "endedEarly": "The host ended it early. Nobody wins.",
+      "allCaught": "Every runner was caught.",
+      "allCaughtAfter": "Every runner was caught after {{time}} of hunt.",
+      "noRunners": "No runner is left in the game.",
+      "noRunnersAfter": "No runner is left in the game after {{time}} of hunt.",
+      "noHunters": "No hunter is left in the game.",
+      "noHuntersAfter": "No hunter is left in the game after {{time}} of hunt.",
+      "timeRanOut_one": "Time ran out with {{count}} runner still free.",
+      "timeRanOut_other": "Time ran out with {{count}} runners still free."
+    },
+    "catches_one": "{{count}} catch",
+    "catches_other": "{{count}} catches",
+    "out": {
+      "WRONG_CODES": "Too many wrong codes",
+      "LEFT_AREA": "Left the play area",
+      "LEFT_MATCH": "Left the match"
+    },
+    "story": {
+      "caughtBy": "Caught by {{name}}",
+      "caughtAtBy": "Caught at {{time}} by {{name}}",
+      "survived": "Survived the hunt",
+      "stillFree": "Still free",
+      "noCatches": "No catches"
+    },
+    "mine": {
+      "out": {
+        "WRONG_CODES": "You were out: too many wrong codes.",
+        "LEFT_AREA": "You were out: you left the play area.",
+        "LEFT_MATCH": "You were out: you left the match."
+      },
+      "caught": "{{name}} caught you",
+      "caughtAfter": "{{name}} caught you after {{time}}",
+      "caughtThenCaught_one": "{{caught}}; then you caught {{count}} runner.",
+      "caughtThenCaught_other": "{{caught}}; then you caught {{count}} runners.",
+      "stayedFree": "You stayed free until the end.",
+      "stillFree": "You were still free.",
+      "youCaught_one": "You caught {{count}} runner.",
+      "youCaught_other": "You caught {{count}} runners.",
+      "noCatches": "You didn't catch anyone."
+    },
+    "outcome": {
+      "WRONG_CODES": "Too many wrong codes",
+      "LEFT_AREA": "You left the play area and didn’t come back in time",
+      "LEFT_MATCH": "You left the match",
+      "after": "{{why}} after {{time}} of hunt."
+    }
+  }
+}

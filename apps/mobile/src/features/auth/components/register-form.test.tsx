@@ -78,6 +78,8 @@ describe('RegisterForm', () => {
         email: 'ana@mail.com',
         password: PASSWORD,
         acceptTerms: true,
+        // The schema's default: the session store sends the app's own.
+        language: 'en',
       }),
     );
   });

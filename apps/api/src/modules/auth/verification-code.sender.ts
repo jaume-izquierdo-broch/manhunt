@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Language } from '@manhunt/types';
 import type { CodePurpose } from './verification-code.store.js';
+import { verificationEmail } from './verification-email.js';
 
 /**
  * Delivers a code by email (to verify the email, or to reset the password). Swap the provider for a real email
@@ -10,6 +12,8 @@ export abstract class VerificationCodeSender {
     email: string,
     code: string,
     purpose: CodePurpose,
+    /** The user's: the email is written in it. */
+    language: Language,
   ): Promise<void>;
 }
 
@@ -21,10 +25,14 @@ export abstract class VerificationCodeSender {
 export class ConsoleCodeSender extends VerificationCodeSender {
   private readonly logger = new Logger('EmailVerification');
 
-  send(email: string, code: string, purpose: CodePurpose): Promise<void> {
-    const what =
-      purpose === 'reset' ? 'Password reset code' : 'Verification code';
-    this.logger.log(`${what} for ${email}: ${code}`);
+  send(
+    email: string,
+    code: string,
+    purpose: CodePurpose,
+    language: Language,
+  ): Promise<void> {
+    const { subject } = verificationEmail(code, purpose, language);
+    this.logger.log(`[${language}] ${subject} -> ${email}: ${code}`);
     return Promise.resolve();
   }
 }

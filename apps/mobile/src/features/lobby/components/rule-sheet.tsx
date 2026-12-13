@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { fitSettings, type SettingKey, stepsFor } from '../match-settings';
 import { AppText, Button, Sheet, spacing, StepSlider } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Changes one rule. The value moves freely while the sheet is open and is
@@ -24,6 +25,7 @@ export function RuleSheet({
   onChange: (settings: MatchSettings) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [value, setValue] = useState(settings[setting]);
 
   return (
@@ -48,7 +50,7 @@ export function RuleSheet({
             label={title}
             format={format}
           />
-          <Button title="Done" onPress={close} />
+          <Button title={t('common.done')} onPress={close} />
         </>
       )}
     </Sheet>

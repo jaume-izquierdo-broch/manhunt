@@ -42,6 +42,7 @@ describe('auth', () => {
       id: expect.any(String),
       username,
       email,
+      language: 'en',
       createdAt: expect.any(String),
     });
 
@@ -51,6 +52,47 @@ describe('auth', () => {
       .set('Authorization', `Bearer ${res.body.accessToken}`)
       .expect(200);
     expect(me.body).toEqual(res.body.user);
+  });
+
+  describe('language', () => {
+    it('the code goes out in the language the app was in when signing up', async () => {
+      const username = uniqueName('lea');
+      const email = `${username}@test.manhunt`.toLowerCase();
+      await t
+        .anonymous()
+        .post('/auth/register', { ...registration(username), language: 'fr' })
+        .expect(201);
+      expect(t.codes.sent.at(-1)).toMatchObject({ email, language: 'fr' });
+
+      const res = await verify(email, t.codes.lastCode(email)).expect(200);
+      expect(res.body.user.language).toBe('fr');
+    });
+
+    it('changing it in the app changes the emails too', async () => {
+      const player = await t.register('max');
+      const res = await player.api
+        .patch('/auth/me', { language: 'de' })
+        .expect(200);
+      expect(res.body.language).toBe('de');
+
+      await t
+        .anonymous()
+        .post('/auth/forgot-password', { email: player.user.email })
+        .expect(200);
+      expect(t.codes.sent.at(-1)).toMatchObject({
+        email: player.user.email,
+        purpose: 'reset',
+        language: 'de',
+      });
+    });
+
+    it('only takes the languages the app comes in', async () => {
+      const player = await t.register('zed');
+      const res = await player.api
+        .patch('/auth/me', { language: 'xx' })
+        .expect(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    });
   });
 
   it('normalizes the email (whitespace and case)', async () => {

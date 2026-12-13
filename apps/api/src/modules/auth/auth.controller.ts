@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import {
   type AuthResponse,
   type ForgotPasswordInput,
@@ -14,6 +14,8 @@ import {
   registerSchema,
   type ResendCodeInput,
   resendCodeSchema,
+  type UpdateMeInput,
+  updateMeSchema,
   type UserDto,
   type VerificationPending,
   type VerifyEmailInput,
@@ -96,6 +98,14 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<UserDto> {
     return this.auth.me(user.userId);
+  }
+
+  @Patch('me')
+  updateMe(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMeInput,
+  ): Promise<UserDto> {
+    return this.auth.updateMe(user.userId, body);
   }
 
   @Post('logout')

@@ -1,23 +1,25 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, IconBadge, fonts, spacing, useThemeColors } from '@/ui';
 import { HOW_TO_PLAY } from '../how-to-play';
+import { useTranslation } from 'react-i18next';
 
 /** The four steps in one line each, with a link to the full rules. */
 export function HowItWorks({ onFullRules }: { onFullRules: () => void }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   return (
     <View style={styles.section}>
       <View style={styles.heading}>
         <AppText variant="subtitle" accessibilityRole="header">
-          How it works
+          {t('home.howItWorks')}
         </AppText>
         <Pressable accessibilityRole="link" hitSlop={12} onPress={onFullRules}>
-          <AppText tone="primary">Full rules</AppText>
+          <AppText tone="primary">{t('home.fullRules')}</AppText>
         </Pressable>
       </View>
       {HOW_TO_PLAY.map((step, i) => (
         <View
-          key={step.title}
+          key={step.id}
           style={[
             styles.step,
             i > 0 && { borderTopColor: c.border, ...styles.divider },
@@ -31,8 +33,10 @@ export function HowItWorks({ onFullRules }: { onFullRules: () => void }) {
             solid
           />
           <View style={styles.text}>
-            <AppText style={styles.title}>{step.title}</AppText>
-            <AppText tone="muted">{step.summary}</AppText>
+            <AppText style={styles.title}>
+              {t(`howToPlay.${step.id}.title`)}
+            </AppText>
+            <AppText tone="muted">{t(`howToPlay.${step.id}.summary`)}</AppText>
           </View>
           <AppText tone="muted" style={styles.number}>
             {String(i + 1).padStart(2, '0')}

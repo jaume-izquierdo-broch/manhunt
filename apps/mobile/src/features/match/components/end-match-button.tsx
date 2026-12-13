@@ -3,6 +3,8 @@ import { errorMessage } from '@/lib/http/api-error';
 import { Button, radius } from '@/ui';
 import { useMatch } from '../match.store';
 import { useEndMatch } from '../match.queries';
+import { i18n } from '@/i18n';
+import { useTranslation } from 'react-i18next';
 
 /** Asks the host to confirm, then calls the match off: nobody wins. */
 export function useConfirmEndMatch(matchId: string) {
@@ -10,18 +12,18 @@ export function useConfirmEndMatch(matchId: string) {
 
   const confirm = () =>
     Alert.alert(
-      'End the match?',
-      'Nobody wins, and everyone goes to the results.',
+      i18n.t('match.end.confirmTitle'),
+      i18n.t('match.end.confirmMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: i18n.t('common.cancel'), style: 'cancel' },
         {
-          text: 'End match',
+          text: i18n.t('match.end.button'),
           style: 'destructive',
           onPress: async () => {
             try {
               useMatch.getState().updateMatch(await end.mutateAsync());
             } catch (error) {
-              Alert.alert('Could not end the match', errorMessage(error));
+              Alert.alert(i18n.t('match.end.failed'), errorMessage(error));
             }
           },
         },
@@ -33,11 +35,12 @@ export function useConfirmEndMatch(matchId: string) {
 
 /** For the host, when they're out of the game but can still call it off. */
 export function EndMatchButton({ matchId }: { matchId: string }) {
+  const { t } = useTranslation();
   const { confirm, isPending } = useConfirmEndMatch(matchId);
 
   return (
     <Button
-      title="End match"
+      title={t('match.end.button')}
       variant="danger"
       compact
       loading={isPending}

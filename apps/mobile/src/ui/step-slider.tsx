@@ -5,6 +5,7 @@ import { AppText } from './app-text';
 import { IconButton } from './icon-button';
 import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
+import { useTranslation } from 'react-i18next';
 
 export interface StepSliderProps {
   /** The values it can take, in increasing order. */
@@ -38,6 +39,7 @@ export function StepSlider({
   format,
 }: StepSliderProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   // How far the thumb can travel: the slider's width minus the thumb itself.
   const [travel, setTravel] = useState(0);
   const last = steps.length - 1;
@@ -73,7 +75,7 @@ export function StepSlider({
       <View style={styles.row}>
         <IconButton
           icon="remove"
-          label="Less"
+          label={t('common.less')}
           color="text"
           size={HEIGHT}
           disabled={lower === undefined}
@@ -121,7 +123,7 @@ export function StepSlider({
         </View>
         <IconButton
           icon="add"
-          label="More"
+          label={t('common.more')}
           color="text"
           size={HEIGHT}
           disabled={higher === undefined}

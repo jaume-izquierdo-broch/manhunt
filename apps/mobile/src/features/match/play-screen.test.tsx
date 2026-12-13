@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, Keyboard } from 'react-native';
 import { useRealtime } from '@/features/realtime/realtime.store';
+import { GameActionError } from '@/features/realtime/socket';
 import { makeMatch, player } from '@/test-utils/fixtures';
 import { renderWithQueryClient, showMatch } from '@/test-utils/stores';
 import { matchApi } from './match.api';
@@ -173,7 +174,7 @@ describe('PlayScreen', () => {
     const catchRunner = jest
       .fn()
       .mockRejectedValue(
-        new Error("Wrong code. 2 tries left before you're out"),
+        new GameActionError('WRONG_CATCH_CODE', 'Wrong code', { triesLeft: 2 }),
       );
     await renderAs('host', liveMatch('ACTIVE'), { catchRunner });
 

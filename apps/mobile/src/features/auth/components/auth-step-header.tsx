@@ -10,6 +10,7 @@ import {
   spacing,
   useThemeColors,
 } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The top of the screens around signing in (check your email, reset or
@@ -29,12 +30,17 @@ export function AuthStepHeader({
   onBack?: () => void;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   return (
     <View>
       {/* Without a back button, its room stays: the screens line up. */}
       <View style={styles.back}>
         {onBack ? (
-          <HeaderButton icon="arrow-back" label="Back" onPress={onBack} />
+          <HeaderButton
+            icon="arrow-back"
+            label={t('common.back')}
+            onPress={onBack}
+          />
         ) : null}
       </View>
 

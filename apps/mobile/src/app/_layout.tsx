@@ -6,8 +6,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from '@/features/auth/session.store';
+import { useLanguage } from '@/i18n/language.store';
 // Defines the background location task: it must exist before the OS runs it.
 import '@/features/match/background-location';
 import { queryClient } from '@/lib/query-client';
@@ -42,12 +43,23 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const status = useSession((s) => s.status);
+  const [languageReady, setLanguageReady] = useState(false);
   // On error the text falls back to the system font: not worth blocking the app.
   const [fontsLoaded, fontError] = useFonts({ BarlowCondensed_700Bold });
-  const ready = status !== 'loading' && (fontsLoaded || fontError !== null);
+  const ready =
+    status !== 'loading' &&
+    languageReady &&
+    (fontsLoaded || fontError !== null);
 
   useEffect(() => {
-    void useSession.getState().restore();
+    // The language first: the session syncs it to the account.
+    void useLanguage
+      .getState()
+      .restore()
+      .finally(() => {
+        setLanguageReady(true);
+        void useSession.getState().restore();
+      });
   }, []);
 
   useEffect(() => {

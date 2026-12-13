@@ -13,6 +13,7 @@ import { AppText } from './app-text';
 import { CodeHeading } from './code-heading';
 import { radius, spacing } from './theme';
 import { useThemeColors } from './use-theme';
+import { useTranslation } from 'react-i18next';
 
 export interface SheetProps {
   title: string;
@@ -34,6 +35,7 @@ const HIDDEN_OFFSET = 600;
  */
 export function Sheet({ title, eyebrow, onClose, children }: SheetProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // 0 = hidden, 1 = shown. Drives both the backdrop and the sheet.
   const [shown] = useState(() => new Animated.Value(0));
@@ -80,7 +82,7 @@ export function Sheet({ title, eyebrow, onClose, children }: SheetProps) {
       >
         <Pressable
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           onPress={close}
         />
       </Animated.View>

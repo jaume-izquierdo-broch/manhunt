@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { emitWithAck } from '@/features/realtime/socket';
 import { useMatch } from './match.store';
+import { errorMessage } from '@/lib/http/api-error';
 
 /**
  * Follows one match over the app's socket while its screen is open: subscribes
@@ -24,7 +25,7 @@ export function useMatchConnection(matchId: string) {
         });
         store.loadSnapshot(snapshot, Date.now());
       } catch (error) {
-        store.failed((error as Error).message);
+        store.failed(errorMessage(error));
       }
     };
 

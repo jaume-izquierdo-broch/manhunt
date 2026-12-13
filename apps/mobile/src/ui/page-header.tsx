@@ -4,6 +4,7 @@ import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
 import { fonts, radius } from './theme';
 import { useThemeColors } from './use-theme';
+import { useTranslation } from 'react-i18next';
 
 /** Height of every page header, so screens line up when moving between them. */
 export const HEADER_SIZE = 44;
@@ -54,11 +55,16 @@ export function PageHeader({
   leading?: ReactNode;
   trailing?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
       {leading ??
         (onBack ? (
-          <HeaderButton icon="arrow-back" label="Back" onPress={onBack} />
+          <HeaderButton
+            icon="arrow-back"
+            label={t('common.back')}
+            onPress={onBack}
+          />
         ) : null)}
       <AppText
         accessibilityRole="header"

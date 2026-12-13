@@ -1,4 +1,5 @@
-import { countOf, formatDistance, formatDuration } from './format';
+import { i18n } from '@/i18n';
+import { formatDistance, formatDuration } from './format';
 
 describe('formatDuration', () => {
   it.each([
@@ -19,12 +20,10 @@ describe('formatDistance', () => {
     expect(formatDistance(1500)).toBe('1.5 km');
     expect(formatDistance(1000)).toBe('1 km');
   });
-});
 
-describe('countOf', () => {
-  it('uses the singular only for one', () => {
-    expect(countOf(1, 'player')).toBe('1 player');
-    expect(countOf(0, 'player')).toBe('0 players');
-    expect(countOf(3, 'player')).toBe('3 players');
+  it('writes decimals the way the language does', async () => {
+    await i18n.changeLanguage('es');
+    expect(formatDistance(1500)).toBe('1,5 km');
+    await i18n.changeLanguage('en');
   });
 });

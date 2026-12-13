@@ -7,6 +7,7 @@ export function toUserDto(user: UserRow): UserDto {
     id: user.id,
     username: user.username,
     email: user.email,
+    language: user.language,
     createdAt: user.createdAt.toISOString(),
   };
 }

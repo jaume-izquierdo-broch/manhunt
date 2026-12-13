@@ -6,6 +6,7 @@ import {
   PlayerStatus,
   Team,
 } from '@manhunt/types';
+import { i18n } from '@/i18n';
 
 /** Hiding or hunting: the phases where GPS and the map matter. */
 export const isLive = (status: MatchStatus | undefined) =>
@@ -41,7 +42,10 @@ export function catchesBy(match: MatchDto, userId: string): number {
 }
 
 export function playerName(match: MatchDto | null, userId: string): string {
-  return match?.players.find((p) => p.userId === userId)?.username ?? 'Someone';
+  return (
+    match?.players.find((p) => p.userId === userId)?.username ??
+    i18n.t('match.someone')
+  );
 }
 
 /** A match can only start with at least one hunter and one runner. */

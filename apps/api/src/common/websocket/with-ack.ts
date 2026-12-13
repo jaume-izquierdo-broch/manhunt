@@ -4,7 +4,7 @@ import { AppError } from '../errors/app-error.js';
 
 /**
  * Runs a WebSocket handler and wraps its outcome in the acknowledgement clients
- * expect: `{ ok: true, data }` or `{ ok: false, error: { code, message } }`.
+ * expect: `{ ok: true, data }` or `{ ok: false, error: { code, message, details } }`.
  */
 export async function withAck<T>(
   logger: Logger,
@@ -14,7 +14,8 @@ export async function withAck<T>(
     return { ok: true, data: await handler() };
   } catch (error) {
     if (error instanceof AppError) {
-      return { ok: false, error: { code: error.code, message: error.message } };
+      const { code, message, details } = error;
+      return { ok: false, error: { code, message, details } };
     }
     logger.error(error);
     return {

@@ -2,6 +2,8 @@ import type { MatchDto, MatchSettings } from '@manhunt/types';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { SettingKey } from '../match-settings';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n';
 import { RuleSheet } from './rule-sheet';
 import { formatDistance, formatDuration } from '@/lib/format';
 import {
@@ -20,8 +22,7 @@ interface Rule {
   color: keyof ThemeColors;
   /** For the icon, when the badge is too light for white (yellow). */
   iconColor?: keyof ThemeColors;
-  label: string;
-  question: string;
+  /** Its texts are `rules.settings.<key>.label` and `.question`. */
   format: (value: number) => string;
 }
 
@@ -30,32 +31,27 @@ const RULES: Rule[] = [
     key: 'radiusMeters',
     icon: 'locate-outline',
     color: 'area',
-    label: 'Area radius',
-    question: 'Play area radius',
     format: formatDistance,
   },
   {
     key: 'hidingSeconds',
     icon: 'eye-off-outline',
     color: 'runner',
-    label: 'To hide',
-    question: 'Time to hide',
     format: formatDuration,
   },
   {
     key: 'pingRadiusMeters',
     icon: 'ellipse-outline',
     color: 'ping',
-    label: 'Ping zone',
-    question: 'Show runners in a zone of',
-    format: (meters) => (meters === 0 ? 'Exact spot' : formatDistance(meters)),
+    format: (meters) =>
+      meters === 0
+        ? i18n.t('rules.settings.exactSpot')
+        : formatDistance(meters),
   },
   {
     key: 'pingIntervalSeconds',
     icon: 'radio-outline',
     color: 'ping',
-    label: 'Ping every',
-    question: 'Ping the hunters every',
     format: formatDuration,
   },
   {
@@ -63,8 +59,6 @@ const RULES: Rule[] = [
     icon: 'timer-outline',
     color: 'surfaceAlt',
     iconColor: 'text',
-    label: 'Hunt duration',
-    question: 'Hunt duration',
     format: formatDuration,
   },
 ];
@@ -80,6 +74,7 @@ export function MatchRules({
   match: MatchDto;
   onChange?: (settings: MatchSettings) => void;
 }) {
+  const { t } = useTranslation();
   const [picking, setPicking] = useState<Rule | null>(null);
   const settings: MatchSettings = {
     radiusMeters: match.radiusMeters,
@@ -93,6 +88,7 @@ export function MatchRules({
     <Card style={styles.grid}>
       {RULES.map((rule) => {
         const value = rule.format(settings[rule.key]);
+        const label = t(`rules.settings.${rule.key}.label`);
         const content = (
           <>
             <IconBadge
@@ -110,7 +106,7 @@ export function MatchRules({
                 ) : null}
               </View>
               <AppText tone="muted" style={styles.label}>
-                {rule.label}
+                {label}
               </AppText>
             </View>
           </>
@@ -120,8 +116,8 @@ export function MatchRules({
             key={rule.key}
             style={({ pressed }) => [styles.rule, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={`${rule.label}: ${value}`}
-            accessibilityHint="Change it"
+            accessibilityLabel={`${label}: ${value}`}
+            accessibilityHint={t('rules.settings.changeIt')}
             onPress={() => setPicking(rule)}
           >
             {content}
@@ -131,7 +127,7 @@ export function MatchRules({
             key={rule.key}
             style={styles.rule}
             accessible
-            accessibilityLabel={`${rule.label}: ${value}`}
+            accessibilityLabel={`${label}: ${value}`}
           >
             {content}
           </View>
@@ -140,7 +136,7 @@ export function MatchRules({
 
       {onChange && picking ? (
         <RuleSheet
-          title={picking.question}
+          title={t(`rules.settings.${picking.key}.question`)}
           setting={picking.key}
           format={picking.format}
           settings={settings}

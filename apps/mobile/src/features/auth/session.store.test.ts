@@ -13,6 +13,7 @@ const auth: AuthResponse = {
     id: 'u1',
     username: 'ana',
     email: 'ana@mail.com',
+    language: 'en',
     createdAt: '2026-11-23T10:00:00.000Z',
   },
 };
@@ -65,7 +66,8 @@ describe('session store', () => {
       email: 'ana@mail.com',
       resendAfterSeconds: 60,
     });
-    expect(api.register).toHaveBeenCalledWith(values);
+    // With the app's language, for the emails.
+    expect(api.register).toHaveBeenCalledWith({ ...values, language: 'en' });
     expect(session().status).toBe('signedOut');
     expect(await sessionStorage.load()).toBeNull();
 

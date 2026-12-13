@@ -5,6 +5,7 @@ import { useForm } from '@/lib/use-form';
 import { Banner, Button, Screen, spacing, TextField } from '@/ui';
 import { authApi } from './auth.api';
 import { AuthStepHeader } from './components/auth-step-header';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Forgot password, step 1: the email to send the reset code to. Next comes
@@ -16,6 +17,7 @@ export function ForgotPasswordScreen({
   /** What was typed on the login screen, when it was an email. */
   initialEmail?: string;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const form = useForm({
     schema: forgotPasswordSchema,
@@ -43,7 +45,7 @@ export function ForgotPasswordScreen({
       edges={['top', 'bottom']}
       footer={
         <Button
-          title="Send code"
+          title={t('auth.forgot.submit')}
           large
           onPress={form.submit}
           loading={form.submitting}
@@ -52,14 +54,16 @@ export function ForgotPasswordScreen({
     >
       <AuthStepHeader
         icon="key-outline"
-        title={['Reset your', 'password']}
+        title={[t('auth.forgot.title1'), t('auth.forgot.title2')]}
         onBack={back}
-        subtitle={`Enter the email you signed up with and we'll send you a ${VERIFICATION_CODE_LENGTH}-digit code.`}
+        subtitle={t('auth.forgot.subtitle', {
+          digits: VERIFICATION_CODE_LENGTH,
+        })}
       />
 
       <View style={styles.form}>
         <TextField
-          label="Email"
+          label={t('auth.fields.email')}
           icon="mail-outline"
           value={form.values.email}
           onChangeText={form.setField('email')}

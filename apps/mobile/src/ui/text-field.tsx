@@ -11,6 +11,7 @@ import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
 import { radius, spacing, typography } from './theme';
 import { useThemeColors } from './use-theme';
+import { useTranslation } from 'react-i18next';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
@@ -39,6 +40,7 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const accent = error || invalid ? 'danger' : focused ? 'primary' : null;
@@ -90,7 +92,9 @@ export function TextField({
           {secureTextEntry ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
+              accessibilityLabel={
+                revealed ? t('common.hidePassword') : t('common.showPassword')
+              }
               hitSlop={10}
               onPress={() => setRevealed((r) => !r)}
             >

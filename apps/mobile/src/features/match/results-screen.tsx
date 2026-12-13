@@ -12,7 +12,9 @@ import { StyleSheet, View } from 'react-native';
 import { useCurrentUser } from '@/features/auth/session.store';
 import { goHome } from '@/features/match/match-navigation';
 import { useSetCurrentMatch } from '@/features/match/match.queries';
-import { countOf, formatDuration } from '@/lib/format';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n';
+import { formatDuration } from '@/lib/format';
 import {
   AppText,
   Button,
@@ -37,16 +39,14 @@ import {
   startedAsRunners,
 } from './rules/players';
 
-const TEAM: Record<Team, { name: string; title: string; tone: TextTone }> = {
-  [Team.HUNTER]: { name: 'hunters', title: 'Hunters', tone: 'hunter' },
-  [Team.RUNNER]: { name: 'runners', title: 'Runners', tone: 'runner' },
-};
+const TEAM = {
+  [Team.HUNTER]: { title: 'team.hunters', tone: 'hunter' },
+  [Team.RUNNER]: { title: 'team.runners', tone: 'runner' },
+} as const satisfies Record<Team, { title: string; tone: TextTone }>;
 
-const ELIMINATED_FOR: Record<EliminationReason, string> = {
-  WRONG_CODES: 'too many wrong codes',
-  LEFT_AREA: 'left the play area',
-  LEFT_MATCH: 'left the match',
-};
+/** Why a player is out, as a line under their name (`results.out.<reason>`). */
+const outReason = (reason: EliminationReason) =>
+  i18n.t(`results.out.${reason}`);
 
 /**
  * The end of the match: who won, and what happened to each player. A player
@@ -54,6 +54,7 @@ const ELIMINATED_FOR: Record<EliminationReason, string> = {
  * result until the match ends; then this screen shows the whole of it.
  */
 export function ResultsScreen() {
+  const { t } = useTranslation();
   const userId = useCurrentUser().user.id;
   const match = useLoadedMatch();
   const router = useRouter();
@@ -64,7 +65,7 @@ export function ResultsScreen() {
     setCurrentMatch(null);
     goHome(router);
   };
-  const footer = <Button title="Back to home" onPress={backHome} />;
+  const footer = <Button title={t('match.backHome')} onPress={backHome} />;
 
   if (match.status !== MatchStatus.FINISHED) {
     const me = match.players.find((p) => p.userId === userId);
@@ -73,14 +74,14 @@ export function ResultsScreen() {
       <Screen scroll edges={['top', 'bottom']}>
         <Card>
           <AppText variant="title" tone="danger" center>
-            {"You're out"}
+            {t('results.youreOut')}
           </AppText>
           <AppText center tone="muted">
             {me ? myOutcome(match, me) : ''}
           </AppText>
         </Card>
         <AppText center tone="muted">
-          {"The match is still going. You'll see who won here when it ends."}
+          {t('results.stillGoing')}
         </AppText>
         {/* Out of the game, but still the one who can call it off. */}
         {match.hostId === userId ? (
@@ -106,14 +107,14 @@ export function ResultsScreen() {
         <Stats>
           <Stat
             center
-            label="Played"
-            accessibilityLabel="Time played"
+            label={t('results.stats.played')}
+            accessibilityLabel={t('results.stats.playedLabel')}
             value={clock(huntSeconds(match, match.endedAt) ?? 0)}
           />
           <Stat
             center
-            label="Caught"
-            accessibilityLabel="Runners caught"
+            label={t('results.stats.caught')}
+            accessibilityLabel={t('results.stats.caughtLabel')}
             value={
               <>
                 {runners.filter((p) => p.caughtBy).length}
@@ -125,8 +126,8 @@ export function ResultsScreen() {
           />
           <Stat
             center
-            label="Pings"
-            accessibilityLabel="Pings sent"
+            label={t('results.stats.pings')}
+            accessibilityLabel={t('results.stats.pingsLabel')}
             value={String(pingsSent(match))}
           />
         </Stats>
@@ -140,7 +141,7 @@ export function ResultsScreen() {
               tone={TEAM[team].tone}
               style={styles.eyebrow}
             >
-              {TEAM[team].title}
+              {t(TEAM[team].title)}
             </AppText>
             {players.map((player) => {
               const line = story(match, player);
@@ -170,6 +171,7 @@ export function ResultsScreen() {
 /** The top card: the trophy (or a flag if nobody won), who won and why, and my own match in a line. */
 function Verdict({ match, me }: { match: MatchDto; me?: PlayerDto }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const result = headline(match);
   const winner = match.winnerTeam;
   const myLine = me ? myStory(match, me) : null;
@@ -190,17 +192,20 @@ function Verdict({ match, me }: { match: MatchDto; me?: PlayerDto }) {
       </View>
       <AppText accessibilityRole="header" center style={styles.headline}>
         {winner ? (
-          <>
-            <AppText
-              style={[
-                styles.headline,
-                { color: winner === Team.HUNTER ? c.hunter : c.runner },
-              ]}
-            >
-              {TEAM[winner].title}
-            </AppText>
-            {' win'}
-          </>
+          <Trans
+            i18nKey="results.teamWins"
+            values={{ team: t(TEAM[winner].title) }}
+            components={{
+              team: (
+                <AppText
+                  style={[
+                    styles.headline,
+                    { color: winner === Team.HUNTER ? c.hunter : c.runner },
+                  ]}
+                />
+              ),
+            }}
+          />
         ) : (
           result.title
         )}
@@ -227,27 +232,34 @@ function headline(match: MatchDto): { title: string; why: string } {
   const winner = match.winnerTeam;
   if (!winner) {
     return {
-      title: 'Match ended',
-      why: 'The host ended it early. Nobody wins.',
+      title: i18n.t('results.ended'),
+      why: i18n.t('results.why.endedEarly'),
     };
   }
-  return { title: `${TEAM[winner].title} win`, why: whyItEnded(match, winner) };
+  return {
+    title: i18n.t('results.teamWins', { team: i18n.t(TEAM[winner].title) }),
+    why: whyItEnded(match, winner),
+  };
 }
 
 function whyItEnded(match: MatchDto, winner: Team): string {
   const hunt = huntTime(match, match.endedAt);
-  const after = hunt ? ` after ${hunt} of hunt` : '';
+  // With "_after" when we know how long the hunt lasted.
+  const after = (key: 'allCaught' | 'noRunners' | 'noHunters') =>
+    hunt
+      ? i18n.t(`results.why.${key}After`, { time: hunt })
+      : i18n.t(`results.why.${key}`);
   if (winner === Team.HUNTER) {
     const allCaught = startedAsRunners(match).every((p) => p.caughtBy);
-    return allCaught
-      ? `Every runner was caught${after}.`
-      : `No runner is left in the game${after}.`;
+    return after(allCaught ? 'allCaught' : 'noRunners');
   }
   const huntersLeft = playersOfTeam(match, Team.HUNTER).some(
     (p) => p.status === PlayerStatus.ALIVE,
   );
-  if (!huntersLeft) return `No hunter is left in the game${after}.`;
-  return `Time ran out with ${countOf(aliveRunners(match).length, 'runner')} still free.`;
+  if (!huntersLeft) return after('noHunters');
+  return i18n.t('results.why.timeRanOut', {
+    count: aliveRunners(match).length,
+  });
 }
 
 /** The hunters from the start: most catches first; with the same, anyone still in the game goes first. */
@@ -276,7 +288,7 @@ function runnersInOrder(match: MatchDto): PlayerDto[] {
   );
 }
 
-const catchesText = (n: number) => `${n} ${n === 1 ? 'catch' : 'catches'}`;
+const catchesText = (count: number) => i18n.t('results.catches', { count });
 
 /** Under each player: "Survived the hunt", "Caught at 12:30 by hal · 1 catch", "Left the match"… */
 function story(
@@ -285,16 +297,19 @@ function story(
 ): { text: string; tone: TextTone } {
   if (player.eliminatedReason) {
     // The "Out" badge is already next to the name.
-    const reason = ELIMINATED_FOR[player.eliminatedReason];
-    return {
-      text: reason.charAt(0).toUpperCase() + reason.slice(1),
-      tone: 'muted',
-    };
+    return { text: outReason(player.eliminatedReason), tone: 'muted' };
   }
   const catches = catchesBy(match, player.userId);
   if (player.caughtBy) {
     const seconds = huntSeconds(match, player.caughtAt);
-    const caught = `Caught${seconds === null ? '' : ` at ${clock(seconds)}`} by ${playerName(match, player.caughtBy)}`;
+    const by = playerName(match, player.caughtBy);
+    const caught =
+      seconds === null
+        ? i18n.t('results.story.caughtBy', { name: by })
+        : i18n.t('results.story.caughtAtBy', {
+            time: clock(seconds),
+            name: by,
+          });
     return {
       text: catches > 0 ? `${caught} · ${catchesText(catches)}` : caught,
       tone: 'muted',
@@ -302,11 +317,12 @@ function story(
   }
   if (player.team === Team.RUNNER) {
     return match.winnerTeam
-      ? { text: 'Survived the hunt', tone: 'runner' }
-      : { text: 'Still free', tone: 'muted' };
+      ? { text: i18n.t('results.story.survived'), tone: 'runner' }
+      : { text: i18n.t('results.story.stillFree'), tone: 'muted' };
   }
   return {
-    text: catches > 0 ? catchesText(catches) : 'No catches',
+    text:
+      catches > 0 ? catchesText(catches) : i18n.t('results.story.noCatches'),
     tone: 'muted',
   };
 }
@@ -314,37 +330,38 @@ function story(
 /** My own match in one line, whatever the team result. */
 function myStory(match: MatchDto, me: PlayerDto): string {
   if (me.eliminatedReason) {
-    return `You were out: ${ELIMINATED_FOR[me.eliminatedReason]}.`;
+    return i18n.t(`results.mine.out.${me.eliminatedReason}`);
   }
   const catches = catchesBy(match, me.userId);
-  const caughtRunners = countOf(catches, 'runner');
   if (me.caughtBy) {
     const hunt = huntTime(match, me.caughtAt);
-    const caught = `${playerName(match, me.caughtBy)} caught you${hunt ? ` after ${hunt}` : ''}`;
+    const name = playerName(match, me.caughtBy);
+    const caught = hunt
+      ? i18n.t('results.mine.caughtAfter', { name, time: hunt })
+      : i18n.t('results.mine.caught', { name });
     return catches > 0
-      ? `${caught}; then you caught ${caughtRunners}.`
+      ? i18n.t('results.mine.caughtThenCaught', { caught, count: catches })
       : `${caught}.`;
   }
   if (me.team === Team.RUNNER) {
     return match.winnerTeam
-      ? 'You stayed free until the end.'
-      : 'You were still free.';
+      ? i18n.t('results.mine.stayedFree')
+      : i18n.t('results.mine.stillFree');
   }
   return catches > 0
-    ? `You caught ${caughtRunners}.`
-    : "You didn't catch anyone.";
+    ? i18n.t('results.mine.youCaught', { count: catches })
+    : i18n.t('results.mine.noCatches');
 }
 
 /** Why I'm out, and how long I lasted in the hunt. */
 function myOutcome(match: MatchDto, me: PlayerDto): string {
-  const why = {
-    [EliminationReason.WRONG_CODES]: 'Too many wrong codes',
-    [EliminationReason.LEFT_AREA]:
-      'You left the play area and didn’t come back in time',
-    [EliminationReason.LEFT_MATCH]: 'You left the match',
-  }[me.eliminatedReason ?? EliminationReason.LEFT_AREA];
+  const why = i18n.t(
+    `results.outcome.${me.eliminatedReason ?? EliminationReason.LEFT_AREA}`,
+  );
   const hunt = huntTime(match, me.eliminatedAt);
-  return hunt ? `${why} after ${hunt} of hunt.` : `${why}.`;
+  return hunt
+    ? i18n.t('results.outcome.after', { why, time: hunt })
+    : `${why}.`;
 }
 
 /** Seconds of hunt at `at`, or null before it began. */

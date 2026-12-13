@@ -6,10 +6,13 @@ import {
 } from '@manhunt/types';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { validationMessage } from '@/i18n/messages';
 import { AppText, type ThemeColors, spacing, useThemeColors } from '@/ui';
 
 const BARS = [1, 2, 3, 4] as const;
-const LABELS = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'] as const;
+const LABELS = ['veryWeak', 'weak', 'fair', 'good', 'strong'] as const;
 
 interface Reading {
   /** Bars lit, 0 to 4. */
@@ -23,22 +26,22 @@ interface Reading {
  * the bar sign-up asks for, the line says what to change in this password;
  * the user keeps trying until it's enough.
  */
-function read(password: string, userInputs: string[]): Reading {
+function read(t: TFunction, password: string, userInputs: string[]): Reading {
   if (!password) {
     return {
       bars: 0,
       color: 'border',
-      text: 'Use a few words, or a mix that is hard to guess',
+      text: t('password.meter.empty'),
     };
   }
   const check = checkPassword(password, userInputs);
-  const label = LABELS[check.score];
+  const label = t(`password.meter.${LABELS[check.score]}`);
   const bars = Math.max(check.score, 1);
   if (check.score < PASSWORD_MIN_SCORE) {
     return {
       bars,
       color: check.score === PASSWORD_MIN_SCORE - 1 ? 'warning' : 'danger',
-      text: `${label} · ${weakPasswordMessage(check)}`,
+      text: `${label} · ${validationMessage({ message: weakPasswordMessage(check) })}`,
     };
   }
   // Strong but short is rare: sign-up still needs the minimum length.
@@ -46,10 +49,14 @@ function read(password: string, userInputs: string[]): Reading {
     return {
       bars,
       color: 'warning',
-      text: `${label} · Use at least ${PASSWORD_MIN_LENGTH} characters`,
+      text: `${label} · ${t('password.meter.tooShort', { min: PASSWORD_MIN_LENGTH })}`,
     };
   }
-  return { bars, color: 'runner', text: `${label} · You're all set` };
+  return {
+    bars,
+    color: 'runner',
+    text: `${label} · ${t('password.meter.allSet')}`,
+  };
 }
 
 /**
@@ -68,10 +75,11 @@ export function PasswordMeter({
   error?: string;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const [username, email] = userInputs;
   const { bars, color, text } = useMemo(
-    () => read(password, [username ?? '', email ?? '']),
-    [password, username, email],
+    () => read(t, password, [username ?? '', email ?? '']),
+    [t, password, username, email],
   );
 
   return (

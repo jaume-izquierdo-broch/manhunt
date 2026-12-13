@@ -11,21 +11,21 @@ import {
   spacing,
 } from '@/ui';
 import { PlayerRow } from '@/features/match/components/player-row';
-import { countOf } from '@/lib/format';
+import { useTranslation } from 'react-i18next';
 
 const TEAMS = {
   [Team.HUNTER]: {
-    title: 'Hunters',
+    title: 'team.hunters',
     icon: 'eye-outline' as IconName,
     color: 'hunter',
-    moveTo: 'Move to runners',
+    moveTo: 'lobby.moveToRunners',
     other: 'runner',
   },
   [Team.RUNNER]: {
-    title: 'Runners',
+    title: 'team.runners',
     icon: 'walk-outline' as IconName,
     color: 'runner',
-    moveTo: 'Move to hunters',
+    moveTo: 'lobby.moveToHunters',
     other: 'hunter',
   },
 } as const;
@@ -54,17 +54,18 @@ export function TeamSection({
   canSwitch = () => true,
   onKick,
 }: TeamSectionProps) {
+  const { t } = useTranslation();
   const info = TEAMS[team];
 
   return (
     <View style={styles.team}>
       <View style={styles.header}>
         <IconBadge name={info.icon} color={info.color} size={32} solid />
-        <AppText style={styles.title}>{info.title}</AppText>
+        <AppText style={styles.title}>{t(info.title)}</AppText>
         <AppText
           tone="muted"
           style={styles.count}
-          accessibilityLabel={countOf(players.length, 'player')}
+          accessibilityLabel={t('lobby.players', { count: players.length })}
         >
           {players.length}
         </AppText>
@@ -72,7 +73,7 @@ export function TeamSection({
 
       {players.length === 0 ? (
         <AppText tone="muted" style={styles.empty}>
-          Nobody yet
+          {t('lobby.nobodyYet')}
         </AppText>
       ) : null}
 
@@ -91,25 +92,27 @@ export function TeamSection({
                 <>
                   {canSwitchThis ? (
                     <Button
-                      title="Switch"
+                      title={t('lobby.switch')}
                       icon="swap-horizontal"
                       variant="secondary"
                       // The color of the team it moves them to.
                       tint={info.other}
                       compact
                       pill
-                      accessibilityLabel={`${info.moveTo}: ${player.username}`}
+                      accessibilityLabel={`${t(info.moveTo)}: ${player.username}`}
                       onPress={() => onSwitchTeam(player)}
                     />
                   ) : null}
                   {canKick ? (
                     <Button
-                      title="Kick"
+                      title={t('lobby.kick')}
                       icon="person-remove-outline"
                       variant="dangerSoft"
                       compact
                       pill
-                      accessibilityLabel={`Kick ${player.username}`}
+                      accessibilityLabel={t('lobby.kickLabel', {
+                        name: player.username,
+                      })}
                       onPress={() => onKick(player)}
                     />
                   ) : null}

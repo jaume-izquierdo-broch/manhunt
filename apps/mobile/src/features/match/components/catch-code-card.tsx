@@ -11,6 +11,7 @@ import {
   useThemeColors,
 } from '@/ui';
 import { TeamActionButton } from './team-action-button';
+import { useTranslation } from 'react-i18next';
 
 /** How long the code stays on screen once shown. */
 const SHOWN_FOR_MS = 60_000;
@@ -21,6 +22,7 @@ const SHOWN_FOR_MS = 60_000;
  */
 export function CatchCodeCard({ code }: { code: string }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -33,10 +35,10 @@ export function CatchCodeCard({ code }: { code: string }) {
     return (
       <TeamActionButton
         team={Team.RUNNER}
-        title="I've been tagged"
+        title={t('match.code.tagged')}
         icon="hand-left-outline"
         onPress={() => setShown(true)}
-        accessibilityHint="Shows your code, for the hunter who tagged you"
+        accessibilityHint={t('match.code.taggedHint')}
       />
     );
   }
@@ -45,19 +47,21 @@ export function CatchCodeCard({ code }: { code: string }) {
     <Card style={styles.card}>
       <View style={[styles.handle, { backgroundColor: c.border }]} />
       <CodeHeading
-        eyebrow="YOUR CODE"
+        eyebrow={t('match.code.eyebrow')}
         color={c.runner}
-        title="Show this number to the hunter"
+        title={t('match.code.show')}
       />
       <View
         accessible
-        accessibilityLabel={`Your catch code: ${code.split('').join(' ')}`}
+        accessibilityLabel={t('match.code.label', {
+          code: code.split('').join(' '),
+        })}
         style={styles.code}
       >
         <CodeCells code={code} length={CATCH_CODE_LENGTH} tint={c.runner} />
       </View>
       <Button
-        title="Hide"
+        title={t('match.code.hide')}
         variant="secondary"
         onPress={() => setShown(false)}
         style={styles.hide}

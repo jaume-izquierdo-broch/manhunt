@@ -1,0 +1,518 @@
+{
+  "common": {
+    "unexpectedTitle": "Etwas ist schiefgelaufen",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "back": "Zurück",
+    "ok": "OK",
+    "less": "Weniger",
+    "more": "Mehr",
+    "hidePassword": "Passwort verbergen",
+    "showPassword": "Passwort anzeigen",
+    "loading": "Wird geladen…",
+    "notNow": "Nicht jetzt",
+    "done": "Fertig"
+  },
+  "errors": {
+    "UNEXPECTED": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+    "NETWORK_ERROR": "Der Server ist nicht erreichbar. Prüf deine Verbindung.",
+    "TIMEOUT": "Der Server braucht zu lange. Versuch es noch einmal.",
+    "VALIDATION_ERROR": "Einige Angaben sind ungültig.",
+    "UNAUTHORIZED": "Deine Sitzung ist beendet. Melde dich erneut an.",
+    "FORBIDDEN": "Das darfst du nicht.",
+    "NOT_FOUND": "Nicht gefunden.",
+    "INTERNAL_ERROR": "Auf dem Server ist etwas schiefgelaufen. Versuch es noch einmal.",
+    "USERNAME_TAKEN": "Dieser Benutzername ist schon vergeben",
+    "EMAIL_TAKEN": "Mit dieser E-Mail gibt es schon ein Konto",
+    "INVALID_CREDENTIALS": "Benutzername/E-Mail oder Passwort falsch",
+    "EMAIL_NOT_VERIFIED": "Bestätige deine E-Mail, um dich anzumelden. Wir haben dir einen Code geschickt.",
+    "WRONG_VERIFICATION_CODE_one": "Falscher Code. Noch {{count}} Versuch.",
+    "WRONG_VERIFICATION_CODE_other": "Falscher Code. Noch {{count}} Versuche.",
+    "VERIFICATION_CODE_EXPIRED": "Dieser Code ist abgelaufen. Fordere einen neuen an.",
+    "RESET_TOKEN_EXPIRED": "Das Zurücksetzen ist abgelaufen. Fordere einen neuen Code an.",
+    "MATCH_NOT_FOUND": "Spiel nicht gefunden",
+    "NOT_IN_MATCH": "Du bist nicht in diesem Spiel",
+    "ALREADY_IN_MATCH": "Du bist schon in einem anderen Spiel",
+    "INVALID_MATCH_STATUS": "Das geht an diesem Punkt des Spiels nicht",
+    "LOBBY_NOT_FOUND": "Keine Lobby hat diesen Code",
+    "LOBBY_FULL": "Die Lobby ist voll",
+    "NOT_HOST": "Das kann nur der Host",
+    "HOST_CANNOT_LEAVE": "Der Host kann nicht gehen: Schließ stattdessen die Lobby",
+    "TEAMS_UNBALANCED": "Ihr braucht mindestens einen Jäger und einen Läufer",
+    "PLAYERS_NOT_READY": "Nicht alle sind beim Host: {{players}}",
+    "playerFar": "{{name}} ist {{meters}} m entfernt",
+    "playerNoLocation": "{{name}} hat keinen Standort",
+    "LOCATION_INACCURATE": "Dein Standort ist noch nicht genau genug. Warte kurz, am besten im Freien.",
+    "NOT_A_HUNTER": "Nur Jäger können fangen",
+    "NOT_HUNTING_YET_one": "Du bist gerade zu den Jägern gewechselt: Du kannst in {{count}} s fangen",
+    "NOT_HUNTING_YET_other": "Du bist gerade zu den Jägern gewechselt: Du kannst in {{count}} s fangen",
+    "NOT_ALIVE": "Du spielst dieses Spiel nicht mehr",
+    "WRONG_CATCH_CODE_one": "Falscher Code. Noch {{count}} Versuch, bevor du raus bist",
+    "WRONG_CATCH_CODE_other": "Falscher Code. Noch {{count}} Versuche, bevor du raus bist",
+    "RUNNER_ALREADY_OUT": "Dieser Spieler ist kein Läufer mehr",
+    "HUNTER_ELIMINATED": "Wieder ein falscher Code: Du bist raus aus dem Spiel"
+  },
+  "validation": {
+    "invalid": "Ungültig",
+    "tooShort": "Mindestens {{min}} Zeichen",
+    "tooLong": "Höchstens {{max}} Zeichen",
+    "usernameCharacters": "Nur Buchstaben, Zahlen und _",
+    "emailTooLong": "Die E-Mail ist zu lang",
+    "invalidEmail": "Ungültige E-Mail",
+    "acceptTerms": "Du musst die Datenschutzerklärung und die Nutzungsbedingungen akzeptieren",
+    "enterIdentifier": "Gib deinen Benutzernamen oder deine E-Mail ein",
+    "enterPassword": "Gib dein Passwort ein",
+    "enterCode": "Gib die 6 Ziffern ein",
+    "tooFewPings": "Die Jagd braucht mindestens 2 Pings",
+    "passwordsDontMatch": "Die Passwörter stimmen nicht überein"
+  },
+  "password": {
+    "warnings": {
+      "straightRow": "Tastenreihen sind leicht zu erraten. Misch es ein bisschen.",
+      "keyPattern": "Tastaturmuster sind leicht zu erraten. Mach es länger und weniger vorhersehbar.",
+      "simpleRepeat": "Wiederholte Zeichen sind leicht zu erraten. Misch andere dazu.",
+      "extendedRepeat": "Wiederholte Muster sind leicht zu erraten. Mach es abwechslungsreicher.",
+      "sequences": "Folgen wie „abc“ sind leicht zu erraten. Misch es ein bisschen.",
+      "recentYears": "Jahreszahlen sind leicht zu erraten. Versuch etwas weniger Vorhersehbares.",
+      "dates": "Daten sind leicht zu erraten. Versuch etwas weniger Vorhersehbares.",
+      "topTen": "Das benutzt jeder. Wähl etwas, das nur dir gehört.",
+      "topHundred": "Das benutzen viele. Wähl etwas Eigeneres.",
+      "common": "Das ist zu verbreitet. Wähl etwas Eigeneres.",
+      "similarToCommon": "Zu nah an einem verbreiteten Passwort. Mach es eigener.",
+      "wordByItself": "Ein einzelnes Wort ist leicht zu erraten. Füg ein paar weitere hinzu.",
+      "namesByThemselves": "Ein Name allein ist leicht zu erraten. Füg ein paar Wörter hinzu.",
+      "commonNames": "Verbreitete Namen sind leicht zu erraten. Füg ein paar Wörter hinzu.",
+      "userInputs": "Bau es nicht auf deinem Benutzernamen oder deiner E-Mail auf. Mach es eigener.",
+      "pwned": "Dieses Passwort ist im Netz geleakt. Wähl ein neues."
+    },
+    "suggestions": {
+      "l33t": "Buchstaben durch Symbole zu ersetzen (wie @ für a) hilft kaum. Füg lieber Wörter hinzu.",
+      "reverseWords": "Rückwärts geschriebene Wörter sind leicht zu erraten. Versuch andere Wörter.",
+      "allUppercase": "Misch Groß- und Kleinbuchstaben, damit es sicherer wird.",
+      "capitalization": "Schreib mehr als den ersten Buchstaben groß, damit es sicherer wird.",
+      "dates": "Lass Daten und Jahre weg, die mit dir zu tun haben.",
+      "recentYears": "Lass aktuelle Jahreszahlen weg.",
+      "associatedYears": "Lass Jahre weg, die mit dir zu tun haben.",
+      "sequences": "Lass Folgen wie „abc“ oder „123“ weg.",
+      "repeated": "Lass wiederholte Wörter und Zeichen weg.",
+      "longerKeyboardPattern": "Mach es länger und wechsle auf der Tastatur die Richtung.",
+      "anotherWord": "Mach es stärker: Füg ein paar ungewöhnliche Wörter hinzu.",
+      "useWords": "Mach es stärker: Kombiniere ein paar Wörter, die nichts miteinander zu tun haben.",
+      "noNeed": "Keine Symbole nötig: Ein paar zufällige Wörter ergeben ein starkes Passwort.",
+      "pwned": "Wenn du es woanders benutzt, ändere es dort auch."
+    },
+    "meter": {
+      "empty": "Nimm ein paar Wörter oder eine schwer zu erratende Mischung",
+      "veryWeak": "Sehr schwach",
+      "weak": "Schwach",
+      "fair": "Mittel",
+      "good": "Gut",
+      "strong": "Stark",
+      "tooShort": "Nimm mindestens {{min}} Zeichen",
+      "allSet": "Passt"
+    }
+  },
+  "auth": {
+    "sessionEnded": {
+      "title": "Sitzung beendet",
+      "message": "Du hast dich auf einem anderen Gerät angemeldet oder deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzuspielen."
+    },
+    "login": {
+      "headline1": "Jag oder werd",
+      "headline2": "gejagt",
+      "subtitle": "Melde dich an und steig wieder in die Jagd ein.",
+      "switchText": "Neu hier?",
+      "switchLink": "Konto erstellen",
+      "forgotPassword": "Passwort vergessen?",
+      "submit": "Anmelden"
+    },
+    "register": {
+      "headline1": "Mach mit bei der",
+      "headline2": "Jagd",
+      "subtitle": "Wähl einen Namen, den die anderen Spieler sehen.",
+      "switchText": "Schon ein Konto?",
+      "switchLink": "Anmelden",
+      "agree": "Ich akzeptiere die <terms>Datenschutzerklärung und Bedingungen</terms>.",
+      "agreeLabel": "Ich akzeptiere die Datenschutzerklärung und Bedingungen",
+      "submit": "Konto erstellen"
+    },
+    "fields": {
+      "identifier": "E-Mail oder Benutzername",
+      "password": "Passwort",
+      "username": "Benutzername",
+      "email": "E-Mail"
+    },
+    "verify": {
+      "submit": "Bestätigen",
+      "title1": "Prüf deine",
+      "title2": "E-Mails",
+      "subtitle": "Wir haben einen {{digits}}-stelligen Code an <strong>{{email}}</strong> geschickt. Er läuft in 10 Minuten ab.",
+      "codeLabel": "Bestätigungscode",
+      "resendIn": "Code erneut senden in <strong>{{time}}</strong>",
+      "didntGetIt": "Nichts bekommen?",
+      "sending": "Wird gesendet…",
+      "resend": "Code erneut senden",
+      "newCodeSent": "Wir haben dir einen neuen Code geschickt."
+    },
+    "forgot": {
+      "submit": "Code senden",
+      "title1": "Setz dein",
+      "title2": "Passwort zurück",
+      "subtitle": "Gib die E-Mail ein, mit der du dich registriert hast, und wir schicken dir einen {{digits}}-stelligen Code."
+    },
+    "newPassword": {
+      "updatedTitle": "Passwort geändert",
+      "updatedMessage": "Melde dich mit deinem neuen Passwort an, um weiterzuspielen.",
+      "submit": "Passwort speichern",
+      "title1": "Erstell ein neues",
+      "title2": "Passwort",
+      "subtitle": "Nimm etwas, das du noch nie benutzt hast.",
+      "password": "Neues Passwort",
+      "confirm": "Passwort bestätigen",
+      "askNewCode": "Neuen Code anfordern"
+    }
+  },
+  "howToPlay": {
+    "hide": {
+      "title": "Verstecken",
+      "summary": "Läufer bekommen einen Vorsprung",
+      "text": "Läufer bekommen einen Vorsprung, um sich irgendwo im Spielbereich zu verstecken."
+    },
+    "ping": {
+      "title": "Ping",
+      "summary": "Jäger sehen die Läufer alle paar Min.",
+      "text": "Alle paar Minuten wird den Jägern gezeigt, wo die Läufer sind. Alle sehen den Countdown."
+    },
+    "catch": {
+      "title": "Fangen",
+      "summary": "Abklatschen, Code eingeben",
+      "text": "Komm nah an einen Läufer und gib seinen Code ein, um ihn zu fangen. Er wechselt zu den Jägern."
+    },
+    "win": {
+      "title": "Gewinnen",
+      "summary": "Alle fangen oder die Zeit überstehen",
+      "text": "Die Läufer gewinnen, wenn bei Zeitablauf noch einer frei ist. Die Jäger gewinnen, wenn sie alle fangen."
+    }
+  },
+  "home": {
+    "howItWorks": "So funktioniert's",
+    "fullRules": "Alle Regeln",
+    "createFailed": "Das Spiel konnte nicht erstellt werden",
+    "hero": {
+      "eyebrow": "BEREIT ZUR JAGD",
+      "title": "JAG ODER\nWERD GEJAGT",
+      "subtitle": "Verstecken in der echten Welt, mit Live-Pings.",
+      "create": "Erstellen",
+      "createHint": "Erstellt ein Spiel und lädt deine Freunde ein",
+      "join": "Beitreten",
+      "joinHint": "Tritt einem Spiel mit dem Code des Hosts bei"
+    }
+  },
+  "rules": {
+    "title": "Alle Regeln",
+    "intro": "Jäger spüren auf. Läufer verstecken sich. Ein Spiel, ein Bereich, eine Uhr.",
+    "areaSection": "Spielbereich",
+    "areaTitle": "Bleib im Radius",
+    "areaText": "Die Grenze wird beiden Teams auf der Karte angezeigt. Wer sie verlässt, bekommt eine Strafe.",
+    "fairSection": "Fairplay",
+    "safeTitle": "Spiel sicher",
+    "safeText": "Fahrzeuge sind erlaubt, aber halte dich an die Verkehrsregeln. Kein Privatgelände, nichts Gefährliches. Brecht das Spiel ab, wenn jemand in Gefahr ist.",
+    "settings": {
+      "changeIt": "Ändern",
+      "exactSpot": "Genaue Stelle",
+      "radiusMeters": {
+        "label": "Radius",
+        "question": "Radius des Spielbereichs"
+      },
+      "hidingSeconds": {
+        "label": "Zum Verstecken",
+        "question": "Zeit zum Verstecken"
+      },
+      "pingRadiusMeters": {
+        "label": "Ping-Zone",
+        "question": "Läufer in einer Zone zeigen von"
+      },
+      "pingIntervalSeconds": {
+        "label": "Ping alle",
+        "question": "Ping an die Jäger alle"
+      },
+      "durationSeconds": {
+        "label": "Jagddauer",
+        "question": "Jagddauer"
+      }
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "logOut": "Abmelden",
+    "memberSince": "Jäger seit {{date}}",
+    "account": "Konto",
+    "preferences": "Einstellungen",
+    "language": "Sprache",
+    "about": "Info",
+    "privacy": "Datenschutzerklärung und Bedingungen",
+    "version": "Version"
+  },
+  "join": {
+    "title": "Einem Spiel beitreten",
+    "submit": "Beitreten",
+    "askHost": "Frag den Host nach dem {{length}}-stelligen Code.",
+    "paste": "Code einfügen",
+    "hint": "Der Code mischt Buchstaben und Zahlen, wie ABC234."
+  },
+  "location": {
+    "neededAlert": "Manhunt braucht deinen genauen Standort zum Spielen. Du kannst ihn in den Einstellungen aktivieren.",
+    "title": {
+      "askable": "Standort benötigt",
+      "blocked": "Standort ist aus",
+      "servicesOff": "Standort ist aus",
+      "approximate": "Genauer Standort benötigt"
+    },
+    "message": {
+      "askable": "Manhunt braucht deinen Standort zum Spielen.",
+      "blocked": "Der Standortzugriff ist für Manhunt deaktiviert. Aktiviere ihn in den Einstellungen, um zu spielen.",
+      "servicesOff": "Die Standortdienste deines Handys sind aus.",
+      "approximate": "Manhunt hat nur deinen ungefähren Standort, daher können Fänge nicht geprüft werden. Erlaube den genauen Standort."
+    },
+    "action": {
+      "askable": "Standort erlauben",
+      "blocked": "Einstellungen öffnen",
+      "servicesOff": "Einstellungen öffnen",
+      "servicesOffAndroid": "Standort einschalten",
+      "approximate": "Einstellungen öffnen",
+      "approximateAndroid": "Genauen Standort erlauben"
+    },
+    "lobbyAsk": "In der Lobby teilen alle ihren Standort, damit das Spiel rund um den Host starten kann.",
+    "matchAsk": "Ohne Standortzugriff kannst du nicht spielen."
+  },
+  "team": {
+    "hunters": "Jäger",
+    "runners": "Läufer",
+    "hunter": "Jäger",
+    "runner": "Läufer"
+  },
+  "lobby": {
+    "title": "Lobby",
+    "startFailed": "Das Spiel konnte nicht gestartet werden",
+    "close": "Lobby schließen",
+    "closeConfirm": "Alle Spieler werden entfernt.",
+    "leave": "Verlassen",
+    "leaveLabel": "Lobby verlassen",
+    "leaveConfirm": "Willst du wirklich gehen?",
+    "start": "Spiel starten",
+    "players_one": "{{count}} Spieler",
+    "players_other": "{{count}} Spieler",
+    "teamFailed": "Das Team konnte nicht gewechselt werden",
+    "kickFailed": "Der Spieler konnte nicht entfernt werden",
+    "rules": "Regeln",
+    "rulesFailed": "Die Regeln konnten nicht geändert werden",
+    "location": {
+      "ready": "Standort bereit",
+      "readyAt": "Bereit · {{distance}}",
+      "farMe": "{{distance}} entfernt · geh näher zum Host",
+      "far": "{{distance}} entfernt",
+      "waitingForHost": "Warte auf den Standort des Hosts",
+      "none": "Noch kein Standort"
+    },
+    "moveToRunners": "Zu den Läufern",
+    "moveToHunters": "Zu den Jägern",
+    "nobodyYet": "Noch niemand",
+    "switch": "Wechseln",
+    "kick": "Entfernen",
+    "kickLabel": "{{name}} entfernen",
+    "waitingForHost": "Warte, bis <host>{{name}}</host> startet",
+    "theHost": "der Host",
+    "code": {
+      "eyebrow": "LOBBY-CODE",
+      "label": "Lobby-Code",
+      "shareMessage": "Mach mit bei meinem Manhunt-Spiel! Code: {{code}}",
+      "shareHint": "Teil ihn, damit deine Freunde beitreten können.",
+      "tapToCopy": "Code {{code}}. Tippen zum Kopieren",
+      "copied": "Kopiert",
+      "copy": "Code kopieren",
+      "share": "Teilen"
+    },
+    "playersHeading": "SPIELER · {{count}}"
+  },
+  "match": {
+    "background": {
+      "title": "Spiel läuft",
+      "body": "Dein Standort wird mit dem Spiel geteilt, bis es endet."
+    },
+    "alreadyIn": {
+      "title": "Du bist schon in einem Spiel",
+      "message": "Du kannst immer nur in einem Spiel sein.",
+      "goThere": "Zu meinem Spiel"
+    },
+    "closed": {
+      "title": "Spiel geschlossen",
+      "message": "Der Host hat die Lobby geschlossen oder dich entfernt."
+    },
+    "backHome": "Zur Startseite",
+    "loading": "Spiel wird geladen…",
+    "connecting": "Verbindung zum Server…",
+    "end": {
+      "confirmTitle": "Spiel beenden?",
+      "confirmMessage": "Niemand gewinnt, und alle sehen die Ergebnisse.",
+      "button": "Spiel beenden",
+      "failed": "Das Spiel konnte nicht beendet werden"
+    },
+    "catch": {
+      "waiting": "Fangen in {{seconds}} s",
+      "button": "Läufer fangen",
+      "hint": "Gib den Code ein, den dir der abgeklatschte Läufer zeigt",
+      "typeCode": "Gib die Zahl auf seinem Bildschirm ein",
+      "eyebrow": "LÄUFER FANGEN",
+      "codeLabel": "Die {{digits}} Ziffern auf seinem Bildschirm",
+      "submit": "Fangen"
+    },
+    "code": {
+      "tagged": "Ich wurde abgeklatscht",
+      "taggedHint": "Zeigt deinen Code für den Jäger, der dich abgeklatscht hat",
+      "eyebrow": "DEIN CODE",
+      "show": "Zeig diese Zahl dem Jäger",
+      "label": "Dein Fangcode: {{code}}",
+      "hide": "Verbergen"
+    },
+    "hiding": {
+      "countdown": "Jagd beginnt in",
+      "title1": "Bleib auf",
+      "title2": "Position.",
+      "exact": "Die Läufer bekommen einen Vorsprung. Du siehst sie alle, sobald die Jagd beginnt.",
+      "zone": "Die Läufer bekommen einen Vorsprung. Du siehst, wo jeder ist, sobald die Jagd beginnt."
+    },
+    "camera": {
+      "wholeArea": "Ganzen Spielbereich zeigen",
+      "me": "Auf mich zentrieren"
+    },
+    "phase": {
+      "hiding": "Verstecken",
+      "live": "Live"
+    },
+    "hud": {
+      "countdown": "Countdown",
+      "progress": "Fortschritt der Phase",
+      "huntersIn": "Jäger in",
+      "nextPing": "Nächster Ping",
+      "freeRunners": "Freie Läufer",
+      "noneLeft": "Keiner mehr",
+      "timeLeft": "Restzeit"
+    },
+    "map": "Spielkarte",
+    "leave": {
+      "confirmTitle": "Spiel verlassen?",
+      "confirmMessage": "Du bist dann raus und kannst einem anderen Spiel beitreten.",
+      "button": "Spiel verlassen",
+      "failed": "Das Spiel konnte nicht verlassen werden"
+    },
+    "menu": {
+      "label": "Spielmenü",
+      "close": "Menü schließen"
+    },
+    "badge": {
+      "host": "HOST",
+      "you": "DU",
+      "out": "RAUS"
+    },
+    "someone": "Jemand",
+    "playerLabel": "Spieler {{name}}",
+    "marker": {
+      "teammate": "Teamkollege",
+      "lastPing": "Letzter Ping",
+      "outside": "Außerhalb des Spielbereichs"
+    },
+    "notice": {
+      "connection": {
+        "title": "Verbindung verloren",
+        "detail": "Verbinde neu… Deine Position wird weiter geteilt."
+      },
+      "outside": {
+        "title": "Zurück in den Spielbereich",
+        "detailSeen": "Komm zurück, sonst bist du raus. Das andere Team sieht dich.",
+        "detail": "Komm zurück, sonst bist du raus."
+      },
+      "ping": {
+        "title": "Neuer Ping",
+        "zone": "Die Zonen der Läufer wurden aktualisiert",
+        "exact": "Die Positionen der Läufer wurden aktualisiert"
+      },
+      "spotted": {
+        "title": "Ping gesendet",
+        "zone": "Die Jäger sehen jetzt deine Zone",
+        "exact": "Die Jäger sehen jetzt deine Position"
+      },
+      "out": {
+        "you": "Du bist raus",
+        "other": "{{name}} ist raus"
+      },
+      "caught": {
+        "you": "Du wurdest gefangen",
+        "other": "{{name}} wurde gefangen",
+        "youDetail": "{{name}} hat dich erwischt. Du bist jetzt Jäger. Hilf, die anderen zu fangen.",
+        "byMe": "Du hast {{name}} gefangen – jetzt im Jäger-Team.",
+        "otherDetail": "Erwischt von {{name}} – jetzt im Jäger-Team."
+      }
+    }
+  },
+  "results": {
+    "youreOut": "Du bist raus",
+    "stillGoing": "Das Spiel läuft noch. Wer gewonnen hat, siehst du hier, wenn es endet.",
+    "stats": {
+      "played": "Gespielt",
+      "playedLabel": "Gespielte Zeit",
+      "caught": "Gefangen",
+      "caughtLabel": "Gefangene Läufer",
+      "pings": "Pings",
+      "pingsLabel": "Gesendete Pings"
+    },
+    "teamWins": "Die <team>{{team}}</team> gewinnen",
+    "ended": "Spiel beendet",
+    "why": {
+      "endedEarly": "Der Host hat es früher beendet. Niemand gewinnt.",
+      "allCaught": "Alle Läufer wurden gefangen.",
+      "allCaughtAfter": "Alle Läufer wurden nach {{time}} Jagd gefangen.",
+      "noRunners": "Kein Läufer ist mehr im Spiel.",
+      "noRunnersAfter": "Nach {{time}} Jagd ist kein Läufer mehr im Spiel.",
+      "noHunters": "Kein Jäger ist mehr im Spiel.",
+      "noHuntersAfter": "Nach {{time}} Jagd ist kein Jäger mehr im Spiel.",
+      "timeRanOut_one": "Die Zeit ist abgelaufen, {{count}} Läufer ist noch frei.",
+      "timeRanOut_other": "Die Zeit ist abgelaufen, {{count}} Läufer sind noch frei."
+    },
+    "catches_one": "{{count}} Fang",
+    "catches_other": "{{count}} Fänge",
+    "out": {
+      "WRONG_CODES": "Zu viele falsche Codes",
+      "LEFT_AREA": "Hat den Spielbereich verlassen",
+      "LEFT_MATCH": "Hat das Spiel verlassen"
+    },
+    "story": {
+      "caughtBy": "Gefangen von {{name}}",
+      "caughtAtBy": "Gefangen bei {{time}} von {{name}}",
+      "survived": "Hat die Jagd überstanden",
+      "stillFree": "Noch frei",
+      "noCatches": "Keine Fänge"
+    },
+    "mine": {
+      "out": {
+        "WRONG_CODES": "Du warst raus: zu viele falsche Codes.",
+        "LEFT_AREA": "Du warst raus: Du hast den Spielbereich verlassen.",
+        "LEFT_MATCH": "Du warst raus: Du hast das Spiel verlassen."
+      },
+      "caught": "{{name}} hat dich gefangen",
+      "caughtAfter": "{{name}} hat dich nach {{time}} gefangen",
+      "caughtThenCaught_one": "{{caught}}; danach hast du {{count}} Läufer gefangen.",
+      "caughtThenCaught_other": "{{caught}}; danach hast du {{count}} Läufer gefangen.",
+      "stayedFree": "Du bist bis zum Ende frei geblieben.",
+      "stillFree": "Du warst noch frei.",
+      "youCaught_one": "Du hast {{count}} Läufer gefangen.",
+      "youCaught_other": "Du hast {{count}} Läufer gefangen.",
+      "noCatches": "Du hast niemanden gefangen."
+    },
+    "outcome": {
+      "WRONG_CODES": "Zu viele falsche Codes",
+      "LEFT_AREA": "Du hast den Spielbereich verlassen und bist nicht rechtzeitig zurückgekommen",
+      "LEFT_MATCH": "Du hast das Spiel verlassen",
+      "after": "{{why}}, nach {{time}} Jagd."
+    }
+  }
+}

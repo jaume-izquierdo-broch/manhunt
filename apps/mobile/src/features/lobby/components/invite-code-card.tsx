@@ -4,10 +4,12 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
 import { AppText, Button, Card, radius, spacing } from '@/ui';
 import { CodeCells } from './code-cells';
+import { useTranslation } from 'react-i18next';
 
 const COPIED_FOR_MS = 2_000;
 
 export function InviteCodeCard({ code }: { code: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -23,27 +25,27 @@ export function InviteCodeCard({ code }: { code: string }) {
   };
 
   const share = () =>
-    Share.share({ message: `Join my Manhunt match! Code: ${code}` });
+    Share.share({ message: t('lobby.code.shareMessage', { code }) });
 
   return (
     <Card style={styles.card}>
       <View style={styles.heading}>
         <AppText variant="eyebrow" tone="muted">
-          LOBBY CODE
+          {t('lobby.code.eyebrow')}
         </AppText>
-        <AppText tone="muted">Share it so your friends can join.</AppText>
+        <AppText tone="muted">{t('lobby.code.shareHint')}</AppText>
       </View>
       <Pressable
         onPress={() => void copy()}
         accessibilityRole="button"
-        accessibilityLabel={`Code ${code}. Tap to copy`}
+        accessibilityLabel={t('lobby.code.tapToCopy', { code })}
       >
         <CodeCells code={code} />
       </Pressable>
 
       <View style={styles.actions}>
         <Button
-          title={copied ? 'Copied' : 'Copy code'}
+          title={copied ? t('lobby.code.copied') : t('lobby.code.copy')}
           icon={copied ? 'checkmark' : 'copy-outline'}
           variant="secondary"
           compact
@@ -51,7 +53,7 @@ export function InviteCodeCard({ code }: { code: string }) {
           style={styles.action}
         />
         <Button
-          title="Share"
+          title={t('lobby.code.share')}
           icon="share-outline"
           variant="secondary"
           compact

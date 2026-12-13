@@ -2,6 +2,7 @@ import { ErrorCode } from '@manhunt/types';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { type FieldErrors, validateForm } from './forms';
+import { validationMessage } from '@/i18n/messages';
 import { ApiError, errorMessage } from './http/api-error';
 
 export interface UseFormOptions<V, S extends z.ZodType> {
@@ -74,13 +75,18 @@ function validationDetails<V>(error: ApiError): FieldErrors<V> | null {
     return null;
   }
   const errors: Record<string, string> = {};
-  for (const d of error.details as { path?: unknown; message?: unknown }[]) {
+  for (const d of error.details as {
+    path?: unknown;
+    message?: unknown;
+    minimum?: unknown;
+    maximum?: unknown;
+  }[]) {
     if (
       typeof d.path === 'string' &&
       typeof d.message === 'string' &&
       !errors[d.path]
     ) {
-      errors[d.path] = d.message;
+      errors[d.path] = validationMessage({ ...d, message: d.message });
     }
   }
   return Object.keys(errors).length ? (errors as FieldErrors<V>) : null;

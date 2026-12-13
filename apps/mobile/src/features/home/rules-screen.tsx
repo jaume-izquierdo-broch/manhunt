@@ -12,48 +12,50 @@ import {
   spacing,
 } from '@/ui';
 import { HOW_TO_PLAY } from './how-to-play';
+import { useTranslation } from 'react-i18next';
 
 /** Every step of a match explained in full, plus the area and safety rules. */
 export function RulesScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   return (
     <Screen scroll edges={['top', 'bottom']}>
-      <PageHeader title="Full rules" onBack={() => router.back()} />
+      <PageHeader title={t('rules.title')} onBack={() => router.back()} />
 
       <AppText tone="muted" style={styles.intro}>
-        Hunters track. Runners hide. One match, one area, one clock.
+        {t('rules.intro')}
       </AppText>
 
       <ListSection>
         {HOW_TO_PLAY.map((step, i) => (
           <Rule
-            key={step.title}
+            key={step.id}
             icon={step.icon}
             color={step.color}
             iconColor={step.iconColor}
-            title={step.title}
-            text={step.text}
+            title={t(`howToPlay.${step.id}.title`)}
+            text={t(`howToPlay.${step.id}.text`)}
             number={String(i + 1).padStart(2, '0')}
           />
         ))}
       </ListSection>
 
-      <ListSection title="Play area">
+      <ListSection title={t('rules.areaSection')}>
         <Rule
           icon="radio-button-on-outline"
           color="area"
-          title="Stay inside the radius"
-          text="The limit is shown on the map for both teams. Leaving it counts as a penalty."
+          title={t('rules.areaTitle')}
+          text={t('rules.areaText')}
         />
       </ListSection>
 
-      <ListSection title="Fair play">
+      <ListSection title={t('rules.fairSection')}>
         <Rule
           icon="shield-outline"
           color="surfaceAlt"
           iconColor="text"
-          title="Play safe"
-          text="Vehicles are allowed, but follow the traffic rules. No private property, nothing unsafe. Stop the game if anyone is in danger."
+          title={t('rules.safeTitle')}
+          text={t('rules.safeText')}
         />
       </ListSection>
     </Screen>

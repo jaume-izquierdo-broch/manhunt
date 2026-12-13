@@ -1,4 +1,5 @@
 import { Platform, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { LocationAccess } from '@/lib/location/device-location';
 import { NoticeCard } from '@/features/match/components/notice-card';
 import { Banner, type BannerTone, Button, spacing } from '@/ui';
@@ -9,33 +10,14 @@ import {
 
 const android = Platform.OS === 'android';
 
-const COPY: Record<
-  Exclude<LocationAccess, 'granted'>,
-  { title: string; message: string; action: string }
-> = {
-  askable: {
-    title: 'Location needed',
-    message: 'Manhunt needs your location to play.',
-    action: 'Allow location',
-  },
-  blocked: {
-    title: 'Location is off',
-    message:
-      'Location access is turned off for Manhunt. Turn it on in Settings to play.',
-    action: 'Open settings',
-  },
-  servicesOff: {
-    title: 'Location is off',
-    message: "Your phone's location is turned off.",
-    action: android ? 'Turn on location' : 'Open settings',
-  },
-  approximate: {
-    title: 'Precise location needed',
-    message:
-      'Manhunt only has your approximate location, so catches can’t be checked. Allow precise location.',
-    action: android ? 'Allow precise location' : 'Open settings',
-  },
-};
+/** Each case's texts are under `location.<title|message|action>.<access>`. */
+type MissingAccess = Exclude<LocationAccess, 'granted'>;
+
+/** The button's text: Android can fix some cases from the app. */
+const actionKey = (access: MissingAccess) =>
+  android && (access === 'servicesOff' || access === 'approximate')
+    ? (`location.action.${access}Android` as const)
+    : (`location.action.${access}` as const);
 
 interface LocationAccessNoticeProps {
   tone?: BannerTone;
@@ -51,11 +33,16 @@ export function LocationAccessNotice({
   askMessage,
   card = false,
 }: LocationAccessNoticeProps) {
+  const { t } = useTranslation();
   const access = useLocationAccess();
   const fix = useLocationAccessStore((s) => s.fix);
   if (access === null || access === 'granted') return null;
 
-  const copy = COPY[access];
+  const copy = {
+    title: t(`location.title.${access}`),
+    message: t(`location.message.${access}`),
+    action: t(actionKey(access)),
+  };
   const message =
     access === 'askable' && askMessage ? askMessage : copy.message;
 

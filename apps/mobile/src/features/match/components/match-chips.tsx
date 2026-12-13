@@ -7,22 +7,26 @@ import {
   type ThemeColors,
   useThemeColors,
 } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 type Color = keyof ThemeColors;
 
-const ROLES: Record<Team, { label: string; color: Color }> = {
-  [Team.HUNTER]: { label: 'Hunter', color: 'hunter' },
-  [Team.RUNNER]: { label: 'Runner', color: 'runner' },
-};
+const ROLES = {
+  [Team.HUNTER]: { label: 'team.hunter', color: 'hunter' },
+  [Team.RUNNER]: { label: 'team.runner', color: 'runner' },
+} as const satisfies Record<Team, { label: string; color: Color }>;
 
 /**
  * The phase looks the same for both roles: neutral while hiding, red (like
  * "live") during the hunt. Team colors are only for the role.
  */
 const PHASES = {
-  HIDING: { label: 'Hiding', color: 'textMuted', dot: 'text' },
-  LIVE: { label: 'Live', color: 'primary', dot: 'primary' },
-} satisfies Record<string, { label: string; color: Color; dot: Color }>;
+  HIDING: { label: 'match.phase.hiding', color: 'textMuted', dot: 'text' },
+  LIVE: { label: 'match.phase.live', color: 'primary', dot: 'primary' },
+} as const satisfies Record<
+  string,
+  { label: string; color: Color; dot: Color }
+>;
 
 export type Phase = keyof typeof PHASES;
 
@@ -56,16 +60,20 @@ function Chip({
 
 /** "● HUNTER" / "● RUNNER", in the team's color. */
 export function RoleChip({ team }: { team: Team }) {
+  const { t } = useTranslation();
   const role = ROLES[team];
-  return <Chip label={role.label} color={role.color} dot={role.color} tint />;
+  return (
+    <Chip label={t(role.label)} color={role.color} dot={role.color} tint />
+  );
 }
 
 /** "● HIDING" (neutral) / "● LIVE" (red). */
 export function PhaseChip({ phase }: { phase: Phase }) {
+  const { t } = useTranslation();
   const look = PHASES[phase];
   return (
     <Chip
-      label={look.label}
+      label={t(look.label)}
       color={look.color}
       dot={look.dot}
       tint={phase === 'LIVE'}

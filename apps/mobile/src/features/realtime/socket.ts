@@ -24,6 +24,7 @@ export class GameActionError extends Error {
   constructor(
     readonly code: string,
     message: string,
+    readonly details?: unknown,
   ) {
     super(message);
     this.name = 'GameActionError';
@@ -56,12 +57,15 @@ export async function emitWithAck<E extends ClientEvent>(
       payload,
     );
   } catch {
-    throw new GameActionError(
-      'TIMEOUT',
-      'The server is not responding. Try again.',
-    );
+    // Worded from its code, like any error (see `errorMessage`).
+    throw new GameActionError('TIMEOUT', 'The server is not responding');
   }
-  if (!ack.ok) throw new GameActionError(ack.error.code, ack.error.message);
+  if (!ack.ok)
+    throw new GameActionError(
+      ack.error.code,
+      ack.error.message,
+      ack.error.details,
+    );
   return ack.data;
 }
 

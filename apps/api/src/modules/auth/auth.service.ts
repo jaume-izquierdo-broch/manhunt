@@ -11,6 +11,7 @@ import {
   type LoginInput,
   type RegisterInput,
   type ResendCodeInput,
+  type UpdateMeInput,
   TERMS_VERSION,
   type UserDto,
   type VerificationPending,
@@ -50,6 +51,7 @@ export class AuthService {
       email: input.email,
       passwordHash: await hashPassword(input.password),
       termsVersion: TERMS_VERSION,
+      language: input.language,
     });
     if (!result.ok) {
       throw result.conflict === 'email'
@@ -107,6 +109,13 @@ export class AuthService {
 
   async me(userId: string): Promise<UserDto> {
     const user = await this.users.findById(userId);
+    if (!user) throw AuthErrors.unauthorized('This user no longer exists');
+    return toUserDto(user);
+  }
+
+  /** The app tells which language it's in, for the emails. */
+  async updateMe(userId: string, input: UpdateMeInput): Promise<UserDto> {
+    const user = await this.users.setLanguage(userId, input.language);
     if (!user) throw AuthErrors.unauthorized('This user no longer exists');
     return toUserDto(user);
   }
@@ -179,7 +188,7 @@ export class AuthService {
   ): Promise<VerificationPending> {
     const issued = await this.codes.issue(user.id, purpose);
     if (issued.sent) {
-      await this.sender.send(user.email, issued.code, purpose);
+      await this.sender.send(user.email, issued.code, purpose, user.language);
     }
     return { email: user.email, resendAfterSeconds: issued.resendAfterSeconds };
   }

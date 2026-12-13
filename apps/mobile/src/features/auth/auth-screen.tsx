@@ -20,6 +20,7 @@ import { LoginForm } from './components/login-form';
 import { RegisterForm } from './components/register-form';
 import { pendingVerification } from '@/lib/http/api-error';
 import { useSession } from './session.store';
+import { useTranslation } from 'react-i18next';
 
 export type AuthMode = 'login' | 'register';
 
@@ -36,22 +37,8 @@ function goToVerify(router: Router, pending: VerificationPending) {
   });
 }
 
-const COPY = {
-  login: {
-    headline: ['Hunt or be', 'hunted'],
-    subtitle: 'Log in to jump back into the chase.',
-    switchText: 'New here?',
-    switchLink: 'Create account',
-    switchHref: '/register',
-  },
-  register: {
-    headline: ['Join the', 'hunt'],
-    subtitle: 'Pick a name other players will see.',
-    switchText: 'Already have an account?',
-    switchLink: 'Log in',
-    switchHref: '/login',
-  },
-} as const;
+/** Where the line under the button goes; the texts are under `auth.<mode>`. */
+const SWITCH_HREF = { login: '/register', register: '/login' } as const;
 
 /**
  * The radar behind both screens, in the same place: switching between them
@@ -78,7 +65,14 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const logIn = useSession((s) => s.logIn);
   const register = useSession((s) => s.register);
-  const copy = COPY[mode];
+  const { t } = useTranslation();
+  const copy = {
+    headline: [t(`auth.${mode}.headline1`), t(`auth.${mode}.headline2`)],
+    subtitle: t(`auth.${mode}.subtitle`),
+    switchText: t(`auth.${mode}.switchText`),
+    switchLink: t(`auth.${mode}.switchLink`),
+    switchHref: SWITCH_HREF[mode],
+  };
   const { y, ...radar } = RADAR;
 
   // Login and sign-up are side by side, not one inside the other: nothing is
@@ -135,10 +129,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             <View style={styles.intro}>
               <View accessible accessibilityRole="header">
                 <AppText variant="display">
-                  {copy.headline[0].toUpperCase()}
+                  {copy.headline[0]?.toUpperCase()}
                 </AppText>
                 <AppText variant="display" tone="primary">
-                  {copy.headline[1].toUpperCase()}
+                  {copy.headline[1]?.toUpperCase()}
                 </AppText>
               </View>
               <AppText tone="muted" style={styles.subtitle}>

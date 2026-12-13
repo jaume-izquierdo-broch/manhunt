@@ -19,7 +19,7 @@ import { create } from 'zustand';
 import { haptics } from '@/lib/haptics';
 import type { DevicePosition } from '@/lib/location/device-location';
 import { useRealtime } from '@/features/realtime/realtime.store';
-import { emitWithAck } from '@/features/realtime/socket';
+import { emitWithAck, GameActionError } from '@/features/realtime/socket';
 import { clockOffsetMs } from './rules/time';
 
 /**
@@ -247,7 +247,9 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
 
 function connectedSocket() {
   const { socket } = useRealtime.getState();
-  if (!socket?.connected) throw new Error('Not connected to the server');
+  if (!socket?.connected) {
+    throw new GameActionError('NETWORK_ERROR', 'Not connected to the server');
+  }
   return socket;
 }
 

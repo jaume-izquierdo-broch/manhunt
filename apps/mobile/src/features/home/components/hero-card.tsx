@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, spacing, useThemeColors } from '@/ui';
 import { Radar } from './radar';
+import { useTranslation } from 'react-i18next';
 
 /** The top of the home screen without an open match: the pitch and the two ways in. */
 export function HeroCard({
@@ -13,6 +14,7 @@ export function HeroCard({
   onJoin: () => void;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   return (
     <View
       style={[
@@ -22,28 +24,28 @@ export function HeroCard({
     >
       <Radar style={styles.radar} />
       <AppText variant="eyebrow" tone="muted">
-        READY TO HUNT
+        {t('home.hero.eyebrow')}
       </AppText>
       <AppText variant="display" accessibilityRole="header">
-        {'HUNT OR\nBE HUNTED'}
+        {t('home.hero.title')}
       </AppText>
-      <AppText tone="muted">Real-world hide & seek with live pings.</AppText>
+      <AppText tone="muted">{t('home.hero.subtitle')}</AppText>
       <View style={styles.actions}>
         <Button
-          title="Create"
+          title={t('home.hero.create')}
           icon="add"
-          accessibilityHint="Creates a match and invites your friends"
+          accessibilityHint={t('home.hero.createHint')}
           loading={creating}
           large
           onPress={onCreate}
           style={styles.action}
         />
         <Button
-          title="Join"
+          title={t('home.hero.join')}
           icon="arrow-forward"
           variant="inverse"
           large
-          accessibilityHint="Joins a match with the host's code"
+          accessibilityHint={t('home.hero.joinHint')}
           onPress={onJoin}
           style={styles.action}
         />

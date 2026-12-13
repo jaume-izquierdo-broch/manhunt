@@ -17,6 +17,7 @@ import {
   useCurrentMatch,
   useReadCurrentMatchId,
 } from '@/features/match/match.queries';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Home: the ways to start a match, plus the rules. A user with an open match
@@ -26,6 +27,7 @@ import {
 export function HomeScreen() {
   const router = useRouter();
   const c = useThemeColors();
+  const { t } = useTranslation();
   const current = useCurrentMatch();
   const openMatchId = current.data?.id;
   const create = useCreateLobby();
@@ -37,7 +39,7 @@ export function HomeScreen() {
       goToMatch(router, match.id);
     } catch (error) {
       const message = handleMatchEntryError(router, error);
-      if (message) Alert.alert('Could not create the match', message);
+      if (message) Alert.alert(t('home.createFailed'), message);
     }
   };
 
@@ -55,7 +57,7 @@ export function HomeScreen() {
 
   // Still finding out, or on the way to the open match.
   if (current.isPending || openMatchId) {
-    return <LoadingView message="Loading…" />;
+    return <LoadingView message={t('common.loading')} />;
   }
 
   return (

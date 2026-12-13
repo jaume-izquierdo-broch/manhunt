@@ -9,6 +9,7 @@ import {
 import { CodeCells } from '@/features/lobby/components/code-cells';
 import { errorMessage } from '@/lib/http/api-error';
 import { AppText, Button, Sheet, useThemeColors } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The hunter types the code the tagged runner shows them; the code says who
@@ -24,6 +25,7 @@ export function CatchCodeDialog({
   onClose: () => void;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const input = useRef<TextInputInstance>(null);
   const [code, setCode] = useState('');
   const [focused, setFocused] = useState(true);
@@ -51,8 +53,8 @@ export function CatchCodeDialog({
 
   return (
     <Sheet
-      title="Type the number on their screen"
-      eyebrow={{ label: 'CATCH A RUNNER', color: c.hunter }}
+      title={t('match.catch.typeCode')}
+      eyebrow={{ label: t('match.catch.eyebrow'), color: c.hunter }}
       onClose={onClose}
     >
       {(close) => (
@@ -75,7 +77,9 @@ export function CatchCodeDialog({
               }}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              accessibilityLabel={`The ${CATCH_CODE_LENGTH} digits on their screen`}
+              accessibilityLabel={t('match.catch.codeLabel', {
+                digits: CATCH_CODE_LENGTH,
+              })}
               keyboardType="number-pad"
               maxLength={CATCH_CODE_LENGTH}
               autoFocus
@@ -92,7 +96,7 @@ export function CatchCodeDialog({
             </AppText>
           ) : null}
           <Button
-            title="Catch"
+            title={t('match.catch.submit')}
             variant="hunter"
             loading={sending}
             disabled={!complete}

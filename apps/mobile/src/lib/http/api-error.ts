@@ -10,11 +10,12 @@ export const ClientErrorCode = {
   TIMEOUT: 'TIMEOUT',
 } as const;
 
+/** The server's own text is English, for logs: the app words errors by `code` (see `errorMessage`). */
 const UNEXPECTED_ERROR = 'Something went wrong';
 
 /**
  * A failed API call. `code` is stable (a server `ErrorCode` or a
- * `ClientErrorCode`) and `message` is ready to show to the user.
+ * `ClientErrorCode`); `errorMessage` turns it into text for the user.
  */
 export class ApiError extends Error {
   constructor(
@@ -74,8 +75,4 @@ export function pendingVerification(
     : null;
 }
 
-/** A user-facing message for any caught error. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  return UNEXPECTED_ERROR;
-}
+export { errorMessage } from '@/i18n/messages';

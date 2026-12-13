@@ -13,6 +13,7 @@ import { CodeCells } from '@/features/lobby/components/code-cells';
 import { authApi } from './auth.api';
 import { AuthStepHeader } from './components/auth-step-header';
 import { useSession } from './session.store';
+import { Trans, useTranslation } from 'react-i18next';
 
 /** `jaume@mail.com` → `j•••@mail.com`: enough to recognize it on a shared screen. */
 export function maskEmail(email: string): string {
@@ -64,6 +65,7 @@ export function VerifyEmailScreen({
   resendAfterSeconds: number;
   purpose?: CodePurpose;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const verifyEmail = useSession((s) => s.verifyEmail);
   const input = useRef<TextInputInstance>(null);
@@ -80,7 +82,7 @@ export function VerifyEmailScreen({
   const submit = async (value = code) => {
     if (verifying) return;
     if (value.length !== VERIFICATION_CODE_LENGTH) {
-      setError(`Enter the ${VERIFICATION_CODE_LENGTH} digits`);
+      setError(t('validation.enterCode'));
       return;
     }
     setVerifying(true);
@@ -134,7 +136,7 @@ export function VerifyEmailScreen({
           : await authApi.forgotPassword({ email });
       countdown.restart(pending.resendAfterSeconds);
       setCode('');
-      setNotice('We sent you a new code.');
+      setNotice(t('auth.verify.newCodeSent'));
       input.current?.focus();
     } catch (e) {
       setError(errorMessage(e));
@@ -155,7 +157,7 @@ export function VerifyEmailScreen({
       edges={['top', 'bottom']}
       footer={
         <Button
-          title="Verify"
+          title={t('auth.verify.submit')}
           large
           onPress={() => void submit()}
           loading={verifying}
@@ -164,14 +166,17 @@ export function VerifyEmailScreen({
     >
       <AuthStepHeader
         icon="mail-outline"
-        title={['Check your', 'email']}
+        title={[t('auth.verify.title1'), t('auth.verify.title2')]}
         onBack={back}
         subtitle={
-          <>
-            We sent a {VERIFICATION_CODE_LENGTH}-digit code to{' '}
-            <AppText style={styles.strong}>{maskEmail(email)}</AppText>. It
-            expires in 10 minutes.
-          </>
+          <Trans
+            i18nKey="auth.verify.subtitle"
+            values={{
+              digits: VERIFICATION_CODE_LENGTH,
+              email: maskEmail(email),
+            }}
+            components={{ strong: <AppText style={styles.strong} /> }}
+          />
         }
       />
 
@@ -189,7 +194,7 @@ export function VerifyEmailScreen({
           onChangeText={changeCode}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          accessibilityLabel="Verification code"
+          accessibilityLabel={t('auth.verify.codeLabel')}
           keyboardType="number-pad"
           // Lets the keyboard offer the code from the email (iOS) or SMS-style autofill.
           textContentType="oneTimeCode"
@@ -215,19 +220,22 @@ export function VerifyEmailScreen({
 
         {resendIn > 0 ? (
           <AppText tone="muted" style={styles.resend}>
-            Resend code in{' '}
-            <AppText style={styles.strong}>{clock(resendIn)}</AppText>
+            <Trans
+              i18nKey="auth.verify.resendIn"
+              values={{ time: clock(resendIn) }}
+              components={{ strong: <AppText style={styles.strong} /> }}
+            />
           </AppText>
         ) : (
           <AppText tone="muted" style={styles.resend}>
-            Didn&apos;t get it?{' '}
+            {t('auth.verify.didntGetIt')}{' '}
             <AppText
               tone="primary"
               accessibilityRole="button"
               onPress={resending ? undefined : () => void resend()}
               style={styles.strong}
             >
-              {resending ? 'Sending…' : 'Resend code'}
+              {resending ? t('auth.verify.sending') : t('auth.verify.resend')}
             </AppText>
           </AppText>
         )}

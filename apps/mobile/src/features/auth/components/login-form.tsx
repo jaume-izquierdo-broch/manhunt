@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, spacing, TextField } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 export interface LoginFormProps {
   onSubmit: (values: LoginInput) => Promise<void>;
@@ -18,6 +19,7 @@ export function LoginForm({
   onForgotPassword,
   footer,
 }: LoginFormProps) {
+  const { t } = useTranslation();
   const form = useForm({
     schema: loginSchema,
     initialValues: { identifier: '', password: '' },
@@ -27,7 +29,7 @@ export function LoginForm({
   return (
     <View style={styles.form}>
       <TextField
-        label="Email or username"
+        label={t('auth.fields.identifier')}
         icon="person-outline"
         value={form.values.identifier}
         onChangeText={form.setField('identifier')}
@@ -40,7 +42,7 @@ export function LoginForm({
         returnKeyType="next"
       />
       <TextField
-        label="Password"
+        label={t('auth.fields.password')}
         icon="lock-closed-outline"
         value={form.values.password}
         onChangeText={form.setField('password')}
@@ -59,7 +61,7 @@ export function LoginForm({
         style={styles.forgot}
       >
         <AppText tone="primary" style={styles.forgotText}>
-          Forgot password?
+          {t('auth.login.forgotPassword')}
         </AppText>
       </Pressable>
       {form.formError ? (
@@ -68,7 +70,7 @@ export function LoginForm({
 
       <View style={styles.spacer} />
       <Button
-        title="Log in"
+        title={t('auth.login.submit')}
         large
         onPress={form.submit}
         loading={form.submitting}

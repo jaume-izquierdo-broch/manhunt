@@ -61,7 +61,7 @@ export const matchSettingsSchema = z
       MATCH_LIMITS.minPings,
     {
       path: ['pingIntervalSeconds'],
-      message: `The hunt needs at least ${MATCH_LIMITS.minPings} pings`,
+      message: 'tooFewPings',
     },
   );
 export type MatchSettings = z.output<typeof matchSettingsSchema>;

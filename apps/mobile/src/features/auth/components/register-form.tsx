@@ -5,6 +5,8 @@ import { openLegal } from '@/features/legal/legal-link';
 import { PasswordMeter } from './password-meter';
 import { useForm } from '@/lib/use-form';
 import { AppText, Banner, Button, Checkbox, spacing, TextField } from '@/ui';
+import { Trans, useTranslation } from 'react-i18next';
+import { errorMessage } from '@/lib/http/api-error';
 
 export interface RegisterFormProps {
   onSubmit: (values: RegisterInput) => Promise<void>;
@@ -14,6 +16,7 @@ export interface RegisterFormProps {
 
 /** Sign-up: username, email, password and privacy policy acceptance. */
 export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
+  const { t } = useTranslation();
   const form = useForm({
     schema: registerSchema,
     initialValues: {
@@ -26,16 +29,16 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
     // A taken username or email is shown under its own field.
     fieldErrorsFromServer: (error) =>
       error.code === ErrorCode.USERNAME_TAKEN
-        ? { username: error.message }
+        ? { username: errorMessage(error) }
         : error.code === ErrorCode.EMAIL_TAKEN
-          ? { email: error.message }
+          ? { email: errorMessage(error) }
           : null,
   });
 
   return (
     <View style={styles.form}>
       <TextField
-        label="Username"
+        label={t('auth.fields.username')}
         icon="person-outline"
         value={form.values.username}
         onChangeText={form.setField('username')}
@@ -46,7 +49,7 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
         textContentType="username"
       />
       <TextField
-        label="Email"
+        label={t('auth.fields.email')}
         icon="mail-outline"
         value={form.values.email}
         onChangeText={form.setField('email')}
@@ -58,7 +61,7 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
         keyboardType="email-address"
       />
       <TextField
-        label="Password"
+        label={t('auth.fields.password')}
         icon="lock-closed-outline"
         value={form.values.password}
         onChangeText={form.setField('password')}
@@ -76,20 +79,21 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
       />
       <Checkbox
         label={
-          <>
-            I agree to the{' '}
-            <AppText
-              tone="primary"
-              accessibilityRole="link"
-              onPress={openLegal}
-              style={styles.link}
-            >
-              Privacy policy and terms
-            </AppText>
-            .
-          </>
+          <Trans
+            i18nKey="auth.register.agree"
+            components={{
+              terms: (
+                <AppText
+                  tone="primary"
+                  accessibilityRole="link"
+                  onPress={openLegal}
+                  style={styles.link}
+                />
+              ),
+            }}
+          />
         }
-        accessibilityLabel="I agree to the privacy policy and terms"
+        accessibilityLabel={t('auth.register.agreeLabel')}
         checked={form.values.acceptTerms}
         onChange={form.setField('acceptTerms')}
         error={form.errors.acceptTerms}
@@ -100,7 +104,7 @@ export function RegisterForm({ onSubmit, footer }: RegisterFormProps) {
 
       <View style={styles.spacer} />
       <Button
-        title="Create account"
+        title={t('auth.register.submit')}
         large
         onPress={form.submit}
         loading={form.submitting}

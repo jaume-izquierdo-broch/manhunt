@@ -21,6 +21,7 @@ export function signInAs(userId: string) {
       id: userId,
       username: userId,
       email: `${userId}@mail.com`,
+      language: 'en',
       createdAt: '2026-11-23T10:00:00.000Z',
     },
   });

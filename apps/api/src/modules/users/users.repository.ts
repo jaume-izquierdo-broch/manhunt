@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Language } from '@manhunt/types';
 import { eq, sql } from 'drizzle-orm';
 import {
   type Database,
@@ -13,6 +14,7 @@ export interface NewUser {
   email: string;
   passwordHash: string;
   termsVersion: string;
+  language: Language;
 }
 
 export type CreateUserResult =
@@ -61,6 +63,18 @@ export class UsersRepository {
         emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
       })
       .where(eq(users.id, id));
+  }
+
+  async setLanguage(
+    id: string,
+    language: Language,
+  ): Promise<UserRow | undefined> {
+    const [user] = await this.db
+      .update(users)
+      .set({ language })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
   }
 
   /** Creates the user, or reports which unique field (username or email) is taken. */

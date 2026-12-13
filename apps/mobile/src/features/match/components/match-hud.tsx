@@ -6,6 +6,7 @@ import { aliveRunners, startedAsRunners } from '../rules/players';
 import { formatCountdown, msUntil, nextPingTime } from '../rules/time';
 import { PhaseChip, RoleChip } from './match-chips';
 import { Stat, Stats } from './stats';
+import { useTranslation } from 'react-i18next';
 
 export interface MatchHudProps {
   match: MatchDto;
@@ -24,6 +25,7 @@ export interface MatchHudProps {
  */
 export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const hiding = match.status === MatchStatus.HIDING;
   const progress = phaseProgress(match, now);
 
@@ -47,7 +49,7 @@ export function MatchHud({ match, myTeam, now, action }: MatchHudProps) {
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Phase progress"
+        accessibilityLabel={t('match.hud.progress')}
         accessibilityValue={{
           min: 0,
           max: 100,
@@ -82,26 +84,32 @@ function phaseProgress(match: MatchDto, now: number): number {
 
 function HidingStats({ match, now }: { match: MatchDto; now: number }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const remaining = msUntil(match.hidingEndsAt, now);
   const countdown = remaining === null ? '--:--' : formatCountdown(remaining);
   return (
     <Stats>
       <Stat
-        label="Hunters in"
-        accessibilityLabel="Countdown"
+        label={t('match.hud.huntersIn')}
+        accessibilityLabel={t('match.hud.countdown')}
         value={countdown}
       />
       <FreeRunners match={match} />
       {/* The first ping comes the moment the hunt begins. */}
-      <Stat label="Next ping" dotColor={c.ping} value={countdown} />
+      <Stat
+        label={t('match.hud.nextPing')}
+        dotColor={c.ping}
+        value={countdown}
+      />
     </Stats>
   );
 }
 
 function FreeRunners({ match }: { match: MatchDto }) {
+  const { t } = useTranslation();
   return (
     <Stat
-      label="Free runners"
+      label={t('match.hud.freeRunners')}
       value={
         <>
           {aliveRunners(match).length}
@@ -116,19 +124,26 @@ function FreeRunners({ match }: { match: MatchDto }) {
 
 function HuntStats({ match, now }: { match: MatchDto; now: number }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const remaining = msUntil(match.endsAt, now);
   const pingAt = nextPingTime(match, now);
   const nextPing =
-    pingAt === null ? 'None left' : formatCountdown(Math.max(0, pingAt - now));
+    pingAt === null
+      ? t('match.hud.noneLeft')
+      : formatCountdown(Math.max(0, pingAt - now));
   return (
     <Stats>
       <Stat
-        label="Time left"
-        accessibilityLabel="Countdown"
+        label={t('match.hud.timeLeft')}
+        accessibilityLabel={t('match.hud.countdown')}
         value={remaining === null ? '--:--' : formatCountdown(remaining)}
       />
       <FreeRunners match={match} />
-      <Stat label="Next ping" dotColor={c.ping} value={nextPing} />
+      <Stat
+        label={t('match.hud.nextPing')}
+        dotColor={c.ping}
+        value={nextPing}
+      />
     </Stats>
   );
 }

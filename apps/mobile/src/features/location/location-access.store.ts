@@ -7,6 +7,7 @@ import {
   readLocationAccess,
   turnOnLocationServices,
 } from '@/lib/location/device-location';
+import { i18n } from '@/i18n';
 
 interface LocationAccessStore {
   access: LocationAccess | null;
@@ -121,11 +122,14 @@ export async function ensurePreciseLocation(): Promise<boolean> {
 
   if (onlySettingsCanFix(current())) {
     Alert.alert(
-      'Location needed',
-      'Manhunt needs your precise location to play. You can turn it on in Settings.',
+      i18n.t('location.title.askable'),
+      i18n.t('location.neededAlert'),
       [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Open settings', onPress: () => void Linking.openSettings() },
+        { text: i18n.t('common.notNow'), style: 'cancel' },
+        {
+          text: i18n.t('location.action.blocked'),
+          onPress: () => void Linking.openSettings(),
+        },
       ],
     );
     return false;

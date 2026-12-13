@@ -27,6 +27,7 @@ import {
 import { ensurePreciseLocation } from '@/features/location/location-access.store';
 import { CodeCells } from './components/code-cells';
 import { useJoinLobby } from './lobby.queries';
+import { useTranslation } from 'react-i18next';
 
 /** Codes only have letters and digits; anything else (spaces, dashes) is dropped. */
 const cleanCode = (text: string) =>
@@ -36,6 +37,7 @@ const cleanCode = (text: string) =>
     .slice(0, JOIN_CODE_LENGTH);
 
 export function JoinLobbyScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const join = useJoinLobby();
   const input = useRef<TextInputInstance>(null);
@@ -79,7 +81,7 @@ export function JoinLobbyScreen() {
       edges={['top', 'bottom']}
       footer={
         <Button
-          title="Join match"
+          title={t('join.submit')}
           icon="arrow-forward"
           iconAfter
           large
@@ -88,15 +90,15 @@ export function JoinLobbyScreen() {
         />
       }
     >
-      <PageHeader title="Join a match" onBack={() => router.back()} />
+      <PageHeader title={t('join.title')} onBack={() => router.back()} />
 
       <Card style={styles.card}>
         <View style={styles.heading}>
           <AppText variant="eyebrow" tone="muted">
-            LOBBY CODE
+            {t('lobby.code.eyebrow')}
           </AppText>
           <AppText tone="muted">
-            Ask the host for the {JOIN_CODE_LENGTH}-character code.
+            {t('join.askHost', { length: JOIN_CODE_LENGTH })}
           </AppText>
         </View>
 
@@ -109,7 +111,7 @@ export function JoinLobbyScreen() {
             onChangeText={changeCode}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            accessibilityLabel="Lobby code"
+            accessibilityLabel={t('lobby.code.label')}
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"
@@ -129,7 +131,7 @@ export function JoinLobbyScreen() {
         ) : null}
 
         <Button
-          title="Paste code"
+          title={t('join.paste')}
           icon="clipboard-outline"
           variant="secondary"
           onPress={() => void paste()}
@@ -140,7 +142,7 @@ export function JoinLobbyScreen() {
       <View style={styles.hint}>
         <Icon name="information-circle-outline" size={20} color="textMuted" />
         <AppText tone="muted" style={styles.hintText}>
-          The code mixes letters and numbers, like ABC234.
+          {t('join.hint')}
         </AppText>
       </View>
 

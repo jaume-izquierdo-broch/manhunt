@@ -1,8 +1,10 @@
 import { Image, StyleSheet } from 'react-native';
 import { HEADER_SIZE, HeaderButton, PageHeader } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 /** The same header as every other page, with the logo in place of the back button. */
 export function HomeHeader({ onSettings }: { onSettings: () => void }) {
+  const { t } = useTranslation();
   return (
     <PageHeader
       title="Manhunt"
@@ -16,7 +18,7 @@ export function HomeHeader({ onSettings }: { onSettings: () => void }) {
       trailing={
         <HeaderButton
           icon="options-outline"
-          label="Settings"
+          label={t('settings.title')}
           onPress={onSettings}
         />
       }

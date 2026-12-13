@@ -7,6 +7,7 @@ import type {
   LoginInput,
   RegisterInput,
   ResendCodeInput,
+  UpdateMeInput,
   UserDto,
   VerificationPending,
   VerifyEmailInput,
@@ -40,6 +41,8 @@ export const authApi = {
     api.post<void>('/auth/reset-password', input, { auth: false }),
 
   me: () => api.get<UserDto>('/auth/me'),
+
+  updateMe: (input: UpdateMeInput) => api.patch<UserDto>('/auth/me', input),
 
   logout: (token: string) =>
     api.post<void>('/auth/logout', undefined, { token, timeoutMs: 5_000 }),

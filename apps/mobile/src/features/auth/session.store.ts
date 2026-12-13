@@ -8,6 +8,7 @@ import type {
 } from '@manhunt/types';
 import { Alert } from 'react-native';
 import { create } from 'zustand';
+import { currentLanguage, i18n } from '@/i18n';
 import { configureApiAuth } from '@/lib/http/api-client';
 import { queryClient } from '@/lib/query-client';
 import { authApi } from './auth.api';
@@ -21,9 +22,13 @@ interface SessionStore {
   restore: () => Promise<void>;
   logIn: (values: LoginInput) => Promise<void>;
   /** Creates the account; the session starts once the email is verified. */
-  register: (values: RegisterInput) => Promise<VerificationPending>;
+  register: (
+    values: Omit<RegisterInput, 'language'>,
+  ) => Promise<VerificationPending>;
   verifyEmail: (values: VerifyEmailInput) => Promise<void>;
   logOut: () => Promise<void>;
+  /** Tells the server the app's language, if the account has another: the emails use it. */
+  syncLanguage: () => Promise<void>;
   expire: () => Promise<void>;
 }
 
@@ -31,6 +36,7 @@ export const useSession = create<SessionStore>()((set, get) => {
   const start = async (auth: AuthResponse) => {
     await sessionStorage.save(auth);
     set({ status: 'signedIn', token: auth.accessToken, user: auth.user });
+    void get().syncLanguage();
   };
 
   const clear = async () => {
@@ -52,12 +58,16 @@ export const useSession = create<SessionStore>()((set, get) => {
       }
       set({ status: 'signedIn', token: stored.accessToken, user: stored.user });
       const user = await authApi.me().catch(() => null);
-      if (user && get().token === stored.accessToken) set({ user });
+      if (user && get().token === stored.accessToken) {
+        set({ user });
+        void get().syncLanguage();
+      }
     },
 
     logIn: async (values) => start(await authApi.login(values)),
 
-    register: (values) => authApi.register(values),
+    register: (values) =>
+      authApi.register({ ...values, language: currentLanguage() }),
 
     verifyEmail: async (values) => start(await authApi.verifyEmail(values)),
 
@@ -67,12 +77,21 @@ export const useSession = create<SessionStore>()((set, get) => {
       await clear();
     },
 
+    syncLanguage: async () => {
+      const { user, token } = get();
+      const language = currentLanguage();
+      if (!user || user.language === language) return;
+      const updated = await authApi.updateMe({ language }).catch(() => null);
+      // Still the same session: it may have ended meanwhile.
+      if (updated && get().token === token) set({ user: updated });
+    },
+
     expire: async () => {
       if (get().status !== 'signedIn') return;
       await clear();
       Alert.alert(
-        'Session ended',
-        'You logged in on another device, or your session expired. Log in again to keep playing.',
+        i18n.t('auth.sessionEnded.title'),
+        i18n.t('auth.sessionEnded.message'),
       );
     },
   };

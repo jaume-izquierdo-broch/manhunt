@@ -11,6 +11,7 @@ import {
   type ReportedPosition,
   shouldReport,
 } from './rules/location-reporting';
+import { i18n } from '@/i18n';
 
 const TASK_NAME = 'match-background-location';
 
@@ -34,8 +35,8 @@ export async function startBackgroundLocation(id: string): Promise<void> {
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: 'Match in progress',
-      notificationBody: 'Sharing your location with the match until it ends.',
+      notificationTitle: i18n.t('match.background.title'),
+      notificationBody: i18n.t('match.background.body'),
       killServiceOnDestroy: true,
     },
   });

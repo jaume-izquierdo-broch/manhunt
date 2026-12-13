@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { AuthResponse } from '@manhunt/types';
+import type { AuthResponse, Language } from '@manhunt/types';
 import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { Redis } from 'ioredis';
@@ -38,10 +38,20 @@ export const registration = (username: string) => ({
 
 /** Keeps the codes the API sends instead of logging them, so tests can type them. */
 class CapturingCodeSender extends VerificationCodeSender {
-  readonly sent: { email: string; code: string; purpose: CodePurpose }[] = [];
+  readonly sent: {
+    email: string;
+    code: string;
+    purpose: CodePurpose;
+    language: Language;
+  }[] = [];
 
-  send(email: string, code: string, purpose: CodePurpose): Promise<void> {
-    this.sent.push({ email, code, purpose });
+  send(
+    email: string,
+    code: string,
+    purpose: CodePurpose,
+    language: Language,
+  ): Promise<void> {
+    this.sent.push({ email, code, purpose, language });
     return Promise.resolve();
   }
 

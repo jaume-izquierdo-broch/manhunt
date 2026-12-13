@@ -5,14 +5,7 @@ import { AppText, fonts, spacing, useThemeColors } from '@/ui';
 import { formatCountdown, msUntil } from '../rules/time';
 import { MatchHud } from './match-hud';
 import { ProgressRing } from './progress-ring';
-
-const COPY = {
-  countdown: 'Hunt starts in',
-  title: ['Hold your', 'position.'],
-  exact:
-    "Runners get a head start. You'll see them all the moment the hunt begins.",
-  zone: "Runners get a head start. You'll see where each one is the moment the hunt begins.",
-};
+import { useTranslation } from 'react-i18next';
 
 export interface HidingScreenProps {
   match: MatchDto;
@@ -36,6 +29,7 @@ export function HidingScreen({
   children,
 }: HidingScreenProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
 
   const remaining = msUntil(match.hidingEndsAt, now);
@@ -63,10 +57,10 @@ export function HidingScreen({
           />
           <View style={styles.ringText} pointerEvents="none">
             <AppText variant="caption" tone="muted" style={styles.ringLabel}>
-              {COPY.countdown}
+              {t('match.hiding.countdown')}
             </AppText>
             <AppText
-              accessibilityLabel="Countdown"
+              accessibilityLabel={t('match.hud.countdown')}
               style={[styles.ringTime, { color: c.text }]}
             >
               {remaining === null ? '--:--' : formatCountdown(remaining)}
@@ -76,13 +70,15 @@ export function HidingScreen({
 
         <View style={styles.message}>
           <AppText style={[styles.title, { color: c.text }]}>
-            {COPY.title[0]}
+            {t('match.hiding.title1')}
           </AppText>
           <AppText style={[styles.title, { color: c.hunter }]}>
-            {COPY.title[1]}
+            {t('match.hiding.title2')}
           </AppText>
           <AppText tone="muted" center style={styles.subtitle}>
-            {match.pingRadiusMeters > 0 ? COPY.zone : COPY.exact}
+            {match.pingRadiusMeters > 0
+              ? t('match.hiding.zone')
+              : t('match.hiding.exact')}
           </AppText>
         </View>
       </View>

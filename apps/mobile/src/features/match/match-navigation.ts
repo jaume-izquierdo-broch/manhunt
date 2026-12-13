@@ -2,6 +2,7 @@ import type { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 import { ApiError, errorMessage } from '@/lib/http/api-error';
 import { ensurePreciseLocation } from '@/features/location/location-access.store';
+import { i18n } from '@/i18n';
 
 type Router = ReturnType<typeof useRouter>;
 
@@ -34,12 +35,12 @@ export function handleMatchEntryError(
   if (!openMatchId) return errorMessage(error);
 
   Alert.alert(
-    "You're already in a match",
-    'You can only be in one match at a time.',
+    i18n.t('match.alreadyIn.title'),
+    i18n.t('match.alreadyIn.message'),
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: i18n.t('common.cancel'), style: 'cancel' },
       {
-        text: 'Go to my match',
+        text: i18n.t('match.alreadyIn.goThere'),
         onPress: () => void enterMatch(router, openMatchId),
       },
     ],

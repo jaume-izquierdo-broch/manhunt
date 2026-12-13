@@ -1,0 +1,518 @@
+{
+  "common": {
+    "unexpectedTitle": "Algo ha fallado",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "ok": "OK",
+    "less": "Menos",
+    "more": "Más",
+    "hidePassword": "Ocultar contraseña",
+    "showPassword": "Mostrar contraseña",
+    "loading": "Cargando…",
+    "notNow": "Ahora no",
+    "done": "Hecho"
+  },
+  "errors": {
+    "UNEXPECTED": "Algo ha fallado. Inténtalo de nuevo.",
+    "NETWORK_ERROR": "No se puede conectar con el servidor. Revisa tu conexión.",
+    "TIMEOUT": "El servidor tarda demasiado en responder. Inténtalo de nuevo.",
+    "VALIDATION_ERROR": "Algunos datos no son válidos.",
+    "UNAUTHORIZED": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
+    "FORBIDDEN": "No puedes hacer eso.",
+    "NOT_FOUND": "No encontrado.",
+    "INTERNAL_ERROR": "Algo ha fallado en el servidor. Inténtalo de nuevo.",
+    "USERNAME_TAKEN": "Ese nombre de usuario ya está cogido",
+    "EMAIL_TAKEN": "Ya existe una cuenta con ese email",
+    "INVALID_CREDENTIALS": "Usuario/email o contraseña incorrectos",
+    "EMAIL_NOT_VERIFIED": "Verifica tu email para iniciar sesión. Te hemos enviado un código.",
+    "WRONG_VERIFICATION_CODE_one": "Código incorrecto. Te queda {{count}} intento.",
+    "WRONG_VERIFICATION_CODE_other": "Código incorrecto. Te quedan {{count}} intentos.",
+    "VERIFICATION_CODE_EXPIRED": "Este código ha caducado. Pide uno nuevo.",
+    "RESET_TOKEN_EXPIRED": "Este cambio de contraseña ha caducado. Pide un código nuevo.",
+    "MATCH_NOT_FOUND": "No se ha encontrado la partida",
+    "NOT_IN_MATCH": "No estás en esta partida",
+    "ALREADY_IN_MATCH": "Ya estás en otra partida",
+    "INVALID_MATCH_STATUS": "Eso no se puede hacer en este momento de la partida",
+    "LOBBY_NOT_FOUND": "No hay ninguna sala con ese código",
+    "LOBBY_FULL": "La sala está llena",
+    "NOT_HOST": "Solo el anfitrión puede hacer esto",
+    "HOST_CANNOT_LEAVE": "El anfitrión no puede salir: cierra la sala",
+    "TEAMS_UNBALANCED": "Hace falta al menos un cazador y un corredor",
+    "PLAYERS_NOT_READY": "No todos están junto al anfitrión: {{players}}",
+    "playerFar": "{{name}} está a {{meters}} m",
+    "playerNoLocation": "{{name}} no tiene ubicación",
+    "LOCATION_INACCURATE": "Tu ubicación aún no es lo bastante precisa. Espera un momento, mejor al aire libre.",
+    "NOT_A_HUNTER": "Solo los cazadores pueden atrapar",
+    "NOT_HUNTING_YET_one": "Acabas de unirte a los cazadores: podrás atrapar en {{count}} s",
+    "NOT_HUNTING_YET_other": "Acabas de unirte a los cazadores: podrás atrapar en {{count}} s",
+    "NOT_ALIVE": "Ya no estás jugando esta partida",
+    "WRONG_CATCH_CODE_one": "Código incorrecto. Te queda {{count}} intento antes de quedar fuera",
+    "WRONG_CATCH_CODE_other": "Código incorrecto. Te quedan {{count}} intentos antes de quedar fuera",
+    "RUNNER_ALREADY_OUT": "Ese jugador ya no es corredor",
+    "HUNTER_ELIMINATED": "Otro código incorrecto: quedas fuera de la partida"
+  },
+  "validation": {
+    "invalid": "No es válido",
+    "tooShort": "Al menos {{min}} caracteres",
+    "tooLong": "Como máximo {{max}} caracteres",
+    "usernameCharacters": "Solo letras, números y _",
+    "emailTooLong": "El email es demasiado largo",
+    "invalidEmail": "Email no válido",
+    "acceptTerms": "Tienes que aceptar la política de privacidad y las condiciones de uso",
+    "enterIdentifier": "Escribe tu usuario o email",
+    "enterPassword": "Escribe tu contraseña",
+    "enterCode": "Escribe los 6 dígitos",
+    "tooFewPings": "La caza necesita al menos 2 pings",
+    "passwordsDontMatch": "Las contraseñas no coinciden"
+  },
+  "password": {
+    "warnings": {
+      "straightRow": "Las filas de teclas son fáciles de adivinar. Mézclalo un poco.",
+      "keyPattern": "Los patrones del teclado son fáciles de adivinar. Hazla más larga y menos previsible.",
+      "simpleRepeat": "Los caracteres repetidos son fáciles de adivinar. Mezcla otros distintos.",
+      "extendedRepeat": "Los patrones repetidos son fáciles de adivinar. Hazla más variada.",
+      "sequences": "Las secuencias como \"abc\" son fáciles de adivinar. Mézclalo un poco.",
+      "recentYears": "Los años son fáciles de adivinar. Prueba algo menos previsible.",
+      "dates": "Las fechas son fáciles de adivinar. Prueba algo menos previsible.",
+      "topTen": "Todo el mundo usa esta. Elige algo que sea solo tuyo.",
+      "topHundred": "Mucha gente usa esta. Elige algo más original.",
+      "common": "Esta es demasiado común. Elige algo más original.",
+      "similarToCommon": "Se parece demasiado a una contraseña común. Hazla más original.",
+      "wordByItself": "Una sola palabra es fácil de adivinar. Añade unas cuantas más para que sea más segura.",
+      "namesByThemselves": "Un nombre solo es fácil de adivinar. Añade unas cuantas palabras más.",
+      "commonNames": "Los nombres comunes son fáciles de adivinar. Añade unas cuantas palabras más.",
+      "userInputs": "No la bases en tu usuario o email. Hazla más original.",
+      "pwned": "Esta contraseña se ha filtrado en internet. Elige otra."
+    },
+    "suggestions": {
+      "l33t": "Cambiar letras por símbolos (como @ por a) apenas ayuda. Mejor añade más palabras.",
+      "reverseWords": "Las palabras al revés son fáciles de adivinar. Prueba con otras palabras.",
+      "allUppercase": "Mezcla mayúsculas y minúsculas para que sea más segura.",
+      "capitalization": "Pon en mayúscula algo más que la primera letra para que sea más segura.",
+      "dates": "Evita fechas y años relacionados contigo.",
+      "recentYears": "Evita los años recientes.",
+      "associatedYears": "Evita años relacionados contigo.",
+      "sequences": "Evita secuencias como \"abc\" o \"123\".",
+      "repeated": "Evita palabras y caracteres repetidos.",
+      "longerKeyboardPattern": "Hazla más larga y cambia de dirección en el teclado.",
+      "anotherWord": "Hazla más fuerte: añade un par de palabras poco comunes.",
+      "useWords": "Hazla más fuerte: combina unas cuantas palabras sin relación.",
+      "noNeed": "No hacen falta símbolos: unas cuantas palabras al azar hacen una contraseña fuerte.",
+      "pwned": "Si la usas en otro sitio, cámbiala también allí."
+    },
+    "meter": {
+      "empty": "Usa unas cuantas palabras, o una mezcla difícil de adivinar",
+      "veryWeak": "Muy débil",
+      "weak": "Débil",
+      "fair": "Aceptable",
+      "good": "Buena",
+      "strong": "Fuerte",
+      "tooShort": "Usa al menos {{min}} caracteres",
+      "allSet": "Todo listo"
+    }
+  },
+  "auth": {
+    "sessionEnded": {
+      "title": "Sesión terminada",
+      "message": "Has iniciado sesión en otro dispositivo o tu sesión ha caducado. Vuelve a iniciar sesión para seguir jugando."
+    },
+    "login": {
+      "headline1": "Caza o sé",
+      "headline2": "cazado",
+      "subtitle": "Inicia sesión para volver a la persecución.",
+      "switchText": "¿Eres nuevo?",
+      "switchLink": "Crear cuenta",
+      "forgotPassword": "¿Has olvidado la contraseña?",
+      "submit": "Iniciar sesión"
+    },
+    "register": {
+      "headline1": "Únete a la",
+      "headline2": "caza",
+      "subtitle": "Elige un nombre que verán los demás jugadores.",
+      "switchText": "¿Ya tienes cuenta?",
+      "switchLink": "Iniciar sesión",
+      "agree": "Acepto la <terms>política de privacidad y las condiciones</terms>.",
+      "agreeLabel": "Acepto la política de privacidad y las condiciones",
+      "submit": "Crear cuenta"
+    },
+    "fields": {
+      "identifier": "Email o usuario",
+      "password": "Contraseña",
+      "username": "Usuario",
+      "email": "Email"
+    },
+    "verify": {
+      "submit": "Verificar",
+      "title1": "Revisa tu",
+      "title2": "email",
+      "subtitle": "Hemos enviado un código de {{digits}} dígitos a <strong>{{email}}</strong>. Caduca en 10 minutos.",
+      "codeLabel": "Código de verificación",
+      "resendIn": "Reenviar código en <strong>{{time}}</strong>",
+      "didntGetIt": "¿No te ha llegado?",
+      "sending": "Enviando…",
+      "resend": "Reenviar código",
+      "newCodeSent": "Te hemos enviado un código nuevo."
+    },
+    "forgot": {
+      "submit": "Enviar código",
+      "title1": "Restablece tu",
+      "title2": "contraseña",
+      "subtitle": "Escribe el email con el que te registraste y te enviaremos un código de {{digits}} dígitos."
+    },
+    "newPassword": {
+      "updatedTitle": "Contraseña actualizada",
+      "updatedMessage": "Inicia sesión con tu nueva contraseña para seguir jugando.",
+      "submit": "Guardar contraseña",
+      "title1": "Crea una nueva",
+      "title2": "contraseña",
+      "subtitle": "Elige algo que no hayas usado antes.",
+      "password": "Nueva contraseña",
+      "confirm": "Confirmar contraseña",
+      "askNewCode": "Pedir un código nuevo"
+    }
+  },
+  "howToPlay": {
+    "hide": {
+      "title": "Escóndete",
+      "summary": "Los corredores salen con ventaja",
+      "text": "Los corredores salen con ventaja para esconderse en cualquier parte de la zona de juego."
+    },
+    "ping": {
+      "title": "Ping",
+      "summary": "Los cazadores ven a los corredores cada pocos min",
+      "text": "Cada pocos minutos, la ubicación de los corredores se revela a los cazadores. Todos ven la cuenta atrás."
+    },
+    "catch": {
+      "title": "Atrapa",
+      "summary": "Tócalos y escribe su código",
+      "text": "Acércate a un corredor y escribe su código para atraparlo. Pasa a ser cazador."
+    },
+    "win": {
+      "title": "Gana",
+      "summary": "Atrápalos a todos o aguanta hasta el final",
+      "text": "Los corredores ganan si queda alguno libre cuando se acaba el tiempo. Los cazadores ganan si los atrapan a todos."
+    }
+  },
+  "home": {
+    "howItWorks": "Cómo funciona",
+    "fullRules": "Reglas completas",
+    "createFailed": "No se ha podido crear la partida",
+    "hero": {
+      "eyebrow": "LISTO PARA CAZAR",
+      "title": "CAZA O\nSÉ CAZADO",
+      "subtitle": "El escondite en el mundo real, con pings en directo.",
+      "create": "Crear",
+      "createHint": "Crea una partida e invita a tus amigos",
+      "join": "Unirse",
+      "joinHint": "Te une a una partida con el código del anfitrión"
+    }
+  },
+  "rules": {
+    "title": "Reglas completas",
+    "intro": "Los cazadores rastrean. Los corredores se esconden. Una partida, una zona, un reloj.",
+    "areaSection": "Zona de juego",
+    "areaTitle": "Quédate dentro del radio",
+    "areaText": "El límite se ve en el mapa para los dos equipos. Salir de él cuenta como penalización.",
+    "fairSection": "Juego limpio",
+    "safeTitle": "Juega con cabeza",
+    "safeText": "Se permiten vehículos, pero respeta las normas de tráfico. Nada de propiedades privadas ni de cosas peligrosas. Parad el juego si alguien está en peligro.",
+    "settings": {
+      "changeIt": "Cambiarlo",
+      "exactSpot": "Punto exacto",
+      "radiusMeters": {
+        "label": "Radio de la zona",
+        "question": "Radio de la zona de juego"
+      },
+      "hidingSeconds": {
+        "label": "Para esconderse",
+        "question": "Tiempo para esconderse"
+      },
+      "pingRadiusMeters": {
+        "label": "Zona del ping",
+        "question": "Mostrar a los corredores en una zona de"
+      },
+      "pingIntervalSeconds": {
+        "label": "Ping cada",
+        "question": "Ping a los cazadores cada"
+      },
+      "durationSeconds": {
+        "label": "Duración de la caza",
+        "question": "Duración de la caza"
+      }
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "logOut": "Cerrar sesión",
+    "memberSince": "Cazador desde {{date}}",
+    "account": "Cuenta",
+    "preferences": "Preferencias",
+    "language": "Idioma",
+    "about": "Información",
+    "privacy": "Política de privacidad y condiciones",
+    "version": "Versión"
+  },
+  "join": {
+    "title": "Unirse a una partida",
+    "submit": "Unirse",
+    "askHost": "Pide al anfitrión el código de {{length}} caracteres.",
+    "paste": "Pegar código",
+    "hint": "El código mezcla letras y números, como ABC234."
+  },
+  "location": {
+    "neededAlert": "Manhunt necesita tu ubicación precisa para jugar. Puedes activarla en Ajustes.",
+    "title": {
+      "askable": "Hace falta la ubicación",
+      "blocked": "La ubicación está desactivada",
+      "servicesOff": "La ubicación está desactivada",
+      "approximate": "Hace falta la ubicación precisa"
+    },
+    "message": {
+      "askable": "Manhunt necesita tu ubicación para jugar.",
+      "blocked": "El acceso a la ubicación está desactivado para Manhunt. Actívalo en Ajustes para jugar.",
+      "servicesOff": "La ubicación de tu móvil está desactivada.",
+      "approximate": "Manhunt solo tiene tu ubicación aproximada, así que no se pueden comprobar las capturas. Permite la ubicación precisa."
+    },
+    "action": {
+      "askable": "Permitir ubicación",
+      "blocked": "Abrir ajustes",
+      "servicesOff": "Abrir ajustes",
+      "servicesOffAndroid": "Activar ubicación",
+      "approximate": "Abrir ajustes",
+      "approximateAndroid": "Permitir ubicación precisa"
+    },
+    "lobbyAsk": "Todos comparten su ubicación en la sala, para que la partida empiece alrededor del anfitrión.",
+    "matchAsk": "No puedes jugar sin acceso a la ubicación."
+  },
+  "team": {
+    "hunters": "Cazadores",
+    "runners": "Corredores",
+    "hunter": "Cazador",
+    "runner": "Corredor"
+  },
+  "lobby": {
+    "title": "Sala",
+    "startFailed": "No se ha podido empezar la partida",
+    "close": "Cerrar sala",
+    "closeConfirm": "Se echará a todos los jugadores.",
+    "leave": "Salir",
+    "leaveLabel": "Salir de la sala",
+    "leaveConfirm": "¿Seguro que quieres salir?",
+    "start": "Empezar partida",
+    "players_one": "{{count}} jugador",
+    "players_other": "{{count}} jugadores",
+    "teamFailed": "No se ha podido cambiar el equipo",
+    "kickFailed": "No se ha podido echar al jugador",
+    "rules": "Reglas",
+    "rulesFailed": "No se han podido cambiar las reglas",
+    "location": {
+      "ready": "Ubicación lista",
+      "readyAt": "Listo · {{distance}}",
+      "farMe": "A {{distance}} · acércate al anfitrión",
+      "far": "A {{distance}}",
+      "waitingForHost": "Esperando la ubicación del anfitrión",
+      "none": "Aún sin ubicación"
+    },
+    "moveToRunners": "Pasar a corredores",
+    "moveToHunters": "Pasar a cazadores",
+    "nobodyYet": "Nadie todavía",
+    "switch": "Cambiar",
+    "kick": "Echar",
+    "kickLabel": "Echar a {{name}}",
+    "waitingForHost": "Esperando a que <host>{{name}}</host> empiece",
+    "theHost": "el anfitrión",
+    "code": {
+      "eyebrow": "CÓDIGO DE LA SALA",
+      "label": "Código de la sala",
+      "shareMessage": "¡Únete a mi partida de Manhunt! Código: {{code}}",
+      "shareHint": "Compártelo para que tus amigos se unan.",
+      "tapToCopy": "Código {{code}}. Toca para copiar",
+      "copied": "Copiado",
+      "copy": "Copiar código",
+      "share": "Compartir"
+    },
+    "playersHeading": "JUGADORES · {{count}}"
+  },
+  "match": {
+    "background": {
+      "title": "Partida en curso",
+      "body": "Compartiendo tu ubicación con la partida hasta que termine."
+    },
+    "alreadyIn": {
+      "title": "Ya estás en una partida",
+      "message": "Solo puedes estar en una partida a la vez.",
+      "goThere": "Ir a mi partida"
+    },
+    "closed": {
+      "title": "Partida cerrada",
+      "message": "El anfitrión ha cerrado la sala o te ha echado."
+    },
+    "backHome": "Volver al inicio",
+    "loading": "Cargando la partida…",
+    "connecting": "Conectando con el servidor…",
+    "end": {
+      "confirmTitle": "¿Terminar la partida?",
+      "confirmMessage": "Nadie gana y todos pasan a los resultados.",
+      "button": "Terminar partida",
+      "failed": "No se ha podido terminar la partida"
+    },
+    "catch": {
+      "waiting": "Atrapar en {{seconds}} s",
+      "button": "Atrapar a un corredor",
+      "hint": "Escribe el código que te enseña el corredor que has tocado",
+      "typeCode": "Escribe el número de su pantalla",
+      "eyebrow": "ATRAPAR A UN CORREDOR",
+      "codeLabel": "Los {{digits}} dígitos de su pantalla",
+      "submit": "Atrapar"
+    },
+    "code": {
+      "tagged": "Me han tocado",
+      "taggedHint": "Muestra tu código al cazador que te ha tocado",
+      "eyebrow": "TU CÓDIGO",
+      "show": "Enseña este número al cazador",
+      "label": "Tu código de captura: {{code}}",
+      "hide": "Ocultar"
+    },
+    "hiding": {
+      "countdown": "La caza empieza en",
+      "title1": "No te",
+      "title2": "muevas.",
+      "exact": "Los corredores salen con ventaja. Los verás a todos en cuanto empiece la caza.",
+      "zone": "Los corredores salen con ventaja. Verás dónde está cada uno en cuanto empiece la caza."
+    },
+    "camera": {
+      "wholeArea": "Ver toda la zona de juego",
+      "me": "Centrar en mí"
+    },
+    "phase": {
+      "hiding": "Escondite",
+      "live": "En juego"
+    },
+    "hud": {
+      "countdown": "Cuenta atrás",
+      "progress": "Progreso de la fase",
+      "huntersIn": "Cazadores en",
+      "nextPing": "Próximo ping",
+      "freeRunners": "Corredores libres",
+      "noneLeft": "Ninguno más",
+      "timeLeft": "Tiempo restante"
+    },
+    "map": "Mapa de la partida",
+    "leave": {
+      "confirmTitle": "¿Salir de la partida?",
+      "confirmMessage": "Quedarás fuera del juego y podrás unirte a otra.",
+      "button": "Salir de la partida",
+      "failed": "No se ha podido salir de la partida"
+    },
+    "menu": {
+      "label": "Menú de la partida",
+      "close": "Cerrar el menú"
+    },
+    "badge": {
+      "host": "ANFITRIÓN",
+      "you": "TÚ",
+      "out": "FUERA"
+    },
+    "someone": "Alguien",
+    "playerLabel": "Jugador {{name}}",
+    "marker": {
+      "teammate": "Compañero",
+      "lastPing": "Último ping",
+      "outside": "Fuera de la zona de juego"
+    },
+    "notice": {
+      "connection": {
+        "title": "Conexión perdida",
+        "detail": "Reconectando… Tu posición se sigue compartiendo."
+      },
+      "outside": {
+        "title": "Vuelve a la zona de juego",
+        "detailSeen": "Vuelve o quedarás fuera. El otro equipo te ve.",
+        "detail": "Vuelve o quedarás fuera."
+      },
+      "ping": {
+        "title": "Nuevo ping",
+        "zone": "Se han actualizado las zonas de los corredores",
+        "exact": "Se han actualizado las posiciones de los corredores"
+      },
+      "spotted": {
+        "title": "Ping enviado",
+        "zone": "Los cazadores ya ven tu zona",
+        "exact": "Los cazadores ya ven tu posición"
+      },
+      "out": {
+        "you": "Estás fuera",
+        "other": "{{name}} está fuera"
+      },
+      "caught": {
+        "you": "Te han atrapado",
+        "other": "Han atrapado a {{name}}",
+        "youDetail": "{{name}} te ha atrapado. Ahora eres cazador. Ayuda a atrapar al resto.",
+        "byMe": "Has atrapado a {{name}}, que ahora es cazador.",
+        "otherDetail": "Lo ha atrapado {{name}}. Ahora es cazador."
+      }
+    }
+  },
+  "results": {
+    "youreOut": "Estás fuera",
+    "stillGoing": "La partida sigue. Verás quién ha ganado aquí cuando termine.",
+    "stats": {
+      "played": "Jugado",
+      "playedLabel": "Tiempo jugado",
+      "caught": "Atrapados",
+      "caughtLabel": "Corredores atrapados",
+      "pings": "Pings",
+      "pingsLabel": "Pings enviados"
+    },
+    "teamWins": "Ganan los <team>{{team}}</team>",
+    "ended": "Partida terminada",
+    "why": {
+      "endedEarly": "El anfitrión la ha terminado antes. Nadie gana.",
+      "allCaught": "Han atrapado a todos los corredores.",
+      "allCaughtAfter": "Han atrapado a todos los corredores tras {{time}} de caza.",
+      "noRunners": "No queda ningún corredor en la partida.",
+      "noRunnersAfter": "No queda ningún corredor en la partida tras {{time}} de caza.",
+      "noHunters": "No queda ningún cazador en la partida.",
+      "noHuntersAfter": "No queda ningún cazador en la partida tras {{time}} de caza.",
+      "timeRanOut_one": "Se acabó el tiempo con {{count}} corredor aún libre.",
+      "timeRanOut_other": "Se acabó el tiempo con {{count}} corredores aún libres."
+    },
+    "catches_one": "{{count}} captura",
+    "catches_other": "{{count}} capturas",
+    "out": {
+      "WRONG_CODES": "Demasiados códigos incorrectos",
+      "LEFT_AREA": "Salió de la zona de juego",
+      "LEFT_MATCH": "Abandonó la partida"
+    },
+    "story": {
+      "caughtBy": "Atrapado por {{name}}",
+      "caughtAtBy": "Atrapado en el {{time}} por {{name}}",
+      "survived": "Sobrevivió a la caza",
+      "stillFree": "Aún libre",
+      "noCatches": "Sin capturas"
+    },
+    "mine": {
+      "out": {
+        "WRONG_CODES": "Quedaste fuera: demasiados códigos incorrectos.",
+        "LEFT_AREA": "Quedaste fuera: saliste de la zona de juego.",
+        "LEFT_MATCH": "Quedaste fuera: abandonaste la partida."
+      },
+      "caught": "{{name}} te atrapó",
+      "caughtAfter": "{{name}} te atrapó tras {{time}}",
+      "caughtThenCaught_one": "{{caught}}; después atrapaste a {{count}} corredor.",
+      "caughtThenCaught_other": "{{caught}}; después atrapaste a {{count}} corredores.",
+      "stayedFree": "Seguiste libre hasta el final.",
+      "stillFree": "Seguías libre.",
+      "youCaught_one": "Atrapaste a {{count}} corredor.",
+      "youCaught_other": "Atrapaste a {{count}} corredores.",
+      "noCatches": "No atrapaste a nadie."
+    },
+    "outcome": {
+      "WRONG_CODES": "Demasiados códigos incorrectos",
+      "LEFT_AREA": "Saliste de la zona de juego y no volviste a tiempo",
+      "LEFT_MATCH": "Abandonaste la partida",
+      "after": "{{why}} tras {{time}} de caza."
+    }
+  }
+}

@@ -5,6 +5,7 @@ import MapView, { Circle, Marker } from 'react-native-maps';
 import { useThemeColors } from '@/ui';
 import { regionForArea } from '../rules/geo';
 import { DARK_MAP_STYLE } from './dark-map-style';
+import { useTranslation } from 'react-i18next';
 
 export interface MapMarkerData {
   id: string;
@@ -41,6 +42,7 @@ export function MatchMap({
   onPanDrag,
 }: MatchMapProps) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   return (
     <MapView
       ref={mapRef}
@@ -55,7 +57,7 @@ export function MatchMap({
       // Dark map: iOS has a built-in one; Android (Google Maps) needs a style.
       userInterfaceStyle="dark"
       customMapStyle={DARK_MAP_STYLE}
-      accessibilityLabel="Match map"
+      accessibilityLabel={t('match.map')}
     >
       <Circle
         center={{ latitude: area.lat, longitude: area.lng }}

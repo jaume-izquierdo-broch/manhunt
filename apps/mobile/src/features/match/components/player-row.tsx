@@ -2,6 +2,7 @@ import { type PlayerDto, Team } from '@manhunt/types';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge, spacing } from '@/ui';
+import { useTranslation } from 'react-i18next';
 
 export interface PlayerRowProps {
   player: PlayerDto;
@@ -27,10 +28,16 @@ export function PlayerRow({
   caught = false,
 }: PlayerRowProps) {
   const out = player.status === 'ELIMINATED';
+  const { t } = useTranslation();
   // One pill for both: "HOST · YOU".
-  const role = [isHost && 'HOST', isMe && 'YOU'].filter(Boolean).join(' · ');
+  const role = [isHost && t('match.badge.host'), isMe && t('match.badge.you')]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <View style={styles.row} accessibilityLabel={`Player ${player.username}`}>
+    <View
+      style={styles.row}
+      accessibilityLabel={t('match.playerLabel', { name: player.username })}
+    >
       <View style={out && styles.faded}>
         <Avatar
           name={player.username}
@@ -55,7 +62,7 @@ export function PlayerRow({
             {player.username}
           </AppText>
           {role ? <Badge label={role} /> : null}
-          {out ? <Badge label="OUT" /> : null}
+          {out ? <Badge label={t('match.badge.out')} /> : null}
         </View>
         {typeof detail === 'string' ? (
           <AppText variant="caption" tone="muted">

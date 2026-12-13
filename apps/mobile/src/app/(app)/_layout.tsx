@@ -2,8 +2,10 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { offerLocation } from '@/features/location/location-access.store';
 import { useRealtimeConnection } from '@/features/realtime/use-realtime-connection';
+import { useTranslation } from 'react-i18next';
 
 export default function AppLayout() {
+  const { t } = useTranslation();
   useRealtimeConnection();
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function AppLayout() {
       />
       <Stack.Screen
         name="join"
-        options={{ title: 'Join a match', headerShown: false }}
+        options={{ title: t('join.title'), headerShown: false }}
       />
       {/* The match brings its own exits (leave, close, back to home). */}
       <Stack.Screen
@@ -28,11 +30,11 @@ export default function AppLayout() {
       />
       <Stack.Screen
         name="settings"
-        options={{ title: 'Settings', headerShown: false }}
+        options={{ title: t('settings.title'), headerShown: false }}
       />
       <Stack.Screen
         name="rules"
-        options={{ title: 'Rules', headerShown: false }}
+        options={{ title: t('rules.title'), headerShown: false }}
       />
     </Stack>
   );

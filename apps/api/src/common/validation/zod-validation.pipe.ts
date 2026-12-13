@@ -20,7 +20,10 @@ export function parseOrThrow<T extends z.ZodType>(
       HttpStatus.BAD_REQUEST,
       result.error.issues.map((issue) => ({
         path: issue.path.join('.'),
+        // A key the app words in the player's language, with the limit broken.
         message: issue.message,
+        ...('minimum' in issue && { minimum: Number(issue.minimum) }),
+        ...('maximum' in issue && { maximum: Number(issue.maximum) }),
       })),
     );
   }

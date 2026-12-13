@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, Card, spacing, useThemeColors } from '@/ui';
+import { Trans, useTranslation } from 'react-i18next';
 
 /** What the other players see at the bottom of the lobby, instead of the start button. */
 export function WaitingForHost({ hostName }: { hostName?: string }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   return (
     <Card style={styles.card}>
       {/* 8-digit hex: "33" = 20% opacity. */}
@@ -11,8 +13,11 @@ export function WaitingForHost({ hostName }: { hostName?: string }) {
         <View style={[styles.dot, { backgroundColor: c.text }]} />
       </View>
       <AppText tone="muted" style={styles.text}>
-        Waiting for{' '}
-        <AppText style={styles.host}>{hostName ?? 'the host'}</AppText> to start
+        <Trans
+          i18nKey="lobby.waitingForHost"
+          values={{ name: hostName ?? t('lobby.theHost') }}
+          components={{ host: <AppText style={styles.host} /> }}
+        />
       </AppText>
     </Card>
   );

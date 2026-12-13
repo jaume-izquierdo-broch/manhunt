@@ -24,29 +24,19 @@ import { playerName } from './rules/players';
 import { formatCountdown, msUntil } from './rules/time';
 import { useMapFollow } from './use-map-follow';
 import { useServerNow } from './use-server-clock';
+import { i18n } from '@/i18n';
+import { useTranslation } from 'react-i18next';
 
 /** How long one-off notices (a ping, a catch) stay on screen. */
 const NOTICE_DURATION_MS = 8_000;
 
 const ELIMINATED_FOR: Record<
   EliminationReason,
-  { icon: IconName; color: keyof ThemeColors; detail: string }
+  { icon: IconName; color: keyof ThemeColors }
 > = {
-  WRONG_CODES: {
-    icon: 'lock-closed-outline',
-    color: 'primary',
-    detail: 'Too many wrong codes',
-  },
-  LEFT_AREA: {
-    icon: 'walk-outline',
-    color: 'primary',
-    detail: 'Left the play area',
-  },
-  LEFT_MATCH: {
-    icon: 'exit-outline',
-    color: 'surfaceAlt',
-    detail: 'Left the match',
-  },
+  WRONG_CODES: { icon: 'lock-closed-outline', color: 'primary' },
+  LEFT_AREA: { icon: 'walk-outline', color: 'primary' },
+  LEFT_MATCH: { icon: 'exit-outline', color: 'surfaceAlt' },
 };
 
 /** A line under the HUD. */
@@ -64,6 +54,8 @@ export function PlayScreen() {
   const connected = useRealtime((s) => s.status === 'connected');
   const now = useServerNow(state.clockOffsetMs);
   const c = useThemeColors();
+  // Redraws in a new language: the notices and markers are worded below.
+  useTranslation();
   const camera = useMapFollow(match.playArea ?? null, state.myPosition);
 
   // Leaving this screen would stop sharing my position: Android's back does nothing here.
@@ -88,10 +80,7 @@ export function PlayScreen() {
       {buildNotices(state, match, now, connected).map(({ key, ...card }) => (
         <NoticeCard key={key} {...card} />
       ))}
-      <LocationAccessNotice
-        card
-        askMessage="You can't play without location access."
-      />
+      <LocationAccessNotice card askMessage={i18n.t('location.matchAsk')} />
     </>
   );
 
@@ -157,7 +146,7 @@ function buildMarkers(state: MatchState, match: MatchDto): MapMarkerData[] {
     lat: p.lat,
     lng: p.lng,
     title: playerName(match, p.userId),
-    description: 'Teammate',
+    description: i18n.t('match.marker.teammate'),
     kind: 'teammate' as const,
   }));
   const pinged = (state.lastPing?.runners ?? []).map((p) => ({
@@ -165,7 +154,7 @@ function buildMarkers(state: MatchState, match: MatchDto): MapMarkerData[] {
     lat: p.lat,
     lng: p.lng,
     title: playerName(match, p.userId),
-    description: 'Last ping',
+    description: i18n.t('match.marker.lastPing'),
     kind: 'ping' as const,
     zoneRadiusMeters: state.lastPing?.zoneRadiusMeters,
   }));
@@ -174,7 +163,7 @@ function buildMarkers(state: MatchState, match: MatchDto): MapMarkerData[] {
     lat: p.lat,
     lng: p.lng,
     title: playerName(match, p.userId),
-    description: 'Outside the play area',
+    description: i18n.t('match.marker.outside'),
     kind: 'exposed' as const,
   }));
   return [...teammates, ...pinged, ...exposed];
@@ -191,8 +180,7 @@ function buildNotices(
   if (!me) return [];
   const isRecent = (iso: string | null | undefined) =>
     !!iso && now - Date.parse(iso) < NOTICE_DURATION_MS;
-  const name = (userId: string) =>
-    userId === me.userId ? 'You' : playerName(match, userId);
+  const name = (userId: string) => playerName(match, userId);
 
   const notices: Notice[] = [];
   if (!connected) {
@@ -201,8 +189,8 @@ function buildNotices(
       icon: 'cloud-offline-outline',
       color: 'surfaceAlt',
       iconColor: 'text',
-      title: 'Connection lost',
-      detail: 'Reconnecting… Your position is still being shared.',
+      title: i18n.t('match.notice.connection.title'),
+      detail: i18n.t('match.notice.connection.detail'),
       when: null,
     });
   }
@@ -212,11 +200,11 @@ function buildNotices(
       key: 'outside',
       icon: 'warning-outline',
       color: 'primary',
-      title: 'Back to the play area',
+      title: i18n.t('match.notice.outside.title'),
       detail:
         match.status === MatchStatus.ACTIVE
-          ? 'Come back or you’re out. The other team can see you.'
-          : 'Come back or you’re out.',
+          ? i18n.t('match.notice.outside.detailSeen')
+          : i18n.t('match.notice.outside.detail'),
       when: formatCountdown(outsideFor),
     });
   }
@@ -226,10 +214,10 @@ function buildNotices(
       key: 'ping',
       icon: 'radio-outline',
       color: 'ping',
-      title: 'New ping',
+      title: i18n.t('match.notice.ping.title'),
       detail: zone
-        ? 'Runners’ areas were updated'
-        : 'Runners’ positions were updated',
+        ? i18n.t('match.notice.ping.zone')
+        : i18n.t('match.notice.ping.exact'),
     });
   }
   if (me.team === Team.RUNNER && isRecent(state.lastSpottedAt)) {
@@ -237,10 +225,10 @@ function buildNotices(
       key: 'ping',
       icon: 'radio-outline',
       color: 'ping',
-      title: 'Ping sent',
+      title: i18n.t('match.notice.spotted.title'),
       detail: zone
-        ? 'Hunters can see your area now'
-        : 'Hunters can see your position now',
+        ? i18n.t('match.notice.spotted.zone')
+        : i18n.t('match.notice.spotted.exact'),
     });
   }
   const elimination = state.lastElimination;
@@ -252,8 +240,10 @@ function buildNotices(
       icon: why.icon,
       color: why.color,
       iconColor: why.color === 'surfaceAlt' ? 'text' : 'onPrimary',
-      title: you ? 'You’re out' : `${name(elimination.userId)} is out`,
-      detail: why.detail,
+      title: you
+        ? i18n.t('match.notice.out.you')
+        : i18n.t('match.notice.out.other', { name: name(elimination.userId) }),
+      detail: i18n.t(`results.out.${elimination.reason}`),
     });
   }
   if (state.lastCatch && isRecent(state.lastCatch.at)) {
@@ -263,12 +253,14 @@ function buildNotices(
       key: `catch-${runnerId}`,
       icon: 'hand-left-outline',
       color: 'hunter',
-      title: caught ? 'You’ve been caught' : `${name(runnerId)} was caught`,
+      title: caught
+        ? i18n.t('match.notice.caught.you')
+        : i18n.t('match.notice.caught.other', { name: name(runnerId) }),
       detail: caught
-        ? `${name(hunterId)} got you. You’re a hunter now. Help catch the rest.`
+        ? i18n.t('match.notice.caught.youDetail', { name: name(hunterId) })
         : hunterId === me.userId
-          ? `You got ${playerName(match, runnerId)}, who is a hunter now.`
-          : `${name(hunterId)} got them. They’re a hunter now.`,
+          ? i18n.t('match.notice.caught.byMe', { name: name(runnerId) })
+          : i18n.t('match.notice.caught.otherDetail', { name: name(hunterId) }),
     });
   }
   return notices;

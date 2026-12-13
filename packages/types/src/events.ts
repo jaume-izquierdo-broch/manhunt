@@ -156,6 +156,8 @@ export interface CatchResult {
 export interface WsError {
   code: ErrorCode;
   message: string;
+  /** Same as an HTTP error's: what the app needs to word it (tries left...). */
+  details?: unknown;
 }
 
 export type Ack<T> = { ok: true; data: T } | { ok: false; error: WsError };

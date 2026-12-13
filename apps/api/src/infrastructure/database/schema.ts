@@ -3,6 +3,7 @@
 // Pending migrations run automatically when the API starts (RUN_MIGRATIONS=true).
 import type {
   EliminationReason,
+  Language,
   MatchStatus,
   PlayerStatus,
   Team,
@@ -39,6 +40,11 @@ export const users = pgTable(
     // Null until the user types the code sent to their email: until then
     // they can't log in.
     emailVerifiedAt: timestamptz('email_verified_at'),
+    // The app's language: the emails go out in it.
+    language: varchar('language', { length: 5 })
+      .$type<Language>()
+      .notNull()
+      .default('en'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [

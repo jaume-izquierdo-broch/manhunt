@@ -6,6 +6,13 @@ import {
   checkPassword,
   weakPasswordMessage,
 } from './password.js';
+import { DEFAULT_LANGUAGE, type Language, languageSchema } from './language.js';
+
+/*
+ * Validation messages are keys, not text: the app shows them in the player's
+ * language (`validation.<key>` in its translations), with the limit that was
+ * broken as `{{min}}` / `{{max}}`.
+ */
 
 /** Bump it when the privacy policy or terms change: each user's accepted version is stored. */
 export const TERMS_VERSION = '2026-11';
@@ -15,21 +22,21 @@ const EMAIL_MAX_LENGTH = 254;
 const usernameSchema = z
   .string()
   .trim()
-  .min(3, 'At least 3 characters')
-  .max(30, 'At most 30 characters')
-  .regex(/^[a-zA-Z0-9_]+$/, 'Only letters, numbers and _');
+  .min(3, 'tooShort')
+  .max(30, 'tooLong')
+  .regex(/^[a-zA-Z0-9_]+$/, 'usernameCharacters');
 
 const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .max(EMAIL_MAX_LENGTH, 'Email is too long')
-  .pipe(z.email('Invalid email'));
+  .max(EMAIL_MAX_LENGTH, 'emailTooLong')
+  .pipe(z.email('invalidEmail'));
 
 const registerPasswordSchema = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, `At least ${PASSWORD_MIN_LENGTH} characters`)
-  .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`);
+  .min(PASSWORD_MIN_LENGTH, 'tooShort')
+  .max(PASSWORD_MAX_LENGTH, 'tooLong');
 
 /**
  * Body of `POST /auth/register`. Besides its length, the password must not be
@@ -40,9 +47,9 @@ export const registerSchema = z
     username: usernameSchema,
     email: emailSchema,
     password: registerPasswordSchema,
-    acceptTerms: z.literal(true, {
-      error: 'You must accept the privacy policy and terms of use',
-    }),
+    acceptTerms: z.literal(true, { error: 'acceptTerms' }),
+    /** What the app is shown in: the emails go out in it too. */
+    language: languageSchema.default(DEFAULT_LANGUAGE),
   })
   .superRefine((v, ctx) => {
     const check = checkPassword(v.password, [v.username, v.email]);
@@ -60,13 +67,13 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 const identifierSchema = z
   .string()
   .trim()
-  .min(1, 'Enter your username or email')
-  .max(EMAIL_MAX_LENGTH, 'Too long');
+  .min(1, 'enterIdentifier')
+  .max(EMAIL_MAX_LENGTH, 'tooLong');
 
 const loginPasswordSchema = z
   .string()
-  .min(1, 'Enter your password')
-  .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`);
+  .min(1, 'enterPassword')
+  .max(PASSWORD_MAX_LENGTH, 'tooLong');
 
 /** Body of `POST /auth/login` */
 export const loginSchema = z.object({
@@ -84,10 +91,7 @@ export const verifyEmailSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(
-      new RegExp(`^\\d{${VERIFICATION_CODE_LENGTH}}$`),
-      `Enter the ${VERIFICATION_CODE_LENGTH} digits`,
-    ),
+    .regex(new RegExp(`^\\d{${VERIFICATION_CODE_LENGTH}}$`), 'enterCode'),
 });
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
@@ -137,6 +141,8 @@ export interface UserDto {
   id: string;
   username: string;
   email: string;
+  /** The app's language, for the emails. */
+  language: Language;
   createdAt: string;
 }
 

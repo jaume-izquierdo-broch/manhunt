@@ -15,18 +15,36 @@ import {
   spacing,
   useThemeColors,
 } from '@/ui';
+import type { Language } from '@manhunt/types';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { LANGUAGE_NAMES } from '@/i18n';
+import { useLanguage } from '@/i18n/language.store';
+import { LanguageSheet } from './components/language-sheet';
 
 const version = Constants.expoConfig?.version;
 const APP_VERSION = version ? `v${version}` : '—';
 
-const memberSince = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const memberSince = (iso: string, language: string) =>
+  new Date(iso).toLocaleDateString(language, {
+    month: 'long',
+    year: 'numeric',
+  });
 
 export function SettingsScreen() {
   const { user } = useCurrentUser();
   const logOut = useSession((s) => s.logOut);
   const router = useRouter();
   const c = useThemeColors();
+  const { t } = useTranslation();
+  const language = useLanguage((s) => s.language);
+  const [picking, setPicking] = useState(false);
+
+  const chooseLanguage = async (next: Language) => {
+    await useLanguage.getState().choose(next);
+    // The emails go out in it too.
+    void useSession.getState().syncLanguage();
+  };
 
   return (
     <Screen
@@ -34,7 +52,7 @@ export function SettingsScreen() {
       edges={['top', 'bottom']}
       footer={
         <Button
-          title="Log out"
+          title={t('settings.logOut')}
           icon="log-out-outline"
           variant="danger"
           onPress={() => void logOut()}
@@ -42,7 +60,7 @@ export function SettingsScreen() {
         />
       }
     >
-      <PageHeader title="Settings" onBack={() => router.back()} />
+      <PageHeader title={t('settings.title')} onBack={() => router.back()} />
 
       <View
         style={[
@@ -58,25 +76,44 @@ export function SettingsScreen() {
             {user.username}
           </AppText>
           <AppText tone="muted">
-            Hunter since {memberSince(user.createdAt)}
+            {t('settings.memberSince', {
+              date: memberSince(user.createdAt, language),
+            })}
           </AppText>
         </View>
       </View>
 
-      <ListSection title="Account">
-        <ListRow label="Username" value={user.username} icon="person-outline" />
-        <ListRow label="Email" value={user.email} icon="mail-outline" />
+      <ListSection title={t('settings.account')}>
+        <ListRow
+          label={t('auth.fields.username')}
+          value={user.username}
+          icon="person-outline"
+        />
+        <ListRow
+          label={t('auth.fields.email')}
+          value={user.email}
+          icon="mail-outline"
+        />
       </ListSection>
 
-      <ListSection title="About">
+      <ListSection title={t('settings.preferences')}>
         <ListRow
-          label="Privacy policy and terms"
+          label={t('settings.language')}
+          value={LANGUAGE_NAMES[language]}
+          icon="language-outline"
+          onPress={() => setPicking(true)}
+        />
+      </ListSection>
+
+      <ListSection title={t('settings.about')}>
+        <ListRow
+          label={t('settings.privacy')}
           icon="shield-checkmark-outline"
           accessibilityRole="link"
           onPress={openLegal}
         />
         <ListRow
-          label="Version"
+          label={t('settings.version')}
           icon="information-circle-outline"
           accessory={
             <View style={[styles.pill, { backgroundColor: c.surfaceAlt }]}>
@@ -87,6 +124,14 @@ export function SettingsScreen() {
           }
         />
       </ListSection>
+
+      {picking ? (
+        <LanguageSheet
+          current={language}
+          onChoose={(next) => void chooseLanguage(next)}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

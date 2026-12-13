@@ -9,6 +9,7 @@ import {
   useThemeColors,
 } from '@/ui';
 import { readinessOf } from '../readiness';
+import { useTranslation } from 'react-i18next';
 
 interface Look {
   color: keyof ThemeColors;
@@ -33,6 +34,7 @@ export function LobbyLocation({
   isMe?: boolean;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const distance = player.lobbyLocation?.distanceFromHostMeters ?? null;
   const look: Look = {
     ready: {
@@ -40,23 +42,23 @@ export function LobbyLocation({
       tone: 'runner' as const,
       text:
         distance === null
-          ? 'Location ready'
-          : `Ready · ${formatDistance(distance)}`,
+          ? t('lobby.location.ready')
+          : t('lobby.location.readyAt', { distance: formatDistance(distance) }),
     },
     far: {
       color: 'textMuted' as const,
       tone: 'muted' as const,
-      text: isMe
-        ? `${formatDistance(distance ?? 0)} away · come closer to the host`
-        : `${formatDistance(distance ?? 0)} away`,
+      text: t(isMe ? 'lobby.location.farMe' : 'lobby.location.far', {
+        distance: formatDistance(distance ?? 0),
+      }),
     },
     noLocation: {
       color: 'textMuted' as const,
       tone: 'muted' as const,
       text:
         player.lobbyLocation && player.userId !== match.hostId
-          ? "Waiting for the host's location"
-          : 'No location yet',
+          ? t('lobby.location.waitingForHost')
+          : t('lobby.location.none'),
     },
   }[readinessOf(match, player, now)];
 

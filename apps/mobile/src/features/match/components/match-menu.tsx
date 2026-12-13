@@ -8,6 +8,7 @@ import { AppText, Icon, radius, spacing, useThemeColors } from '@/ui';
 import { goHome } from '../match-navigation';
 import { useLeaveMatch, useSetCurrentMatch } from '../match.queries';
 import { useConfirmEndMatch } from './end-match-button';
+import { useTranslation } from 'react-i18next';
 
 const BUTTON_SIZE = 44;
 /** Where the button ends, below the top of the safe area: the HUD card puts it 24 down. */
@@ -25,6 +26,7 @@ export function MatchMenu({
   isHost: boolean;
 }) {
   const c = useThemeColors();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -34,12 +36,12 @@ export function MatchMenu({
 
   const confirmLeave = () =>
     Alert.alert(
-      'Leave the match?',
-      "You'll be out of the game, and free to join another one.",
+      t('match.leave.confirmTitle'),
+      t('match.leave.confirmMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Leave match',
+          text: t('match.leave.button'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -48,7 +50,7 @@ export function MatchMenu({
               setCurrentMatch(null);
               goHome(router);
             } catch (error) {
-              Alert.alert('Could not leave the match', errorMessage(error));
+              Alert.alert(t('match.leave.failed'), errorMessage(error));
             }
           },
         },
@@ -60,13 +62,13 @@ export function MatchMenu({
     if (isHost) endMatch.confirm();
     else confirmLeave();
   };
-  const label = isHost ? 'End match' : 'Leave match';
+  const label = isHost ? t('match.end.button') : t('match.leave.button');
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Match menu"
+        accessibilityLabel={t('match.menu.label')}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.button,
@@ -90,7 +92,7 @@ export function MatchMenu({
       >
         <Pressable
           style={styles.backdrop}
-          accessibilityLabel="Close the menu"
+          accessibilityLabel={t('match.menu.close')}
           onPress={() => setOpen(false)}
         >
           <View

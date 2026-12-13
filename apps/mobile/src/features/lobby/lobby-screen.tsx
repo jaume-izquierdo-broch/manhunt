@@ -36,6 +36,7 @@ import {
   useUpdateSettings,
 } from './lobby.queries';
 import { playersNotReady } from './readiness';
+import { useTranslation } from 'react-i18next';
 
 const otherTeam = (team: Team) =>
   team === Team.HUNTER ? Team.RUNNER : Team.HUNTER;
@@ -52,6 +53,7 @@ export function LobbyScreen() {
   const now = useServerNow(clockOffsetMs, 5_000);
   const router = useRouter();
   const c = useThemeColors();
+  const { t } = useTranslation();
   const isHost = match.hostId === userId;
   const host = match.players.find((p) => p.userId === match.hostId);
   const [locating, setLocating] = useState(false);
@@ -84,7 +86,7 @@ export function LobbyScreen() {
     try {
       const position =
         useMatch.getState().myPosition ?? (await getCurrentPosition());
-      await runAction('Could not start the match', () =>
+      await runAction(t('lobby.startFailed'), () =>
         start.mutateAsync({
           lat: position.lat,
           lng: position.lng,
@@ -92,7 +94,7 @@ export function LobbyScreen() {
         }),
       );
     } catch (error) {
-      Alert.alert('Could not start the match', errorMessage(error));
+      Alert.alert(t('lobby.startFailed'), errorMessage(error));
     } finally {
       setLocating(false);
     }
@@ -105,7 +107,7 @@ export function LobbyScreen() {
     action: () => Promise<unknown>,
   ) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('common.cancel'), style: 'cancel' },
       {
         text: title,
         style: 'destructive',
@@ -114,7 +116,7 @@ export function LobbyScreen() {
             await action();
             goHome(router);
           } catch (error) {
-            Alert.alert('Something went wrong', errorMessage(error));
+            Alert.alert(t('common.unexpectedTitle'), errorMessage(error));
           }
         },
       },
@@ -123,27 +125,27 @@ export function LobbyScreen() {
   // The host closes the lobby for everyone; the others just leave it.
   const exit = isHost ? (
     <Button
-      title="Close lobby"
+      title={t('lobby.close')}
       icon="close"
       variant="dangerSoft"
       compact
       pill
       onPress={() =>
-        confirmAndExit('Close lobby', 'Every player will be removed.', () =>
+        confirmAndExit(t('lobby.close'), t('lobby.closeConfirm'), () =>
           close.mutateAsync(),
         )
       }
     />
   ) : (
     <Button
-      title="Leave"
+      title={t('lobby.leave')}
       icon="log-out-outline"
       variant="dangerSoft"
       compact
       pill
-      accessibilityLabel="Leave lobby"
+      accessibilityLabel={t('lobby.leaveLabel')}
       onPress={() =>
-        confirmAndExit('Leave', 'Are you sure you want to leave?', () =>
+        confirmAndExit(t('lobby.leave'), t('lobby.leaveConfirm'), () =>
           leave.mutateAsync(),
         )
       }
@@ -152,7 +154,7 @@ export function LobbyScreen() {
 
   const footer = isHost ? (
     <Button
-      title="Start match"
+      title={t('lobby.start')}
       icon="flag-outline"
       large
       disabled={!balanced || notReady.length > 0}
@@ -166,15 +168,15 @@ export function LobbyScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']} footer={footer}>
       {/* No back arrow: the only way out is leaving (or closing) the lobby. */}
-      <PageHeader title="Lobby" trailing={exit} />
+      <PageHeader title={t('lobby.title')} trailing={exit} />
 
       <InviteCodeCard code={match.joinCode} />
 
-      <LocationAccessNotice askMessage="Everyone shares their location in the lobby, so the match can start around the host." />
+      <LocationAccessNotice askMessage={t('location.lobbyAsk')} />
 
       <View style={styles.section}>
         <AppText variant="eyebrow" tone="muted" accessibilityRole="header">
-          {`PLAYERS · ${match.players.length}`}
+          {t('lobby.playersHeading', { count: match.players.length })}
         </AppText>
         <Card style={styles.teams}>
           {[Team.HUNTER, Team.RUNNER].map((team, i) => (
@@ -201,7 +203,7 @@ export function LobbyScreen() {
                 // Everyone picks their own team; the host can move anyone.
                 canSwitch={(player) => isHost || player.userId === userId}
                 onSwitchTeam={(player) =>
-                  runAction('Could not change the team', () =>
+                  runAction(t('lobby.teamFailed'), () =>
                     setTeam.mutateAsync({
                       userId: player.userId,
                       team: otherTeam(player.team),
@@ -211,7 +213,7 @@ export function LobbyScreen() {
                 onKick={
                   isHost
                     ? (player) =>
-                        runAction('Could not kick the player', () =>
+                        runAction(t('lobby.kickFailed'), () =>
                           kick.mutateAsync(player.userId),
                         )
                     : undefined
@@ -225,14 +227,14 @@ export function LobbyScreen() {
       <View style={styles.section}>
         <View style={styles.heading}>
           <AppText variant="eyebrow" tone="muted" accessibilityRole="header">
-            RULES
+            {t('lobby.rules').toUpperCase()}
           </AppText>
           <Pressable
             accessibilityRole="link"
             hitSlop={12}
             onPress={() => router.push('/rules')}
           >
-            <AppText tone="primary">Full rules</AppText>
+            <AppText tone="primary">{t('home.fullRules')}</AppText>
           </Pressable>
         </View>
         <MatchRules
@@ -240,7 +242,7 @@ export function LobbyScreen() {
           onChange={
             isHost
               ? (settings) =>
-                  runAction('Could not change the rules', () =>
+                  runAction(t('lobby.rulesFailed'), () =>
                     updateSettings.mutateAsync(settings),
                   )
               : undefined

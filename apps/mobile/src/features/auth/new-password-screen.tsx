@@ -16,6 +16,7 @@ import { Banner, Button, Screen, spacing, TextField } from '@/ui';
 import { authApi } from './auth.api';
 import { AuthStepHeader } from './components/auth-step-header';
 import { PasswordMeter } from './components/password-meter';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The new password, with the sign-up rules (the server also counts the
@@ -26,8 +27,8 @@ const newPasswordSchema = (email: string) =>
     .object({
       password: z
         .string()
-        .min(PASSWORD_MIN_LENGTH, `At least ${PASSWORD_MIN_LENGTH} characters`)
-        .max(PASSWORD_MAX_LENGTH, `At most ${PASSWORD_MAX_LENGTH} characters`),
+        .min(PASSWORD_MIN_LENGTH, 'tooShort')
+        .max(PASSWORD_MAX_LENGTH, 'tooLong'),
       confirm: z.string(),
     })
     .superRefine(({ password, confirm }, ctx) => {
@@ -43,7 +44,7 @@ const newPasswordSchema = (email: string) =>
         ctx.addIssue({
           code: 'custom',
           path: ['confirm'],
-          message: "The passwords don't match",
+          message: 'passwordsDontMatch',
         });
       }
     });
@@ -59,6 +60,7 @@ export function NewPasswordScreen({
   email: string;
   resetToken: string;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   // The reset took too long (or was used): it has to start again.
   const [expired, setExpired] = useState(false);
@@ -76,8 +78,8 @@ export function NewPasswordScreen({
       }
       router.dismissTo('/login');
       Alert.alert(
-        'Password updated',
-        'Log in with your new password to keep playing.',
+        t('auth.newPassword.updatedTitle'),
+        t('auth.newPassword.updatedMessage'),
       );
     },
   });
@@ -90,7 +92,7 @@ export function NewPasswordScreen({
       edges={['top', 'bottom']}
       footer={
         <Button
-          title="Save password"
+          title={t('auth.newPassword.submit')}
           large
           onPress={form.submit}
           loading={form.submitting}
@@ -99,14 +101,14 @@ export function NewPasswordScreen({
     >
       <AuthStepHeader
         icon="shield-checkmark-outline"
-        title={['Create a new', 'password']}
-        subtitle="Pick something you have not used before."
+        title={[t('auth.newPassword.title1'), t('auth.newPassword.title2')]}
+        subtitle={t('auth.newPassword.subtitle')}
       />
 
       <View style={styles.form}>
         <View style={styles.password}>
           <TextField
-            label="New password"
+            label={t('auth.newPassword.password')}
             icon="lock-closed-outline"
             value={form.values.password}
             onChangeText={form.setField('password')}
@@ -125,7 +127,7 @@ export function NewPasswordScreen({
           />
         </View>
         <TextField
-          label="Confirm password"
+          label={t('auth.newPassword.confirm')}
           icon="lock-closed-outline"
           value={form.values.confirm}
           onChangeText={form.setField('confirm')}
@@ -142,7 +144,7 @@ export function NewPasswordScreen({
         ) : null}
         {expired ? (
           <Button
-            title="Ask for a new code"
+            title={t('auth.newPassword.askNewCode')}
             variant="secondary"
             onPress={startOver}
           />

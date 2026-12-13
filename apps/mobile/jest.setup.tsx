@@ -1,5 +1,12 @@
 // Stand-ins for native modules that don't exist in the test environment.
 
+// Tests read the English texts, whatever the machine's language.
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageTag: 'en-US', languageCode: 'en' }],
+}));
+// The translations, as the app loads them at startup.
+import '@/i18n';
+
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
