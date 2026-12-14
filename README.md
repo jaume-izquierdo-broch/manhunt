@@ -37,6 +37,8 @@ pnpm --filter @manhunt/mobile android       # App on a running Android emulator
 
 The mobile app finds the API on its own (it uses your computer's IP). Details in [apps/mobile/README.md](apps/mobile/README.md).
 
+> **Emails.** Without a Resend key the verification codes only show up in the API's log. To email them, set `RESEND_API_KEY` and `EMAIL_FROM` in the root `.env` (copy `.env.example`): docker-compose reads it, and `pnpm dev` takes those two from it too.
+
 > **Port already taken?** If another Postgres or service already uses 5432/6379/3000 (for example inside WSL), create a root `.env` with `DB_PORT=5433` (or `REDIS_PORT`), use that port in `DATABASE_URL` in `apps/api/.env` and, for the API, change `PORT` and `EXPO_PUBLIC_API_PORT`.
 
 | Command                                  | What it does                                                                       |

@@ -2,9 +2,10 @@ import { ConsoleLogger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { setupApp } from './app.setup.js';
-import { loadDotEnvFile, loadEnv } from './config/env.js';
+import { loadDotEnvFile, loadEnv, loadRootEnvFile } from './config/env.js';
 
 loadDotEnvFile();
+loadRootEnvFile();
 // Needed before Nest exists (logger). ConfigModule validates it again for DI,
 // since the e2e tests build AppModule without this file.
 const env = loadEnv();

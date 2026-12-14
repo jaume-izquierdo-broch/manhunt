@@ -1,4 +1,7 @@
-import { loadEnv } from './env.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadEnv, loadRootEnvFile } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
@@ -69,5 +72,48 @@ describe('emails', () => {
       /EMAIL_FROM/,
     );
     expect(loadEnv({ ...production, ...resend })).toMatchObject(resend);
+  });
+});
+
+describe('loadRootEnvFile', () => {
+  const rootEnv = (text: string) => {
+    const path = join(mkdtempSync(join(tmpdir(), 'manhunt-env-')), '.env');
+    writeFileSync(path, text);
+    return path;
+  };
+  const file = rootEnv(
+    [
+      'DB_PASSWORD=docker_secret',
+      'REDIS_PASSWORD=docker_secret',
+      'RESEND_API_KEY=re_root',
+      'EMAIL_FROM="Manhunt <no-reply@example.com>"',
+    ].join('\n'),
+  );
+
+  it('takes the email settings only', () => {
+    const target: NodeJS.ProcessEnv = {};
+    loadRootEnvFile(file, target);
+    expect(target).toEqual({
+      RESEND_API_KEY: 're_root',
+      EMAIL_FROM: 'Manhunt <no-reply@example.com>',
+    });
+  });
+
+  it("doesn't override what is already set, but fills what is empty", () => {
+    const target: NodeJS.ProcessEnv = {
+      RESEND_API_KEY: 're_api',
+      EMAIL_FROM: ' ',
+    };
+    loadRootEnvFile(file, target);
+    expect(target).toEqual({
+      RESEND_API_KEY: 're_api',
+      EMAIL_FROM: 'Manhunt <no-reply@example.com>',
+    });
+  });
+
+  it('does nothing without the file', () => {
+    const target: NodeJS.ProcessEnv = {};
+    loadRootEnvFile(join(tmpdir(), 'manhunt-missing', '.env'), target);
+    expect(target).toEqual({});
   });
 });

@@ -1,4 +1,6 @@
 import { Inject } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { z } from 'zod';
 
 /** Unset, or empty in `.env` (`KEY=`): undefined either way. */
@@ -93,5 +95,34 @@ export function loadDotEnvFile(path = '.env'): void {
     process.loadEnvFile(path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+}
+
+/**
+ * Keys taken from the monorepo's root `.env`, the one docker-compose reads, so
+ * they live in one place. Only these: the rest differ between the two (the
+ * database is `localhost` here and `postgres` inside Docker).
+ */
+const ROOT_ENV_KEYS = ['RESEND_API_KEY', 'EMAIL_FROM'] as const;
+
+/**
+ * Fills the {@link ROOT_ENV_KEYS} still unset (or empty) from the root `.env`,
+ * if present. Paths are relative to the working directory, `apps/api` with
+ * `pnpm dev`; in Docker there's no such file and compose passes them instead.
+ */
+export function loadRootEnvFile(
+  path = '../../.env',
+  target: NodeJS.ProcessEnv = process.env,
+): void {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
+  const root = parseEnv(text);
+  for (const key of ROOT_ENV_KEYS) {
+    if (!target[key]?.trim() && root[key]) target[key] = root[key];
   }
 }
