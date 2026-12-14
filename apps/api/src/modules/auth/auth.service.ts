@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   type AuthResponse,
   checkPassword,
@@ -35,6 +35,8 @@ import {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly users: UsersRepository,
     private readonly sessions: SessionStore,
@@ -58,7 +60,7 @@ export class AuthService {
         ? AuthErrors.emailTaken()
         : AuthErrors.usernameTaken();
     }
-    return this.sendCode(result.user);
+    return this.sendCode(result.user, 'verify', { wait: true });
   }
 
   async login(input: LoginInput): Promise<AuthResponse> {
@@ -70,7 +72,9 @@ export class AuthService {
     if (!user || !valid) throw AuthErrors.invalidCredentials();
     // Only said after the right password, so it doesn't reveal accounts.
     if (!user.emailVerifiedAt) {
-      throw AuthErrors.emailNotVerified(await this.sendCode(user));
+      throw AuthErrors.emailNotVerified(
+        await this.sendCode(user, 'verify', { wait: true }),
+      );
     }
     return this.startSession(user);
   }
@@ -104,7 +108,7 @@ export class AuthService {
         resendAfterSeconds: RESEND_COOLDOWN_SECONDS,
       };
     }
-    return this.sendCode(user);
+    return this.sendCode(user, 'verify', { wait: false });
   }
 
   async me(userId: string): Promise<UserDto> {
@@ -139,7 +143,7 @@ export class AuthService {
         resendAfterSeconds: RESEND_COOLDOWN_SECONDS,
       };
     }
-    return this.sendCode(user, 'reset');
+    return this.sendCode(user, 'reset', { wait: false });
   }
 
   /** The right reset code gives a one-time token to set the new password. */
@@ -181,16 +185,55 @@ export class AuthService {
     if (sessionId) this.realtime.disconnectSession(sessionId);
   }
 
-  /** A new code to the user's email, unless one went out under a minute ago. */
+  /**
+   * A new code to the user's email, unless one went out under a minute ago.
+   *
+   * - `wait`: answers once the email is sent (register, login), so a failure
+   *   can let the user ask again straight away (`resendAfterSeconds: 0`).
+   * - Otherwise answers straight away and emails behind (resend, forgotten
+   *   password): those answer the same whether or not the account exists,
+   *   and waiting for the email would make them slower when it does.
+   *
+   * A failed email never fails the request: it's logged, and its code is
+   * cancelled so a new one can be asked for at once.
+   */
   private async sendCode(
     user: UserRow,
-    purpose: CodePurpose = 'verify',
+    purpose: CodePurpose,
+    { wait }: { wait: boolean },
   ): Promise<VerificationPending> {
     const issued = await this.codes.issue(user.id, purpose);
-    if (issued.sent) {
-      await this.sender.send(user.email, issued.code, purpose, user.language);
+    const pending = {
+      email: user.email,
+      resendAfterSeconds: issued.resendAfterSeconds,
+    };
+    if (!issued.sent) return pending;
+
+    const delivery = this.deliver(user, issued.code, purpose);
+    if (!wait) return pending;
+    return (await delivery) ? pending : { ...pending, resendAfterSeconds: 0 };
+  }
+
+  /** Whether the email went out. Never rejects, so it can run unawaited. */
+  private async deliver(
+    user: UserRow,
+    code: string,
+    purpose: CodePurpose,
+  ): Promise<boolean> {
+    try {
+      await this.sender.send(user.email, code, purpose, user.language);
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `The ${purpose} code for user ${user.id} wasn't emailed: ${String(error)}`,
+      );
+      try {
+        await this.codes.cancel(user.id, purpose);
+      } catch (cancelError) {
+        this.logger.error(`Couldn't cancel it: ${String(cancelError)}`);
+      }
+      return false;
     }
-    return { email: user.email, resendAfterSeconds: issued.resendAfterSeconds };
   }
 
   private async startSession(user: UserRow): Promise<AuthResponse> {

@@ -7,6 +7,8 @@ import {
 export interface VerificationEmail {
   subject: string;
   text: string;
+  /** The same as `text`, laid out like the app: dark, with the code big. */
+  html: string;
 }
 
 interface Copy {
@@ -102,15 +104,77 @@ export function verificationEmail(
   language: Language,
 ): VerificationEmail {
   const copy = COPY[language];
+  const expires = copy.expires(CODE_TTL_SECONDS / 60);
   return {
     subject: copy.subject[purpose],
-    text: [
-      copy.intro[purpose],
-      '',
+    text: [copy.intro[purpose], '', code, '', expires, copy.ignore].join('\n'),
+    html: html({
+      language,
+      subject: copy.subject[purpose],
+      intro: copy.intro[purpose],
       code,
-      '',
-      copy.expires(CODE_TTL_SECONDS / 60),
-      copy.ignore,
-    ].join('\n'),
+      expires,
+      ignore: copy.ignore,
+    }),
   };
+}
+
+/** The app's colors (apps/mobile/src/ui/theme.ts). */
+const COLORS = {
+  background: '#0B0C0F',
+  surface: '#15171C',
+  border: '#23262D',
+  text: '#EFEBEC',
+  textMuted: '#A59FA4',
+  primary: '#E5383B',
+};
+
+/**
+ * Tables and inline styles only: that's what every email client renders.
+ * Everything is escaped, even our own copy, so a translation can't break it.
+ */
+function html(parts: {
+  language: Language;
+  subject: string;
+  intro: string;
+  code: string;
+  expires: string;
+  ignore: string;
+}): string {
+  const e = escapeHtml;
+  const font =
+    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  return `<!DOCTYPE html>
+<html lang="${e(parts.language)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>${e(parts.subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:${COLORS.background};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.background};">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:16px;">
+<tr><td style="padding:32px 28px;${font};color:${COLORS.text};">
+<p style="margin:0 0 24px;font-size:13px;font-weight:800;letter-spacing:3px;color:${COLORS.primary};">MANHUNT</p>
+<p style="margin:0 0 20px;font-size:16px;line-height:24px;">${e(parts.intro)}</p>
+<p style="margin:0 0 20px;padding:16px 0;text-align:center;background:${COLORS.background};border-radius:12px;font-family:Menlo,Consolas,monospace;font-size:36px;font-weight:700;letter-spacing:10px;color:${COLORS.text};">${e(parts.code)}</p>
+<p style="margin:0 0 8px;font-size:14px;line-height:20px;color:${COLORS.textMuted};">${e(parts.expires)}</p>
+<p style="margin:0;font-size:14px;line-height:20px;color:${COLORS.textMuted};">${e(parts.ignore)}</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }

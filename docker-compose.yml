@@ -75,6 +75,8 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     # Only Caddy is reachable from outside; this port is for checks on the server.
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"

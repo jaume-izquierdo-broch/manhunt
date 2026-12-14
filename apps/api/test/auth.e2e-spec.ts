@@ -211,6 +211,18 @@ describe('auth', () => {
       expect(t.codes.count(email)).toBe(0);
     });
 
+    it('if the email fails, signing up still works and a new code can be asked for at once', async () => {
+      t.codes.failNext();
+      const { email, body } = await signUp(uniqueName('unlucky'));
+      // The account is there; no waiting for a code that never came.
+      expect(body).toEqual({ email, resendAfterSeconds: 0 });
+      expect(t.codes.count(email)).toBe(0);
+
+      await t.anonymous().post('/auth/resend-code', { email }).expect(200);
+      expect(t.codes.count(email)).toBe(1);
+      await verify(email, t.codes.lastCode(email)).expect(200);
+    });
+
     it('validates the code: 6 digits', async () => {
       const res = await verify('a@test.manhunt', '12a4').expect(400);
       expect(res.body.code).toBe('VALIDATION_ERROR');
@@ -290,6 +302,23 @@ describe('auth', () => {
       const res = await forgot(email);
       expect(res.body).toEqual({ email, resendAfterSeconds: 60 });
       expect(t.codes.count(email, 'reset')).toBe(0);
+    });
+
+    it('if the email fails, answers the same and a new code can be asked for at once', async () => {
+      const player = await t.register('stranded');
+      const { email, id } = player.user;
+
+      t.codes.failNext();
+      const res = await forgot(email);
+      // Emailed behind the answer, so it can't tell whether the account exists.
+      expect(res.body).toEqual({ email, resendAfterSeconds: 60 });
+      await vi.waitFor(async () =>
+        expect(await t.redis.exists(`mh:reset:${id}:cooldown`)).toBe(0),
+      );
+      expect(t.codes.count(email, 'reset')).toBe(0);
+
+      await forgot(email);
+      expect(t.codes.count(email, 'reset')).toBe(1);
     });
 
     it('a sign-up code does not work as a reset code', async () => {

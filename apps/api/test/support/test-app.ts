@@ -44,6 +44,7 @@ class CapturingCodeSender extends VerificationCodeSender {
     purpose: CodePurpose;
     language: Language;
   }[] = [];
+  private failures = 0;
 
   send(
     email: string,
@@ -51,8 +52,17 @@ class CapturingCodeSender extends VerificationCodeSender {
     purpose: CodePurpose,
     language: Language,
   ): Promise<void> {
+    if (this.failures > 0) {
+      this.failures--;
+      return Promise.reject(new Error('The email provider is down'));
+    }
     this.sent.push({ email, code, purpose, language });
     return Promise.resolve();
+  }
+
+  /** The next email fails, as if the provider were down. Nothing is kept. */
+  failNext(): void {
+    this.failures++;
   }
 
   private to(email: string, purpose: CodePurpose) {

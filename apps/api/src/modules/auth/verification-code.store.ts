@@ -105,6 +105,19 @@ export class VerificationCodeStore {
       attemptsLeft: MAX_ATTEMPTS - attempts,
     };
   }
+
+  /**
+   * Forgets the code and its cooldown, for when its email couldn't be sent:
+   * the user can ask for a new one straight away instead of waiting a minute
+   * for a code that never came. Only the unsent code can be there: no other
+   * is issued while its cooldown runs.
+   */
+  async cancel(userId: string, purpose: CodePurpose): Promise<void> {
+    await this.redis.del(
+      keys.code(purpose, userId),
+      keys.cooldown(purpose, userId),
+    );
+  }
 }
 
 function hashOf(userId: string, code: string) {

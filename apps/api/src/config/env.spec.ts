@@ -46,3 +46,28 @@ describe('CORS_ORIGIN', () => {
     ).toEqual(['https://a.com', 'https://b.com']);
   });
 });
+
+describe('emails', () => {
+  const resend = { RESEND_API_KEY: 're_test', EMAIL_FROM: 'Manhunt <a@b.c>' };
+
+  it('are optional outside production: the codes go to the log', () => {
+    const env = loadEnv(base);
+    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.EMAIL_FROM).toBeUndefined();
+  });
+
+  it('an empty value counts as unset', () => {
+    expect(loadEnv({ ...base, RESEND_API_KEY: ' ' }).RESEND_API_KEY).toBe(
+      undefined,
+    );
+  });
+
+  it('are required in production', () => {
+    const production = { ...base, NODE_ENV: 'production' };
+    expect(() => loadEnv(production)).toThrow(/RESEND_API_KEY/);
+    expect(() => loadEnv({ ...production, RESEND_API_KEY: 're_test' })).toThrow(
+      /EMAIL_FROM/,
+    );
+    expect(loadEnv({ ...production, ...resend })).toMatchObject(resend);
+  });
+});
