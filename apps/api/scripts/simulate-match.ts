@@ -4,7 +4,7 @@
 //   API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate
 //
 // Registers a hunter and a runner (verifying their emails straight in the
-// API's database, from apps/api/.env), sets up the lobby, starts the match, moves
+// API's database, from the root .env), sets up the lobby, starts the match, moves
 // the runner, waits for a ping, strays out of the area and back, types a wrong
 // code (fails) and catches with the right one. Takes about 20 seconds.
 import type {
@@ -22,15 +22,14 @@ type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type Actor = 'hunter' | 'runner' | 'api';
 
 try {
-  process.loadEnvFile('.env');
+  process.loadEnvFile('../../.env');
 } catch {
-  // No .env file: use the environment.
+  // No root .env: docker-compose's defaults.
 }
 
+const { DB_USER, DB_PASSWORD, DB_PORT, DB_NAME } = process.env;
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
-const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  'postgresql://manhunt:manhunt_secret@localhost:5432/manhunt_db';
+const DATABASE_URL = `postgresql://${DB_USER ?? 'manhunt'}:${DB_PASSWORD ?? 'manhunt_secret'}@localhost:${DB_PORT ?? '5432'}/${DB_NAME ?? 'manhunt_db'}`;
 const ORIGIN = { lat: 41.387, lng: 2.17 };
 const metersNorth = (meters: number) => ({
   lat: ORIGIN.lat + meters / 111_000,

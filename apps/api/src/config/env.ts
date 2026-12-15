@@ -89,26 +89,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return parsed.data;
 }
 
-/** Loads `.env` if present (in Docker and CI there is none). */
-export function loadDotEnvFile(path = '.env'): void {
-  try {
-    process.loadEnvFile(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
-}
-
 /**
- * Keys taken from the monorepo's root `.env`, the one docker-compose reads, so
- * they live in one place. Only these: the rest differ between the two (the
- * database is `localhost` here and `postgres` inside Docker).
- */
-const ROOT_ENV_KEYS = ['RESEND_API_KEY', 'EMAIL_FROM'] as const;
-
-/**
- * Fills the {@link ROOT_ENV_KEYS} still unset (or empty) from the root `.env`,
- * if present. Paths are relative to the working directory, `apps/api` with
- * `pnpm dev`; in Docker there's no such file and compose passes them instead.
+ * Fills, from the monorepo's root `.env` (the one docker-compose reads), every
+ * variable still unset or empty, and builds `DATABASE_URL` from its `DB_*`
+ * pointing at `localhost`, so `pnpm dev` and docker-compose share one file.
+ * The path is relative to `apps/api`, the working directory of `pnpm dev`; in
+ * Docker and CI there's no such file and the variables come from outside.
  */
 export function loadRootEnvFile(
   path = '../../.env',
@@ -122,7 +108,17 @@ export function loadRootEnvFile(
     throw error;
   }
   const root = parseEnv(text);
-  for (const key of ROOT_ENV_KEYS) {
-    if (!target[key]?.trim() && root[key]) target[key] = root[key];
+  for (const [key, value] of Object.entries(root)) {
+    if (!target[key]?.trim() && value) target[key] = value;
   }
+  target.DATABASE_URL ||= localDatabaseUrl(root);
+}
+
+/** The Postgres of docker-compose, seen from this machine (same defaults). */
+export function localDatabaseUrl(env: NodeJS.ProcessEnv): string {
+  const user = env.DB_USER || 'manhunt';
+  const password = env.DB_PASSWORD || 'manhunt_secret';
+  const port = env.DB_PORT || '5432';
+  const name = env.DB_NAME || 'manhunt_db';
+  return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@localhost:${port}/${name}`;
 }
