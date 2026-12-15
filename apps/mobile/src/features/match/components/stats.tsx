@@ -25,7 +25,6 @@ export function Stats({ children }: { children: ReactNode }) {
 export function Stat({
   label,
   value,
-  valueColor,
   dotColor,
   accessibilityLabel,
   center,
@@ -33,7 +32,6 @@ export function Stat({
   label: string;
   /** A string, or a node when part of it is muted ("1/2"). */
   value: ReactNode;
-  valueColor?: string;
   dotColor?: string;
   accessibilityLabel?: string;
   /** Centered in its column (the results). */
@@ -61,11 +59,7 @@ export function Stat({
         accessibilityLabel={accessibilityLabel}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[
-          styles.value,
-          center && styles.centeredText,
-          { color: valueColor ?? c.text },
-        ]}
+        style={[styles.value, center && styles.centeredText, { color: c.text }]}
       >
         {value}
       </AppText>

@@ -1,4 +1,4 @@
-import { MatchStatus, PlayerStatus } from '@manhunt/types';
+import { isLiveStatus, MatchStatus, PlayerStatus } from '@manhunt/types';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { Alert, BackHandler } from 'react-native';
@@ -14,9 +14,6 @@ import { useLocationTracking } from './use-location-tracking';
 import { useMatchConnection } from './use-match-connection';
 import { i18n } from '@/i18n';
 import { useTranslation } from 'react-i18next';
-
-const isLive = (status: MatchStatus) =>
-  status === MatchStatus.HIDING || status === MatchStatus.ACTIVE;
 
 /**
  * The screen of one match. While it's open it stays connected to the match and
@@ -83,8 +80,8 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   return (
     <>
       {status === MatchStatus.LOBBY ? <LobbyScreen /> : null}
-      {isLive(status) && !out ? <PlayScreen /> : null}
-      {status === MatchStatus.FINISHED || (isLive(status) && out) ? (
+      {isLiveStatus(status) && !out ? <PlayScreen /> : null}
+      {status === MatchStatus.FINISHED || (isLiveStatus(status) && out) ? (
         <ResultsScreen />
       ) : null}
     </>

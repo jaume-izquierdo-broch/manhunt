@@ -17,6 +17,10 @@ export const LIVE_MATCH_STATUSES = [
   MatchStatus.ACTIVE,
 ] as const;
 
+/** Hiding or hunting: the match is being played. */
+export const isLiveStatus = (status: MatchStatus | undefined): boolean =>
+  LIVE_MATCH_STATUSES.some((s) => s === status);
+
 /** Statuses that keep a player busy: they can't join another match. */
 export const OPEN_MATCH_STATUSES = [
   MatchStatus.LOBBY,

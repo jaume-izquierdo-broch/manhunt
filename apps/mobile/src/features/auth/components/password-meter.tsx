@@ -6,7 +6,7 @@ import {
 } from '@manhunt/types';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { type TFunction } from 'i18next';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { validationMessage } from '@/i18n/messages';
 import { AppText, type ThemeColors, spacing, useThemeColors } from '@/ui';

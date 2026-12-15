@@ -3,22 +3,34 @@
 //   pnpm --filter @manhunt/api simulate
 //   API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate
 //
-// Registers a hunter and a runner, sets up the lobby, starts the match, moves
+// Registers a hunter and a runner (verifying their emails straight in the
+// API's database, from apps/api/.env), sets up the lobby, starts the match, moves
 // the runner, waits for a ping, strays out of the area and back, types a wrong
 // code (fails) and catches with the right one. Takes about 20 seconds.
 import type {
   Ack,
+  AuthResponse,
   ClientToServerEvents,
   MatchDto,
   MatchSnapshot,
   ServerToClientEvents,
 } from '@manhunt/types';
+import pg from 'pg';
 import { io, type Socket } from 'socket.io-client';
 
 type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type Actor = 'hunter' | 'runner' | 'api';
 
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // No .env file: use the environment.
+}
+
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
+const DATABASE_URL =
+  process.env.DATABASE_URL ??
+  'postgresql://manhunt:manhunt_secret@localhost:5432/manhunt_db';
 const ORIGIN = { lat: 41.387, lng: 2.17 };
 const metersNorth = (meters: number) => ({
   lat: ORIGIN.lat + meters / 111_000,
@@ -72,21 +84,37 @@ async function http<T>(
   return json as T;
 }
 
+/** Signs up and logs in. The verification code only goes to the API's log or by email. */
 async function registerUser(prefix: string) {
   const username = `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
-  const res = await http<{ accessToken: string; user: { id: string } }>(
-    'POST',
-    '/auth/register',
-    undefined,
-    {
-      username,
-      email: `${username}@simulation.manhunt`,
-      password: 'correct-horse-battery',
-      acceptTerms: true,
-    },
-  );
+  const email = `${username}@simulation.manhunt`;
+  const password = 'correct-horse-battery';
+  await http('POST', '/auth/register', undefined, {
+    username,
+    email,
+    password,
+    acceptTerms: true,
+  });
+  await markEmailVerified(email);
+  const res = await http<AuthResponse>('POST', '/auth/login', undefined, {
+    identifier: username,
+    password,
+  });
   log('api', `registered ${username}`);
   return { token: res.accessToken, id: res.user.id };
+}
+
+async function markEmailVerified(email: string) {
+  const db = new pg.Client({ connectionString: DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query(
+      'UPDATE users SET email_verified_at = now() WHERE email = $1',
+      [email],
+    );
+  } finally {
+    await db.end();
+  }
 }
 
 // --- WebSocket ----------------------------------------------------------------

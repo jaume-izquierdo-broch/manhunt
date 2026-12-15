@@ -4,7 +4,6 @@ import {
   aliveRunners,
   catchesBy,
   hasBalancedTeams,
-  isLive,
   playerName,
   startedAsRunners,
 } from './players';
@@ -46,12 +45,5 @@ describe('player rules', () => {
   it('playerName falls back to "Someone"', () => {
     expect(playerName(match, 'runner1')).toBe('runner1');
     expect(playerName(match, 'nobody')).toBe('Someone');
-  });
-
-  it('isLive: only while hiding or hunting', () => {
-    expect(isLive('HIDING')).toBe(true);
-    expect(isLive('ACTIVE')).toBe(true);
-    expect(isLive('LOBBY')).toBe(false);
-    expect(isLive(undefined)).toBe(false);
   });
 });

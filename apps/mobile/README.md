@@ -38,19 +38,19 @@ One folder per part of the app you can see. Inside each folder, the file name sa
 src/
 ├── app/                       Routes (Expo Router). One line each: URL → screen
 │   ├── _layout.tsx            Loads the session and decides: (auth) or (app)
-│   ├── (auth)/                login, register
-│   ├── (app)/                 index (home), join, match/[id], settings
-│   └── privacy.tsx            Reachable with or without a session
+│   ├── (auth)/                login, register, verify-email, forgot-password, new-password
+│   └── (app)/                 index (home), join, match/[id], settings, rules
 │
 ├── features/
 │   ├── auth/                  Who is signed in
-│   │   ├── session.store.ts   ★ The session in memory: logIn, register, logOut, expire
+│   │   ├── session.store.ts   ★ The session in memory: logIn, register, verifyEmail, logOut, expire
 │   │   ├── session-storage.ts The session saved on the phone (SecureStore, encrypted)
-│   │   ├── auth.api.ts        register, login, me, logout
+│   │   ├── auth.api.ts        /auth endpoints: sign-up, email codes, login, password reset
 │   │   ├── auth-screen.tsx    Login and sign-up screen
+│   │   ├── verify-email-screen.tsx, forgot-password-screen.tsx, new-password-screen.tsx
 │   │   └── components/        The two forms
 │   │
-│   ├── home/                  Home: your match, create / join, how to play
+│   ├── home/                  Home: your match, create / join, how to play, the rules
 │   │
 │   ├── match/                 One match, from the lobby to the results
 │   │   ├── match-screen.tsx   ★ match/[id]: follows the match and shows the lobby,
@@ -58,6 +58,7 @@ src/
 │   │   ├── match.store.ts     ★ Everything about the match on screen + its actions
 │   │   ├── use-match-connection.ts  Subscribes; server event → store action
 │   │   ├── use-location-tracking.ts GPS → store, and position → server
+│   │   ├── background-location.ts   Keeps sending it with the phone locked
 │   │   ├── play-screen.tsx    Hiding and hunt: map, HUD, catches
 │   │   ├── results-screen.tsx Who won
 │   │   ├── match.api.ts       /matches endpoints, and their hooks in match.queries.ts
@@ -82,9 +83,10 @@ src/
 │   │   ├── location-access.store.ts  Read on use and on returning to the app; `fix()`
 │   │   └── location-access-notice.tsx The message + the one button that fixes it
 │   │
-│   ├── settings/              Profile, privacy, log out
-│   └── legal/                 Privacy policy text and screen
+│   ├── settings/              Profile, language, privacy, log out
+│   └── legal/                 Link to the privacy policy and terms, on the website
 │
+├── i18n/                      Translations (six languages) and the language in use
 ├── lib/                       Technical building blocks, no match logic
 │   ├── http/                  HTTP client + ApiError
 │   ├── location/              Location permission and GPS readings
@@ -98,7 +100,7 @@ src/
 
 ## Where the data lives
 
-There are three kinds of state, each in one place:
+Each kind of state lives in one place:
 
 | Kind                   | Example                     | Where                         | How you read it                          |
 | ---------------------- | --------------------------- | ----------------------------- | ---------------------------------------- |
@@ -191,7 +193,7 @@ What a build needs:
 
 A build without them, or still with the placeholder, stops with an error instead of making an app that can't connect or whose map crashes. iOS uses Apple Maps and needs no key, but it needs a paid Apple Developer account.
 
-The app id is `com.zentauro.manhunt` (`app.json`). It can't change once the app is on Google Play.
+The app id is `run.manhunt.app` (`app.json`). It can't change once the app is on Google Play.
 
 ## Logo and icons
 
@@ -210,8 +212,8 @@ There are no per-density sizes (Android `mipmap-*`, the iOS `AppIcon` set) or de
 
 ## Privacy
 
-The text lives in `src/features/legal/privacy-policy.ts` and is shown at `/privacy`, with or without a session. It is a **draft**: fill in `LEGAL_CONTACT` and get it reviewed before publishing. If you change it materially, bump `TERMS_VERSION` in `packages/types/src/auth.ts`: the API records which version each user accepted.
+The privacy policy and terms of use are published on the website (`LEGAL_URL` in `src/features/legal/legal-link.ts`); sign-up and settings link to them. If they change materially, bump `TERMS_VERSION` in `packages/types/src/auth.ts`: the API records which version each user accepted.
 
 ## Current limitations
 
-- **Foreground location only.** With the app in the background, the position isn't sent. Background tracking needs a _development build_ (not Expo Go) and `expo-task-manager`.
+- **Background location needs a development build.** In Expo Go the position is only sent while the app is open.

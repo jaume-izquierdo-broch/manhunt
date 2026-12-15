@@ -1,30 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import {
-  MatchStatus,
-  type PlayArea,
-  type PositionDto,
-  type Team,
-} from '@manhunt/types';
+import { MatchStatus, type PositionDto, type Team } from '@manhunt/types';
 import { type Env, InjectEnv } from '../../config/env.js';
 import type { Redis } from 'ioredis';
 import type { MatchRow } from '../../infrastructure/database/schema.js';
 import { InjectRedis } from '../../infrastructure/redis/redis.tokens.js';
+import { playAreaOf } from '../matches/match.mapper.js';
+import { MATCH_KEY_TTL_SECONDS } from '../matches/positions.store.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import { isOutsideArea, otherTeam } from './domain/play-area.js';
 import { MatchTimersQueue, type TimerJob } from './match-timers.queue.js';
 
-/** Longer than any match, in case one is never cleaned up. */
-const TTL_SECONDS = 12 * 60 * 60;
 const key = (matchId: string) => `mh:match:${matchId}:outside`;
-
-const playAreaOf = (match: MatchRow): PlayArea | null =>
-  match.centerLat !== null && match.centerLng !== null
-    ? {
-        lat: match.centerLat,
-        lng: match.centerLng,
-        radiusMeters: match.radiusMeters,
-      }
-    : null;
 
 /** The timer that puts a player out if they aren't back in time. */
 const deadlineTimer = (
@@ -71,7 +57,7 @@ export class PlayAreaService {
         proposed.toISOString(),
       )) === 1;
     if (isNew) {
-      await this.redis.expire(key(match.id), TTL_SECONDS);
+      await this.redis.expire(key(match.id), MATCH_KEY_TTL_SECONDS);
       const eliminatesAt = proposed.toISOString();
       await this.timers.schedule(
         deadlineTimer(match.id, userId, eliminatesAt),

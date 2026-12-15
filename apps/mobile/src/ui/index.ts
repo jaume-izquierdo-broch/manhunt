@@ -1,5 +1,4 @@
 // The design system. Screens import from `@/ui` instead of defining their own base styles.
-export { ActionCard, type ActionCardProps } from './action-card';
 export {
   AppText,
   type AppTextProps,
@@ -20,7 +19,6 @@ export { ListRow, type ListRowProps, ListSection } from './list';
 export { LoadingView } from './loading-view';
 export { HEADER_SIZE, HeaderButton, PageHeader } from './page-header';
 export { Screen } from './screen';
-export { SectionTitle } from './section-title';
 export { Sheet, type SheetProps } from './sheet';
 export { StepSlider, type StepSliderProps } from './step-slider';
 export { TextField } from './text-field';

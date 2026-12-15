@@ -8,16 +8,16 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
     "docker:up": "docker compose up -d",
+    "docker:up:all": "docker compose --profile prod up -d --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
     "docker:clean": "docker compose down -v",
     "test": "turbo run test",
-    "test:e2e": "turbo run test:e2e",
-    "docker:up:all": "docker compose --profile prod up -d --build"
+    "test:e2e": "turbo run test:e2e"
   },
   "devDependencies": {
-    "prettier": "3.9.6",
-    "turbo": "^2.11.10",
+    "prettier": "3.10.3",
+    "turbo": "^2.11.14",
     "typescript": "6.0.3"
   },
   "packageManager": "pnpm@11.25.0",

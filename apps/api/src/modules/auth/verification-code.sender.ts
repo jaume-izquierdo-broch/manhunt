@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import type { Language } from '@manhunt/types';
 import type { CodePurpose } from './verification-code.store.js';
 import { verificationEmail } from './verification-email.js';
@@ -23,7 +23,6 @@ export abstract class VerificationCodeSender {
  * whoever runs it to read. Never to the client: the code proves the user owns
  * the email.
  */
-@Injectable()
 export class ConsoleCodeSender extends VerificationCodeSender {
   private readonly logger = new Logger('EmailVerification');
 

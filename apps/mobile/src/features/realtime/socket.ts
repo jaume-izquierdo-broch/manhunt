@@ -7,6 +7,7 @@ import {
 } from '@manhunt/types';
 import { io, type Socket } from 'socket.io-client';
 import { getApiBaseUrl } from '@/lib/http/api-client';
+import { ClientErrorCode } from '@/lib/http/api-error';
 
 export type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -58,14 +59,18 @@ export async function emitWithAck<E extends ClientEvent>(
     );
   } catch {
     // Worded from its code, like any error (see `errorMessage`).
-    throw new GameActionError('TIMEOUT', 'The server is not responding');
+    throw new GameActionError(
+      ClientErrorCode.TIMEOUT,
+      'The server is not responding',
+    );
   }
-  if (!ack.ok)
+  if (!ack.ok) {
     throw new GameActionError(
       ack.error.code,
       ack.error.message,
       ack.error.details,
     );
+  }
   return ack.data;
 }
 

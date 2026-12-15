@@ -1,5 +1,4 @@
-import type { Language } from '@manhunt/types';
-import { matchLanguage } from '@manhunt/types';
+import { type Language, matchLanguage } from '@manhunt/types';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { currentLanguage, deviceLanguage, i18n } from './index';

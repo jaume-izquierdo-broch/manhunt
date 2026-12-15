@@ -8,7 +8,7 @@ export function WaitingForHost({ hostName }: { hostName?: string }) {
   const { t } = useTranslation();
   return (
     <Card style={styles.card}>
-      {/* 8-digit hex: "33" = 20% opacity. */}
+      {/* 8-digit hex: "26" = 15% opacity. */}
       <View style={[styles.halo, { backgroundColor: `${c.text}26` }]}>
         <View style={[styles.dot, { backgroundColor: c.text }]} />
       </View>

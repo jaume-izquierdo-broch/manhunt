@@ -14,7 +14,7 @@ WORKDIR /app
 
 # ---------- prune: keep only the packages the API needs ----------
 FROM base AS pruner
-RUN npm install -g turbo@2.11.10
+RUN npm install -g turbo@2.11.14
 COPY . .
 RUN turbo prune @manhunt/api --docker
 

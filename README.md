@@ -51,7 +51,7 @@ The mobile app finds the API on its own (it uses your computer's IP). Details in
 
 ### Trying it by hand
 
-- **HTTP**: open [apps/api/requests.http](apps/api/requests.http) with the VS Code _REST Client_ extension and send the requests in order (the token, id and join code are passed along automatically).
+- **HTTP**: open [apps/api/requests.http](apps/api/requests.http) with the VS Code _REST Client_ extension and send the requests in order, typing the verification codes from the API's log (the token, id and join code are passed along automatically).
 - **A live match**: with the API running, `pnpm --filter @manhunt/api simulate` plays a full match over WebSocket (two players, a ping, a failed catch and a successful one) and narrates it in the console. If the API isn't on port 3000: `API_URL=http://localhost:3100 pnpm --filter @manhunt/api simulate`.
 
 ## Production
@@ -84,24 +84,32 @@ A user can only be in one unfinished match at a time.
 
 Every route requires `Authorization: Bearer <token>`, except those marked 🌐. The token is an opaque session token stored in Redis (details in [apps/api/README.md](apps/api/README.md#sessions)). Errors return `{ statusCode, code, message, details? }`, where `code` is one of `ErrorCode` in `@manhunt/types`.
 
-| Method  | Route                          | Description                                                                                                                             |
-| ------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 🌐 POST | `/auth/register`               | `{ username, email, password, acceptTerms: true }` → `{ accessToken, user }`. Records which policy version was accepted                 |
-| 🌐 POST | `/auth/login`                  | `{ identifier, password }` (username **or** email) → `{ accessToken, user }`. One device at a time: it ends the user's previous session |
-| GET     | `/auth/me`                     | The current user                                                                                                                        |
-| POST    | `/auth/logout`                 | Ends this session: the token stops working and its sockets are closed (204)                                                             |
-| POST    | `/lobbies`                     | Creates a lobby: `{ radiusMeters?, hidingSeconds?, durationSeconds?, pingIntervalSeconds? }`                                            |
-| POST    | `/lobbies/join`                | `{ joinCode }` → joins the lobby                                                                                                        |
-| POST    | `/lobbies/:id/leave`           | Leave the lobby (not the host)                                                                                                          |
-| DELETE  | `/lobbies/:id`                 | Close the lobby (host)                                                                                                                  |
-| PATCH   | `/lobbies/:id/settings`        | `{ radiusMeters, hidingSeconds, durationSeconds, pingIntervalSeconds }`: change the rules (host)                                        |
-| PATCH   | `/lobbies/:id/players/:userId` | `{ team }`: switch a player's team (host)                                                                                               |
-| DELETE  | `/lobbies/:id/players/:userId` | Kick a player (host)                                                                                                                    |
-| GET     | `/matches/current`             | `{ match }` with your unfinished match (lobby or live), or `null`                                                                       |
-| GET     | `/matches/:id`                 | Match details (participants only)                                                                                                       |
-| POST    | `/matches/:id/start`           | `{ lat, lng, accuracy? }`, the host's position: `LOBBY → HIDING` (host)                                                                 |
-| POST    | `/matches/:id/end`             | `HIDING/ACTIVE → FINISHED` with no winner (host)                                                                                        |
-| 🌐 GET  | `/health` · `/health/live`     | Readiness (Postgres + Redis) · liveness                                                                                                 |
+| Method  | Route                          | Description                                                                                                                                                                                    |
+| ------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🌐 POST | `/auth/register`               | `{ username, email, password, acceptTerms: true, language? }` → `{ email, resendAfterSeconds }`, and emails a 6-digit code. Records which policy version was accepted                          |
+| 🌐 POST | `/auth/verify-email`           | `{ email, code }` → `{ accessToken, user }`                                                                                                                                                    |
+| 🌐 POST | `/auth/resend-code`            | `{ email }` → a new code (at most one a minute)                                                                                                                                                |
+| 🌐 POST | `/auth/login`                  | `{ identifier, password }` (username **or** email) → `{ accessToken, user }`. Unverified email: `EMAIL_NOT_VERIFIED` and a new code. One device at a time: it ends the user's previous session |
+| 🌐 POST | `/auth/forgot-password`        | `{ email }` → emails a code to reset the password                                                                                                                                              |
+| 🌐 POST | `/auth/verify-reset-code`      | `{ email, code }` → `{ resetToken }`                                                                                                                                                           |
+| 🌐 POST | `/auth/reset-password`         | `{ resetToken, password }`: sets the new password (204)                                                                                                                                        |
+| GET     | `/auth/me`                     | The current user                                                                                                                                                                               |
+| PATCH   | `/auth/me`                     | `{ language }`: the language of the emails                                                                                                                                                     |
+| POST    | `/auth/logout`                 | Ends this session: the token stops working and its sockets are closed (204)                                                                                                                    |
+| POST    | `/lobbies`                     | Creates a lobby: `{ radiusMeters?, hidingSeconds?, durationSeconds?, pingIntervalSeconds?, pingRadiusMeters? }`                                                                                |
+| POST    | `/lobbies/join`                | `{ joinCode }` → joins the lobby                                                                                                                                                               |
+| POST    | `/lobbies/:id/leave`           | Leave the lobby (not the host)                                                                                                                                                                 |
+| DELETE  | `/lobbies/:id`                 | Close the lobby (host)                                                                                                                                                                         |
+| PATCH   | `/lobbies/:id/settings`        | `{ radiusMeters, hidingSeconds, durationSeconds, pingIntervalSeconds, pingRadiusMeters }`: change the rules (host)                                                                             |
+| PATCH   | `/lobbies/:id/players/:userId` | `{ team }`: switch a player's team (host)                                                                                                                                                      |
+| DELETE  | `/lobbies/:id/players/:userId` | Kick a player (host)                                                                                                                                                                           |
+| GET     | `/matches/current`             | `{ match }` with your unfinished match (lobby or live), or `null`                                                                                                                              |
+| GET     | `/matches/:id`                 | Match details (participants only)                                                                                                                                                              |
+| POST    | `/matches/:id/start`           | `{ lat, lng, accuracy? }`, the host's position: `LOBBY → HIDING` (host)                                                                                                                        |
+| POST    | `/matches/:id/end`             | `HIDING/ACTIVE → FINISHED` with no winner (host)                                                                                                                                               |
+| POST    | `/matches/:id/leave`           | Leave a match in progress (not the host): you're out (204)                                                                                                                                     |
+| POST    | `/matches/:id/location`        | `{ lat, lng, accuracy? }`: like `location:update`, for a phone in the background                                                                                                               |
+| 🌐 GET  | `/health` · `/health/live`     | Readiness (Postgres + Redis) · liveness                                                                                                                                                        |
 
 ## WebSocket (Socket.IO, namespace `/realtime`)
 
@@ -109,27 +117,28 @@ The app keeps one connection for the whole session: `io(URL + '/realtime', { aut
 
 **Client → server**
 
-| Event             | Payload                                                     | Ack `data`                                                                                                                                                                                                      |
-| ----------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `match:subscribe` | `{ matchId }`                                               | `MatchSnapshot`: the match, your team and status, other hunters, latest ping, next ping, your catch code (runners), your area deadline, the other team outside the area. Players who are out get only the match |
-| `location:update` | `{ lat, lng, accuracy? }` (every 3-10 s; also in the lobby) | `{ at }`                                                                                                                                                                                                        |
-| `catch:attempt`   | `{ code }` (hunters)                                        | `{ runnerId, runnersRemaining }`: whose code it was                                                                                                                                                             |
+| Event               | Payload                                                     | Ack `data`                                                                                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `match:subscribe`   | `{ matchId }`                                               | `MatchSnapshot`: the match, your team and status, other hunters, latest ping, next ping, your catch code (runners), your area deadline, the other team outside the area. Players who are out get only the match |
+| `match:unsubscribe` | `{ matchId }`                                               | `null`: stops the match's events (leaving its screen)                                                                                                                                                           |
+| `location:update`   | `{ lat, lng, accuracy? }` (every 3-10 s; also in the lobby) | `{ at }`                                                                                                                                                                                                        |
+| `catch:attempt`     | `{ code }` (hunters)                                        | `{ runnerId, runnersRemaining }`: whose code it was                                                                                                                                                             |
 
 **Server → client**
 
-| Event               | To                        | When                                                                               |
-| ------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| `match:updated`     | the lobby                 | Any change (players, teams, phase, catches). Payload: the full `MatchDto`          |
-| `match:closed`      | the lobby / kicked player | The host closed the lobby or kicked you                                            |
-| `player:position`   | hunters                   | Another hunter reported their position (runners see no one)                        |
-| `ping:reveal`       | hunters                   | The free runners' positions + `nextPingAt`                                         |
-| `ping:notice`       | runners                   | "The hunters just saw you" + `nextPingAt`                                          |
-| `catch:code`        | each runner               | Your catch code, when the match starts (also in the snapshot)                      |
-| `player:caught`     | the lobby                 | A catch: the runner joins the hunters (`runnerId`, `hunterId`, `runnersRemaining`) |
-| `player:eliminated` | the lobby                 | Someone is out (`userId`, `team`, `reason`: `WRONG_CODES` or `LEFT_AREA`)          |
-| `area:warning`      | that player               | You left the area: come back before `eliminatesAt` (`null`: back inside)           |
-| `player:exposed`    | the other team            | During the hunt, where a player outside the area is (`position: null` when back)   |
-| `match:finished`    | the lobby                 | `winnerTeam` (`null` if the host ended it)                                         |
+| Event               | To                        | When                                                                                    |
+| ------------------- | ------------------------- | --------------------------------------------------------------------------------------- |
+| `match:updated`     | the lobby                 | Any change (players, teams, phase, catches). Payload: the full `MatchDto`               |
+| `match:closed`      | the lobby / kicked player | The host closed the lobby or kicked you                                                 |
+| `player:position`   | hunters                   | Another hunter reported their position (runners see no one)                             |
+| `ping:reveal`       | hunters                   | The free runners' positions + `nextPingAt`                                              |
+| `ping:notice`       | runners                   | "The hunters just saw you" + `nextPingAt`                                               |
+| `catch:code`        | each runner               | Your catch code, when the match starts (also in the snapshot)                           |
+| `player:caught`     | the lobby                 | A catch: the runner joins the hunters (`runnerId`, `hunterId`, `runnersRemaining`)      |
+| `player:eliminated` | the lobby                 | Someone is out (`userId`, `team`, `reason`: `WRONG_CODES`, `LEFT_AREA` or `LEFT_MATCH`) |
+| `area:warning`      | that player               | You left the area: come back before `eliminatesAt` (`null`: back inside)                |
+| `player:exposed`    | the other team            | During the hunt, where a player outside the area is (`position: null` when back)        |
+| `match:finished`    | the lobby                 | `winnerTeam` (`null` if the host ended it)                                              |
 
 Times always travel as absolute ISO dates (`hidingEndsAt`, `endsAt`, `nextPingAt`); clients compute their own countdowns.
 

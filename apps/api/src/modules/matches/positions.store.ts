@@ -3,8 +3,8 @@ import type { PingRevealPayload, PositionDto } from '@manhunt/types';
 import type { Redis } from 'ioredis';
 import { InjectRedis } from '../../infrastructure/redis/redis.tokens.js';
 
-/** Keys expire on their own, in case a match is never cleaned up. */
-const TTL_SECONDS = 12 * 60 * 60;
+/** A match's keys in Redis outlive any match, and expire in case one is never cleaned up. */
+export const MATCH_KEY_TTL_SECONDS = 12 * 60 * 60;
 
 const keys = {
   positions: (matchId: string) => `mh:match:${matchId}:positions`,
@@ -26,7 +26,7 @@ export class PositionsStore {
     await this.redis
       .multi()
       .hset(key, position.userId, JSON.stringify(position))
-      .expire(key, TTL_SECONDS)
+      .expire(key, MATCH_KEY_TTL_SECONDS)
       .exec();
   }
 
@@ -62,7 +62,7 @@ export class PositionsStore {
     await this.redis
       .multi()
       .hset(key, position.userId, JSON.stringify(position))
-      .expire(key, TTL_SECONDS)
+      .expire(key, MATCH_KEY_TTL_SECONDS)
       .exec();
   }
 
@@ -71,7 +71,7 @@ export class PositionsStore {
       keys.lastPing(matchId),
       JSON.stringify(ping),
       'EX',
-      TTL_SECONDS,
+      MATCH_KEY_TTL_SECONDS,
     );
   }
 

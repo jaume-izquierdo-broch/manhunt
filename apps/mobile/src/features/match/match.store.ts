@@ -17,6 +17,7 @@ import {
 } from '@manhunt/types';
 import { create } from 'zustand';
 import { haptics } from '@/lib/haptics';
+import { ClientErrorCode } from '@/lib/http/api-error';
 import type { DevicePosition } from '@/lib/location/device-location';
 import { useRealtime } from '@/features/realtime/realtime.store';
 import { emitWithAck, GameActionError } from '@/features/realtime/socket';
@@ -248,7 +249,10 @@ export const useMatch = create<MatchState & MatchActions>()((set, get) => ({
 function connectedSocket() {
   const { socket } = useRealtime.getState();
   if (!socket?.connected) {
-    throw new GameActionError('NETWORK_ERROR', 'Not connected to the server');
+    throw new GameActionError(
+      ClientErrorCode.NETWORK_ERROR,
+      'Not connected to the server',
+    );
   }
   return socket;
 }

@@ -33,8 +33,9 @@ export function nextPingTime(
   match: PingSchedule,
   nowMs: number,
 ): number | null {
-  if (match.status !== 'ACTIVE' || !match.hidingEndsAt || !match.endsAt)
+  if (match.status !== 'ACTIVE' || !match.hidingEndsAt || !match.endsAt) {
     return null;
+  }
   const start = Date.parse(match.hidingEndsAt);
   const interval = match.pingIntervalSeconds * 1000;
   const seq = Math.max(1, Math.floor((nowMs - start) / interval) + 1);

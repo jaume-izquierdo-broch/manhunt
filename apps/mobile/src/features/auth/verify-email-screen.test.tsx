@@ -61,9 +61,14 @@ describe('VerifyEmailScreen', () => {
 
   it('a wrong code shows the error and clears the boxes', async () => {
     verifyEmail.mockRejectedValue(
-      new ApiError('WRONG_VERIFICATION_CODE', 'Wrong code. 4 tries left.', 400, {
-        attemptsLeft: 4,
-      }),
+      new ApiError(
+        'WRONG_VERIFICATION_CODE',
+        'Wrong code. 4 tries left.',
+        400,
+        {
+          attemptsLeft: 4,
+        },
+      ),
     );
     await render(<VerifyEmailScreen email={EMAIL} resendAfterSeconds={60} />);
     await typeCode('111111');

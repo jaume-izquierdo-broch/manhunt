@@ -38,15 +38,15 @@ src/
 
 Every module uses the same kinds of files, each with one job:
 
-| File | Responsibility | May use |
-|---|---|---|
-| `*.controller.ts` / `*.gateway.ts` | HTTP / WebSocket entry: validate, read the user, delegate | services |
-| `*.service.ts` | Use cases (the logic) | repositories, stores, publisher, `domain/` |
-| `*.repository.ts` | **All** SQL for its tables. Nothing else touches Drizzle | `infrastructure/database` |
-| `*.store.ts` / `*.queue.ts` | State in Redis / BullMQ timers | `infrastructure/redis` |
-| `*.mapper.ts` | Database row → public DTO (`@manhunt/types`) | — |
-| `*.errors.ts` | The module's errors and their `ErrorCode` (`LobbyErrors.notHost()`) | `common/errors` |
-| `domain/*.ts` | Pure rules, no I/O, with a `*.spec.ts` next to them | no Nest, no database |
+| File                               | Responsibility                                                      | May use                                    |
+| ---------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
+| `*.controller.ts` / `*.gateway.ts` | HTTP / WebSocket entry: validate, read the user, delegate           | services                                   |
+| `*.service.ts`                     | Use cases (the logic)                                               | repositories, stores, publisher, `domain/` |
+| `*.repository.ts`                  | **All** SQL for its tables. Nothing else touches Drizzle            | `infrastructure/database`                  |
+| `*.store.ts` / `*.queue.ts`        | State in Redis / BullMQ timers                                      | `infrastructure/redis`                     |
+| `*.mapper.ts`                      | Database row → public DTO (`@manhunt/types`)                        | —                                          |
+| `*.errors.ts`                      | The module's errors and their `ErrorCode` (`LobbyErrors.notHost()`) | `common/errors`                            |
+| `domain/*.ts`                      | Pure rules, no I/O, with a `*.spec.ts` next to them                 | no Nest, no database                       |
 
 DTOs, validation schemas and WebSocket events are **not** defined here: they live in
 `packages/types` and are shared with the mobile app.
@@ -67,10 +67,10 @@ Each one only depends on the ones before it: the lobby knows nothing about timer
 
 Login and sign-up return an opaque random token (not a JWT). `SessionStore` keeps the session in Redis, **one per user**:
 
-| Key | Value |
-|---|---|
+| Key                          | Value                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `mh:session:<sha256(token)>` | `{ userId, username, createdAt }`, expires after `SESSION_TTL_SECONDS` (30 days) without use |
-| `mh:user:<userId>:session` | The id of the user's current session |
+| `mh:user:<userId>:session`   | The id of the user's current session                                                         |
 
 - **Only the token's hash is stored**, so a Redis dump can't be used to log in.
 - **Sliding expiration**: every authenticated request or socket connection extends the session (`GETEX`).
@@ -108,9 +108,9 @@ Why it works this way:
 
 ## Tests
 
-| Command | Covers |
-|---|---|
-| `pnpm test` | Unit tests: `domain/`, password hashing, configuration |
+| Command         | Covers                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm test`     | Unit tests: `domain/`, password hashing, configuration                                          |
 | `pnpm test:e2e` | The full API against real Postgres and Redis (`pnpm docker:up`): auth, lobby, live match, pings |
 
 The e2e tests share helpers in `test/support/` (`useTestApp()`, `emit`, `waitFor`).

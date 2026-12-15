@@ -246,15 +246,8 @@ export class MatchesRepository {
     return row?.total ?? 0;
   }
 
-  async countAliveRunners(matchId: string): Promise<number> {
-    return this.countAlive(matchId, Team.RUNNER);
-  }
-
-  async countAliveHunters(matchId: string): Promise<number> {
-    return this.countAlive(matchId, Team.HUNTER);
-  }
-
-  private async countAlive(matchId: string, team: Team): Promise<number> {
+  /** Players of that team still in the game. */
+  async countAlive(matchId: string, team: Team): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })
       .from(matchPlayers)

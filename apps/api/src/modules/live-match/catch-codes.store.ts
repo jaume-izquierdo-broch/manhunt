@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { InjectRedis } from '../../infrastructure/redis/redis.tokens.js';
+import { MATCH_KEY_TTL_SECONDS } from '../matches/positions.store.js';
 import { generateCatchCode } from './domain/catch-codes.js';
-
-/** Longer than any match, in case one is never cleaned up. */
-const TTL_SECONDS = 12 * 60 * 60;
 
 const keys = {
   codes: (matchId: string) => `mh:match:${matchId}:catch-codes`,
@@ -34,7 +32,11 @@ export class CatchCodesStore {
     }
     if (runnerIds.length === 0) return codes;
     const key = keys.codes(matchId);
-    await this.redis.multi().hset(key, codes).expire(key, TTL_SECONDS).exec();
+    await this.redis
+      .multi()
+      .hset(key, codes)
+      .expire(key, MATCH_KEY_TTL_SECONDS)
+      .exec();
     return codes;
   }
 
@@ -58,7 +60,7 @@ export class CatchCodesStore {
     const [[, total]] = (await this.redis
       .multi()
       .hincrby(key, hunterId, 1)
-      .expire(key, TTL_SECONDS)
+      .expire(key, MATCH_KEY_TTL_SECONDS)
       .exec()) as [[null, number], unknown];
     return total;
   }

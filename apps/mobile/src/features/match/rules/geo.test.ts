@@ -1,4 +1,4 @@
-import { distanceMeters, isInsideArea, regionForArea } from './geo';
+import { distanceMeters, regionForArea } from './geo';
 
 const plaza = { lat: 41.387, lng: 2.17 };
 
@@ -16,15 +16,5 @@ describe('geo', () => {
     expect(region.latitudeDelta * 111_320).toBeCloseTo(1250, 0);
     // At this latitude a degree of longitude is shorter, so its delta is larger.
     expect(region.longitudeDelta).toBeGreaterThan(region.latitudeDelta);
-  });
-
-  it('isInsideArea', () => {
-    const area = { ...plaza, radiusMeters: 100 };
-    expect(
-      isInsideArea({ lat: plaza.lat + 0.0005, lng: plaza.lng }, area),
-    ).toBe(true);
-    expect(isInsideArea({ lat: plaza.lat + 0.002, lng: plaza.lng }, area)).toBe(
-      false,
-    );
   });
 });

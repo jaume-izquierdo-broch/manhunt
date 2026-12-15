@@ -3,7 +3,7 @@ import {
   canCatchFrom,
   type CatchResult,
   EliminationReason,
-  LIVE_MATCH_STATUSES,
+  isLiveStatus,
   type LocationUpdatePayload,
   MAX_WRONG_CODES,
   type MatchSnapshot,
@@ -12,7 +12,6 @@ import {
   type PositionDto,
   Team,
 } from '@manhunt/types';
-import type { MatchRow } from '../../infrastructure/database/schema.js';
 import { LobbyService } from '../lobby/lobby.service.js';
 import { MatchReader } from '../matches/match-reader.service.js';
 import { MatchesRepository } from '../matches/matches.repository.js';
@@ -24,9 +23,6 @@ import { huntWindowOf, nextPingFrom } from './domain/timeline.js';
 import { LiveMatchErrors } from './live-match.errors.js';
 import { MatchLifecycleService } from './match-lifecycle.service.js';
 import { PlayAreaService } from './play-area.service.js';
-
-const isLive = (match: MatchRow) =>
-  (LIVE_MATCH_STATUSES as readonly MatchStatus[]).includes(match.status);
 
 /** Player actions during a match (they arrive over WebSocket). */
 @Injectable()
@@ -53,7 +49,8 @@ export class PlayService {
       userId,
     );
     const now = new Date();
-    const playing = isLive(match) && player.status === PlayerStatus.ALIVE;
+    const playing =
+      isLiveStatus(match.status) && player.status === PlayerStatus.ALIVE;
     const isHunter = player.team === Team.HUNTER;
 
     const players = await this.repo.listPlayers(matchId);
@@ -110,12 +107,6 @@ export class PlayService {
       matchId,
       userId,
     );
-    if (match.status === MatchStatus.LOBBY) {
-      return this.lobby.reportLocation(match, userId, input);
-    }
-    if (!isLive(match)) throw LiveMatchErrors.notPlaying();
-    if (player.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
-
     const position: PositionDto = {
       userId,
       lat: input.lat,
@@ -123,6 +114,12 @@ export class PlayService {
       accuracy: input.accuracy ?? null,
       at: new Date().toISOString(),
     };
+    if (match.status === MatchStatus.LOBBY) {
+      return this.lobby.reportLocation(matchId, position);
+    }
+    if (!isLiveStatus(match.status)) throw LiveMatchErrors.notPlaying();
+    if (player.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
+
     await this.positions.set(matchId, position);
     if (player.team === Team.HUNTER) {
       this.realtime.toTeammates(
@@ -153,8 +150,9 @@ export class PlayService {
       matchId,
       hunterId,
     );
-    if (match.status !== MatchStatus.ACTIVE)
+    if (match.status !== MatchStatus.ACTIVE) {
       throw LiveMatchErrors.notHuntingPhase();
+    }
     if (hunter.team !== Team.HUNTER) throw LiveMatchErrors.notHunter();
     if (hunter.status !== PlayerStatus.ALIVE) throw LiveMatchErrors.youAreOut();
     const waitMs = canCatchFrom(hunter) - Date.now();

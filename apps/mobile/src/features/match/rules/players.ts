@@ -1,16 +1,11 @@
 // Questions about the players of a match. Pure functions: no state, no network.
 import {
   type MatchDto,
-  MatchStatus,
   type PlayerDto,
   PlayerStatus,
   Team,
 } from '@manhunt/types';
 import { i18n } from '@/i18n';
-
-/** Hiding or hunting: the phases where GPS and the map matter. */
-export const isLive = (status: MatchStatus | undefined) =>
-  status === MatchStatus.HIDING || status === MatchStatus.ACTIVE;
 
 export function playersOfTeam(match: MatchDto, team: Team): PlayerDto[] {
   return match.players.filter((p) => p.team === team);

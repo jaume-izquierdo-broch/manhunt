@@ -39,7 +39,3 @@ export function regionForArea(area: PlayArea, margin = 1.25): MapRegion {
     longitudeDelta,
   };
 }
-
-export function isInsideArea(point: LatLng, area: PlayArea): boolean {
-  return distanceMeters(point, area) <= area.radiusMeters;
-}

@@ -1,4 +1,9 @@
-import { LOBBY_LOCATION, MatchStatus, PlayerStatus } from '@manhunt/types';
+import {
+  isLiveStatus,
+  LOBBY_LOCATION,
+  MatchStatus,
+  PlayerStatus,
+} from '@manhunt/types';
 import { useEffect, useRef } from 'react';
 import {
   canLocate,
@@ -16,7 +21,6 @@ import {
   stopBackgroundLocation,
 } from './background-location';
 import { useMatch } from './match.store';
-import { isLive } from './rules/players';
 import {
   DEFAULT_REPORT_POLICY,
   type ReportedPosition,
@@ -46,7 +50,7 @@ const LOBBY_REPORT_POLICY: ReportPolicy = {
 export function useLocationTracking() {
   const inLobby = useMatch((s) => s.match?.status === MatchStatus.LOBBY);
   const playing = useMatch(
-    (s) => isLive(s.match?.status) && s.me?.status === PlayerStatus.ALIVE,
+    (s) => isLiveStatus(s.match?.status) && s.me?.status === PlayerStatus.ALIVE,
   );
   const tracking = inLobby || playing;
   const matchId = useMatch((s) => s.match?.id ?? null);

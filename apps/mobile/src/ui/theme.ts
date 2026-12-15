@@ -2,18 +2,18 @@
 import { Platform } from 'react-native';
 
 /**
+ * The app's only red: brand, buttons, links, errors and destructive actions
+ * all use this shade, so they never look slightly different side by side.
+ */
+const red = '#E5383B';
+
+/**
  * The app is always dark, like its icon: near-black with a crimson accent.
  *
  * Crimson is the brand color (buttons, links, selection). The teams use their
  * own colors so they never look like a button or an error: hunters orange,
  * runners green.
  */
-/**
- * The app's only red: brand, buttons, links, errors and destructive actions
- * all use this shade, so they never look slightly different side by side.
- */
-const red = '#E5383B';
-
 export const colors = {
   background: '#0B0C0F',
   surface: '#15171C',

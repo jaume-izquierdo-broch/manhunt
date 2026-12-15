@@ -21,7 +21,7 @@ GET {{baseUrl}}/health
 
 
 ### ---------------------------------------------------------------------
-### 1. Users (first run: register; afterwards they return 409, just log in)
+### 1. Users (first run: register and verify; afterwards just log in)
 ### ---------------------------------------------------------------------
 
 POST {{baseUrl}}/auth/register
@@ -45,6 +45,21 @@ Content-Type: application/json
   "password": "{{password}}",
   "acceptTerms": true
 }
+
+###
+
+# Type the code the API printed in its log (it runs without RESEND_API_KEY)
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{ "email": "demo_hunter@demo.manhunt", "code": "000000" }
+
+###
+
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{ "email": "demo_runner@demo.manhunt", "code": "000000" }
 
 ###
 

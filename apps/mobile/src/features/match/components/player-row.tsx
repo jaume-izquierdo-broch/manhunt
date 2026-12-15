@@ -1,4 +1,4 @@
-import { type PlayerDto, Team } from '@manhunt/types';
+import { type PlayerDto, PlayerStatus, Team } from '@manhunt/types';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge, spacing } from '@/ui';
@@ -27,7 +27,7 @@ export function PlayerRow({
   size = 38,
   caught = false,
 }: PlayerRowProps) {
-  const out = player.status === 'ELIMINATED';
+  const out = player.status === PlayerStatus.ELIMINATED;
   const { t } = useTranslation();
   // One pill for both: "HOST · YOU".
   const role = [isHost && t('match.badge.host'), isMe && t('match.badge.you')]

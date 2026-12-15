@@ -1,9 +1,24 @@
-import type { LobbyLocationDto, MatchDto, PositionDto } from '@manhunt/types';
+import type {
+  LobbyLocationDto,
+  MatchDto,
+  PlayArea,
+  PositionDto,
+} from '@manhunt/types';
 import { distanceMeters } from '../../common/geo/geo.js';
 import type { MatchRow } from '../../infrastructure/database/schema.js';
 import type { PlayerView } from './matches.repository.js';
 
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
+
+/** Set when the match starts, centered on the host. */
+export const playAreaOf = (match: MatchRow): PlayArea | null =>
+  match.centerLat !== null && match.centerLng !== null
+    ? {
+        lat: match.centerLat,
+        lng: match.centerLng,
+        radiusMeters: match.radiusMeters,
+      }
+    : null;
 
 /**
  * Database rows -> the public DTO sent to clients. `lobbyPositions` are the
@@ -37,14 +52,7 @@ export function toMatchDto(
     hostId: match.hostId,
     status: match.status,
     radiusMeters: match.radiusMeters,
-    playArea:
-      match.centerLat !== null && match.centerLng !== null
-        ? {
-            lat: match.centerLat,
-            lng: match.centerLng,
-            radiusMeters: match.radiusMeters,
-          }
-        : null,
+    playArea: playAreaOf(match),
     hidingSeconds: match.hidingSeconds,
     durationSeconds: match.durationSeconds,
     pingIntervalSeconds: match.pingIntervalSeconds,

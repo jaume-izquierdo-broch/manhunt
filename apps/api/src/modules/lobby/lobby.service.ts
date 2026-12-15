@@ -1,13 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type LocationUpdatePayload,
   MATCH_LIMITS,
   type MatchDto,
   type MatchSettings,
   type PositionDto,
   Team,
 } from '@manhunt/types';
-import type { MatchRow } from '../../infrastructure/database/schema.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import {
   assertHostInLobby,
@@ -121,22 +119,14 @@ export class LobbyService {
 
   /** Keeps the player's location so everyone sees who is ready to start. */
   async reportLocation(
-    match: MatchRow,
-    userId: string,
-    input: LocationUpdatePayload,
+    matchId: string,
+    position: PositionDto,
   ): Promise<{ at: string }> {
-    const position: PositionDto = {
-      userId,
-      lat: input.lat,
-      lng: input.lng,
-      accuracy: input.accuracy ?? null,
-      at: new Date().toISOString(),
-    };
-    const shown = await this.positions.getShown(match.id, userId);
-    await this.positions.set(match.id, position);
+    const shown = await this.positions.getShown(matchId, position.userId);
+    await this.positions.set(matchId, position);
     if (shouldPublishLobbyLocation(shown, position)) {
-      await this.positions.setShown(match.id, position);
-      await this.reader.publishUpdate(match.id);
+      await this.positions.setShown(matchId, position);
+      await this.reader.publishUpdate(matchId);
     }
     return { at: position.at };
   }

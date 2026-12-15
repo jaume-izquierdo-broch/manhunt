@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   EliminationReason,
-  LIVE_MATCH_STATUSES,
+  isLiveStatus,
   type MatchDto,
   MatchStatus,
   type StartMatchInput,
@@ -159,9 +159,7 @@ export class MatchLifecycleService
   async end(matchId: string, hostId: string): Promise<MatchDto> {
     const match = await this.reader.getOrThrow(matchId);
     if (match.hostId !== hostId) throw LobbyErrors.notHost();
-    if (
-      !(LIVE_MATCH_STATUSES as readonly MatchStatus[]).includes(match.status)
-    ) {
+    if (!isLiveStatus(match.status)) {
       throw MatchErrors.invalidStatus('The match is not being played');
     }
     await this.finish(matchId, null);
@@ -178,9 +176,7 @@ export class MatchLifecycleService
       matchId,
       userId,
     );
-    if (
-      !(LIVE_MATCH_STATUSES as readonly MatchStatus[]).includes(match.status)
-    ) {
+    if (!isLiveStatus(match.status)) {
       throw MatchErrors.invalidStatus('The match is not being played');
     }
     if (match.hostId === userId) throw LobbyErrors.hostCannotLeave();
@@ -214,7 +210,7 @@ export class MatchLifecycleService
     // starts over, as a hunter.
     await this.area.release(matchId, runnerId, Team.RUNNER);
 
-    const runnersRemaining = await this.repo.countAliveRunners(matchId);
+    const runnersRemaining = await this.repo.countAlive(matchId, Team.RUNNER);
     this.realtime.toMatch(matchId, 'player:caught', {
       matchId,
       runnerId,
@@ -255,10 +251,7 @@ export class MatchLifecycleService
       reason,
       at: at.toISOString(),
     });
-    const remaining =
-      team === Team.HUNTER
-        ? await this.repo.countAliveHunters(matchId)
-        : await this.repo.countAliveRunners(matchId);
+    const remaining = await this.repo.countAlive(matchId, team);
     this.logger.log(
       `Match ${matchId}: ${team.toLowerCase()} eliminated (${reason}), ${remaining} left`,
     );
