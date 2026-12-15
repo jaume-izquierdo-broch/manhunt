@@ -6,7 +6,7 @@
 ###    with "@name" store their response, and later requests reuse the
 ###    token / id / join code automatically.
 ###
-### If you change PORT in apps/api/.env, change @baseUrl too.
+### If you change PORT in the root .env, change @baseUrl too.
 ### =====================================================================
 
 @baseUrl = http://localhost:3000
