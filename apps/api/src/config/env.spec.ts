@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadEnv, loadRootEnvFile } from './env.js';
+import { loadEnv, loadRootEnvFile, localDatabaseUrl } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
@@ -83,30 +83,35 @@ describe('loadRootEnvFile', () => {
   };
   const file = rootEnv(
     [
-      'DB_PASSWORD=docker_secret',
+      'DB_PORT=5433',
+      'DB_USER=manhunt',
+      'DB_PASSWORD=p@ss',
+      'DB_NAME=manhunt_db',
       'REDIS_PASSWORD=docker_secret',
-      'RESEND_API_KEY=re_root',
       'EMAIL_FROM="Manhunt <no-reply@example.com>"',
     ].join('\n'),
   );
 
-  it('takes the email settings only', () => {
+  it('takes every variable and builds DATABASE_URL for localhost', () => {
     const target: NodeJS.ProcessEnv = {};
     loadRootEnvFile(file, target);
-    expect(target).toEqual({
-      RESEND_API_KEY: 're_root',
+    expect(target).toMatchObject({
+      REDIS_PASSWORD: 'docker_secret',
       EMAIL_FROM: 'Manhunt <no-reply@example.com>',
+      DATABASE_URL: 'postgresql://manhunt:p%40ss@localhost:5433/manhunt_db',
     });
   });
 
   it("doesn't override what is already set, but fills what is empty", () => {
     const target: NodeJS.ProcessEnv = {
-      RESEND_API_KEY: 're_api',
+      DATABASE_URL: 'postgresql://u:p@db:5432/x',
+      REDIS_PASSWORD: 'outside',
       EMAIL_FROM: ' ',
     };
     loadRootEnvFile(file, target);
-    expect(target).toEqual({
-      RESEND_API_KEY: 're_api',
+    expect(target).toMatchObject({
+      DATABASE_URL: 'postgresql://u:p@db:5432/x',
+      REDIS_PASSWORD: 'outside',
       EMAIL_FROM: 'Manhunt <no-reply@example.com>',
     });
   });
@@ -115,5 +120,13 @@ describe('loadRootEnvFile', () => {
     const target: NodeJS.ProcessEnv = {};
     loadRootEnvFile(join(tmpdir(), 'manhunt-missing', '.env'), target);
     expect(target).toEqual({});
+  });
+});
+
+describe('localDatabaseUrl', () => {
+  it("uses docker-compose's defaults", () => {
+    expect(localDatabaseUrl({})).toBe(
+      'postgresql://manhunt:manhunt_secret@localhost:5432/manhunt_db',
+    );
   });
 });

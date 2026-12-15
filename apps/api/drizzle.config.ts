@@ -1,19 +1,14 @@
 import { defineConfig } from 'drizzle-kit';
+import { loadRootEnvFile, localDatabaseUrl } from './src/config/env.js';
 
-try {
-  process.loadEnvFile('.env');
-} catch {
-  // No .env file: use the environment.
-}
+loadRootEnvFile();
 
 export default defineConfig({
   dialect: 'postgresql',
   schema: './src/infrastructure/database/schema.ts',
   out: './drizzle',
   dbCredentials: {
-    url:
-      process.env.DATABASE_URL ??
-      'postgresql://manhunt:manhunt_secret@localhost:5432/manhunt_db',
+    url: process.env.DATABASE_URL ?? localDatabaseUrl(process.env),
   },
   strict: true,
   verbose: true,
