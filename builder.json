@@ -1,0 +1,20 @@
+{
+  "project": "manhunt",
+  "platform": "ios",
+  "github": {
+    "owner": "jaume-izquierdo-broch",
+    "repo": "manhunt"
+  },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
+  "ios": {
+    "path": "/apps/mobile"
+  },
+  "flutter": {
+    "watch": {}
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {}
+}
