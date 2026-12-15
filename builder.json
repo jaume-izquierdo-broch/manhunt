@@ -9,12 +9,22 @@
   "codemagic": {},
   "bitrise": {},
   "ios": {
-    "path": "/apps/mobile"
+    "path": "apps/mobile/ios",
+    "bundleId": "run.manhunt.app"
   },
   "flutter": {
     "watch": {}
   },
   "reactNative": {},
   "kmp": {},
-  "mobai": {}
+  "mobai": {},
+  "defaultProfile": "amigo",
+  "profiles": {
+    "amigo": {
+      "configuration": "Release",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.manhunt.run"
+      }
+    }
+  }
 }

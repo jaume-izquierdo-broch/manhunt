@@ -207,10 +207,14 @@ jobs:
 
       - name: Detect project type
         id: detect
+        env:
+          IOS_PATH: ${{ steps.params.outputs.ios_path }}
         run: |
+          # manhunt: the Expo app lives next to ios.path (apps/mobile), not at the root.
+          APP_DIR=$(dirname "$IOS_PATH")
           if [ -f "pubspec.yaml" ]; then
             echo "type=flutter" >> $GITHUB_OUTPUT
-          elif [ -f "package.json" ] && grep -q '"expo"' package.json; then
+          elif [ -f "$APP_DIR/package.json" ] && grep -q '"expo"' "$APP_DIR/package.json"; then
             echo "type=expo" >> $GITHUB_OUTPUT
           elif [ -f "package.json" ] && grep -q '"react-native"' package.json; then
             echo "type=reactnative" >> $GITHUB_OUTPUT
@@ -589,6 +593,12 @@ jobs:
           CI: '1' # prebuild answers its own prompts instead of hanging
         run: |
           set -e
+          # manhunt: build the workspace packages the app imports (the same hook
+          # EAS runs), then prebuild from the app's folder.
+          APP_DIR=$(dirname "$IOS_PATH")
+          IOS_PATH="$GITHUB_WORKSPACE/$IOS_PATH"
+          pnpm --dir "$APP_DIR" run --if-present eas-build-post-install
+          cd "$APP_DIR"
           if [ -n "$(find "$IOS_PATH" -maxdepth 1 \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -print -quit 2>/dev/null)" ]; then
             echo "'$IOS_PATH' already holds an Xcode project (ejected Expo) — skipping prebuild."
             exit 0
