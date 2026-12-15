@@ -18,9 +18,9 @@
   "reactNative": {},
   "kmp": {},
   "mobai": {},
-  "defaultProfile": "amigo",
+  "defaultProfile": "sideload",
   "profiles": {
-    "amigo": {
+    "sideload": {
       "configuration": "Release",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.manhunt.run"
